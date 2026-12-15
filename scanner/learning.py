@@ -1,0 +1,299 @@
+"""Learning engine: record picks, evaluate outcomes, update per-regime strategy and factor weights,
+and train a gradient-boosting success model on backtest + live samples."""
+from __future__ import annotations
+
+import json
+import logging
+import pickle
+from datetime import date, datetime
+
+import numpy as np
+import pandas as pd
+
+from .config import CACHE_DIR, DATA_DIR
+from .levels import simulate
+from .strategies import FACTOR_GROUPS, STRATEGIES
+
+log = logging.getLogger(__name__)
+PICKS_FILE = DATA_DIR / "picks_history.csv"
+WEIGHTS_FILE = DATA_DIR / "weights.json"
+MODEL_FILE = CACHE_DIR / "model.pkl"              # rebuilt automatically if the cache is lost
+BT_SAMPLES = CACHE_DIR / "backtest_samples.parquet"
+REGIMES = ["bull_low", "bull_high", "sideways_low", "sideways_high", "bear_low", "bear_high"]
+ML_FEATURES = ["dist_sma20", "dist_sma50", "dist_sma200", "slope50", "slope200", "rsi14", "rsi2", "macd_hist", "ret5",
+               "ret21", "ret63", "ret126", "mom_12_1", "atr_pct", "adx", "di_diff", "vol_surge", "obv_slope", "ad_slope",
+               "dist_52w_high", "dist_52w_low", "vol20", "vol60", "drawdown20", "drop_atr", "rs21", "rs63",
+               "risk_reward", "upside", "horizon_code", "strategy_code", "regime_code"]
+PICK_COLS = ["id", "date", "tab", "horizon", "symbol", "name", "strategy", "regime", "entry", "target", "stop",
+             "hold_days", "score", "confidence", "features", "status", "exit_date", "exit_price", "return_pct",
+             "bench", "bench_return_pct", "excess_pct", "days_held", "cause_label"]
+HALF_LIFE_DAYS = 180
+
+
+# ---------------------------------------------------------------------------------- weights
+def default_weights() -> dict:
+    return {"strategy": {r: {s: 1.0 for s in STRATEGIES} for r in REGIMES},
+            "hit_rate": {r: {s: None for s in STRATEGIES} for r in REGIMES},
+            "factor": {h: {g: 0.25 for g in FACTOR_GROUPS} for h in ("short", "medium", "long", "etf", "speculative")},
+            "counts": {}, "updated": None, "source": "default"}
+
+
+def load_weights() -> dict:
+    if WEIGHTS_FILE.exists():
+        try:
+            w = json.loads(WEIGHTS_FILE.read_text())
+            base = default_weights()
+            for k, v in base.items():
+                w.setdefault(k, v)
+            for r in REGIMES:
+                w["strategy"].setdefault(r, {s: 1.0 for s in STRATEGIES})
+                for s in STRATEGIES:
+                    w["strategy"][r].setdefault(s, 1.0)
+            return w
+        except ValueError:
+            pass
+    return default_weights()
+
+
+def save_weights(w: dict) -> None:
+    w["updated"] = datetime.utcnow().isoformat(timespec="minutes") + "Z"
+    WEIGHTS_FILE.write_text(json.dumps(w, indent=1, default=float))
+
+
+def success_value(status: str, ret: float, entry: float, stop: float) -> float:
+    """1 = target hit, 0 = stopped out, expired = partial credit by R-multiple."""
+    if status == "target":
+        return 1.0
+    if status == "stop":
+        return 0.0
+    risk = (entry - stop) / entry if entry and stop else 0.05
+    return float(np.clip(0.5 + ret / (2 * max(risk, 1e-3)), 0, 1))
+
+
+def update_weights(samples: pd.DataFrame, prior: pd.DataFrame | None = None, prior_strength: float = 25.0) -> dict:
+    """samples: closed live picks [date, strategy, regime, success, factor scores...].
+    prior: backtest samples with the same columns (down-weighted so live results dominate over time)."""
+    w = load_weights()
+    today = pd.Timestamp(date.today())
+
+    def stats(df: pd.DataFrame, decay: bool) -> pd.DataFrame:
+        if df is None or df.empty:
+            return pd.DataFrame(columns=["strategy", "regime", "a", "n"])
+        d = df.copy()
+        age = (today - pd.to_datetime(d["date"])).dt.days.clip(lower=0)
+        d["wt"] = 0.5 ** (age / HALF_LIFE_DAYS) if decay else 1.0
+        d["ws"] = d["wt"] * d["success"]
+        return d.groupby(["strategy", "regime"]).agg(a=("ws", "sum"), n=("wt", "sum")).reset_index()
+
+    live = stats(samples, True)
+    bt = stats(prior, False)
+    glob_bt = prior.groupby("strategy")["success"].mean().to_dict() if prior is not None and len(prior) else {}
+    glob_live = samples.groupby("strategy")["success"].mean().to_dict() if samples is not None and len(samples) else {}
+    counts = {}
+    for r in REGIMES:
+        for s in STRATEGIES:
+            base = glob_live.get(s, glob_bt.get(s, 0.45))
+            a, n = 0.0, 0.0
+            b_row = bt[(bt.strategy == s) & (bt.regime == r)]
+            if len(b_row):   # backtest prior, capped at prior_strength effective samples
+                bn = float(b_row.n.iloc[0])
+                scale = min(1.0, prior_strength / bn) if bn else 0
+                a += float(b_row.a.iloc[0]) * scale
+                n += bn * scale
+            l_row = live[(live.strategy == s) & (live.regime == r)]
+            if len(l_row):
+                a += float(l_row.a.iloc[0])
+                n += float(l_row.n.iloc[0])
+            k = 8.0   # shrink toward the strategy's global hit rate
+            p = (a + k * base) / (n + k)
+            w["hit_rate"][r][s] = round(p, 4)
+            # weight multiplier: 1.0 at a 45% success rate (break-even-ish for 2R targets), bounded
+            w["strategy"][r][s] = round(float(np.clip(0.3 + (p / 0.45) * 0.7, 0.3, 1.8)), 3)
+            counts[f"{r}|{s}"] = round(n, 1)
+    w["counts"] = counts
+    # factor group weights per horizon: correlation of group score with success (live first, else prior)
+    src = samples if samples is not None and len(samples) >= 40 else prior
+    if src is not None and len(src) >= 40:
+        for h in w["factor"]:
+            d = src[src["tab"] == h] if "tab" in src else src
+            if len(d) < 40:
+                continue
+            raw = {}
+            for g in FACTOR_GROUPS:
+                if g in d and d[g].nunique() > 3:
+                    c = np.corrcoef(d[g].astype(float), d["success"].astype(float))[0, 1]
+                    raw[g] = max(0.05, 0.25 + (0 if np.isnan(c) else 2 * c))
+                else:
+                    raw[g] = 0.25
+            tot = sum(raw.values())
+            w["factor"][h] = {g: round(v / tot, 3) for g, v in raw.items()}
+    w["source"] = "live+backtest" if samples is not None and len(samples) else "backtest"
+    save_weights(w)
+    return w
+
+
+# ---------------------------------------------------------------------------------- pick history
+def load_picks() -> pd.DataFrame:
+    if PICKS_FILE.exists():
+        df = pd.read_csv(PICKS_FILE, dtype={"id": str})
+        for c in PICK_COLS:
+            if c not in df:
+                df[c] = np.nan
+        return df[PICK_COLS]
+    return pd.DataFrame(columns=PICK_COLS)
+
+
+def record_picks(new: list[dict]) -> pd.DataFrame:
+    """Append today's picks (one row per symbol+tab per day; re-runs on the same day overwrite)."""
+    hist = load_picks()
+    if not new:
+        return hist
+    nd = pd.DataFrame(new)
+    for c in PICK_COLS:
+        if c not in nd:
+            nd[c] = np.nan
+    nd = nd[PICK_COLS]
+    nd["status"] = "open"
+    today = nd["date"].iloc[0]
+    # if the same symbol is already open in the same tab from an earlier day, keep the earlier record
+    still_open = hist[(hist.status == "open") & (hist.date != today)][["symbol", "tab"]]
+    key = set(zip(still_open.symbol, still_open.tab))
+    nd = nd[[(s, t) not in key for s, t in zip(nd.symbol, nd.tab)]]
+    hist = hist[~((hist.date == today) & (hist.status == "open"))]
+    out = pd.concat([hist, nd], ignore_index=True)
+    out.to_csv(PICKS_FILE, index=False)
+    return out
+
+
+def evaluate_open(panel: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    """Close out open picks that hit target / stop / expiry. Uses bars AFTER the pick date."""
+    hist = load_picks()
+    if hist.empty:
+        return hist
+    H, L, C = panel["High"], panel["Low"], panel["Close"]
+    changed = 0
+    for i, r in hist[hist.status == "open"].iterrows():
+        sym = r.symbol
+        if sym not in C:
+            continue
+        after = C.index > pd.Timestamp(r.date)
+        if not after.any():
+            continue
+        st, ret, days = simulate(H.loc[after, sym].values, L.loc[after, sym].values, C.loc[after, sym].values,
+                                 float(r.entry), float(r.stop), float(r.target), int(r.hold_days))
+        if st == "open":
+            continue
+        idx = np.where(after)[0][days - 1]
+        bench = "XIU.TO" if str(sym).endswith((".TO", ".V")) else "SPY"
+        bret = np.nan
+        if bench in C:
+            b0 = C[bench].loc[:pd.Timestamp(r.date)].dropna()
+            b1 = C[bench].iloc[: idx + 1].dropna()
+            if len(b0) and len(b1):
+                bret = b1.iloc[-1] / b0.iloc[-1] - 1
+        hist.loc[i, ["status", "exit_date", "exit_price", "return_pct", "bench", "bench_return_pct", "excess_pct", "days_held"]] = [
+            st, str(C.index[idx].date()), round(float(r.entry) * (1 + ret), 4), round(ret * 100, 2), bench,
+            round(bret * 100, 2) if pd.notna(bret) else np.nan,
+            round((ret - bret) * 100, 2) if pd.notna(bret) else np.nan, days]
+        changed += 1
+    if changed:
+        hist.to_csv(PICKS_FILE, index=False)
+    log.info("Evaluated open picks: %d closed this run", changed)
+    return hist
+
+
+def closed_samples(hist: pd.DataFrame) -> pd.DataFrame:
+    d = hist[hist.status.isin(["target", "stop", "expired"])].copy()
+    if d.empty:
+        return d
+    d["success"] = [success_value(s, r / 100, e, st) for s, r, e, st in zip(d.status, d.return_pct, d.entry, d["stop"])]
+    feats = d["features"].apply(lambda x: json.loads(x) if isinstance(x, str) and x.startswith("{") else {})
+    fdf = pd.DataFrame(list(feats.values), index=d.index)
+    return pd.concat([d, fdf[[c for c in fdf.columns if c not in d.columns]]], axis=1)
+
+
+def track_record(hist: pd.DataFrame) -> dict:
+    d = closed_samples(hist)
+    out = {"n_open": int((hist.status == "open").sum()), "n_closed": int(len(d))}
+    if d.empty:
+        return out
+    d["win"] = (d.return_pct > 0).astype(int)
+    d["target_hit"] = (d.status == "target").astype(int)
+
+    def agg(g):
+        return {"n": int(len(g)), "hit_rate": round(float(g.target_hit.mean()), 3), "win_rate": round(float(g.win.mean()), 3),
+                "avg_return": round(float(g.return_pct.mean()), 2), "avg_excess": round(float(g.excess_pct.mean()), 2)
+                if g.excess_pct.notna().any() else None}
+
+    out["overall"] = agg(d)
+    for key in ("strategy", "tab", "regime", "cause_label"):
+        sub = d[d[key].notna()] if key in d else d.iloc[0:0]
+        out[f"by_{key}"] = {str(k): agg(g) for k, g in sub.groupby(key)}
+    return out
+
+
+# ---------------------------------------------------------------------------------- ML model
+def _codes(df: pd.DataFrame) -> pd.DataFrame:
+    d = df.copy()
+    d["horizon_code"] = d.get("horizon", pd.Series("short", index=d.index)).map({"short": 0, "medium": 1, "long": 2}).fillna(0)
+    d["strategy_code"] = d.get("strategy", pd.Series("", index=d.index)).map({s: i for i, s in enumerate(STRATEGIES)}).fillna(-1)
+    d["regime_code"] = d.get("regime", pd.Series("", index=d.index)).map({r: i for i, r in enumerate(REGIMES)}).fillna(-1)
+    for c in ML_FEATURES:
+        if c not in d:
+            d[c] = np.nan
+    return d
+
+
+def train_model(bt: pd.DataFrame | None, live: pd.DataFrame | None) -> dict:
+    """Gradient boosting on (backtest + live) samples. Walk-forward: train on older 75%, test on newest 25%."""
+    from sklearn.ensemble import HistGradientBoostingClassifier
+    from sklearn.metrics import roc_auc_score
+
+    parts = [p for p in (bt, live) if p is not None and len(p)]
+    if not parts:
+        return {}
+    d = _codes(pd.concat(parts, ignore_index=True))
+    d = d[d["success"].notna()].sort_values("date")
+    if len(d) < 300:
+        return {"status": f"not enough samples ({len(d)})"}
+    y = (d["success"] >= 0.5).astype(int)
+    wts = np.where(d.get("source", pd.Series("bt", index=d.index)).eq("live"), 3.0, 1.0)
+    X = d[ML_FEATURES].astype(float)
+    cut = int(len(d) * 0.75)
+    m = HistGradientBoostingClassifier(max_iter=200, learning_rate=0.05, max_leaf_nodes=15, l2_regularization=1.0,
+                                       min_samples_leaf=40)
+    m.fit(X.iloc[:cut], y.iloc[:cut], sample_weight=wts[:cut])
+    try:
+        auc = float(roc_auc_score(y.iloc[cut:], m.predict_proba(X.iloc[cut:])[:, 1]))
+    except ValueError:
+        auc = float("nan")
+    m.fit(X, y, sample_weight=wts)
+    MODEL_FILE.write_bytes(pickle.dumps({"model": m, "features": ML_FEATURES, "auc": auc, "n": len(d),
+                                         "base_rate": float(y.mean()), "trained": date.today().isoformat()}))
+    log.info("Success model trained on %d samples, walk-forward AUC %.3f", len(d), auc)
+    return {"status": "ok", "n": len(d), "auc": round(auc, 3), "base_rate": round(float(y.mean()), 3)}
+
+
+def load_model():
+    if MODEL_FILE.exists():
+        try:
+            return pickle.loads(MODEL_FILE.read_bytes())
+        except Exception:
+            return None
+    return None
+
+
+def predict(model_blob, df: pd.DataFrame) -> pd.Series:
+    if not model_blob:
+        return pd.Series(np.nan, index=df.index)
+    d = _codes(df)
+    try:
+        p = model_blob["model"].predict_proba(d[model_blob["features"]].astype(float))[:, 1]
+    except Exception as e:
+        log.warning("model predict failed: %s", e)
+        return pd.Series(np.nan, index=df.index)
+    # do not trust a model that does not beat chance out of sample
+    auc = model_blob.get("auc") or 0.5
+    shrink = float(np.clip((auc - 0.5) / 0.1, 0, 1))
+    base = model_blob.get("base_rate", 0.45)
+    return pd.Series(base + shrink * (p - base), index=df.index)

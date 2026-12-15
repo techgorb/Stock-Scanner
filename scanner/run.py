@@ -1,0 +1,432 @@
+"""Main entry point: python -m scanner.run  (runs the full daily scan and writes data/*.json)."""
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import time
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
+
+import numpy as np
+import pandas as pd
+
+from . import backtest, breadth, dip, events, fundamentals, learning, macro, portfolio
+from .config import (ALPHAVANTAGE_KEY, DATA_DIR, DISCLAIMER, FINNHUB_KEY, FMP_KEY, FRED_KEY, MIN_DOLLAR_VOL,
+                     MIN_DOLLAR_VOL_CA, MIN_DOLLAR_VOL_ETF, MIN_DOLLAR_VOL_PENNY, MIN_HISTORY_DAYS, MIN_PRICE_PENNY,
+                     PASS2_CANDIDATES, PENNY_PRICE, SEC_USER_AGENT, TOP_N)
+from .indicators import compute_frames, snapshot
+from .levels import compute_levels
+from .prices import load_prices, to_panel
+from .strategies import STRATEGIES, factor_scores, reasons, strategy_signals
+from .universe import load_universe
+
+log = logging.getLogger("scanner")
+MIN_UPSIDE = {"short": 4.0, "medium": 8.0, "long": 12.0}
+TABS = {"short": "Short term", "medium": "Medium term", "long": "Long term", "etf": "ETFs",
+        "speculative": "Speculative", "dip": "Dip & Reversal"}
+
+
+def _s(v):
+    """First usable string (pandas NaN is truthy, so check explicitly)."""
+    return v if isinstance(v, str) and v else None
+
+
+def _clean(o):
+    if isinstance(o, dict):
+        return {str(k): _clean(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple, set)):
+        return [_clean(v) for v in o]
+    if isinstance(o, (np.floating, float)):
+        return None if (np.isnan(o) or np.isinf(o)) else round(float(o), 4)
+    if isinstance(o, (np.integer,)):
+        return int(o)
+    if isinstance(o, (np.bool_,)):
+        return bool(o)
+    if isinstance(o, (pd.Timestamp, date, datetime)):
+        return o.isoformat()[:10]
+    return o
+
+
+def prefilter(long: pd.DataFrame, uni: pd.DataFrame) -> pd.DataFrame:
+    g = long.sort_values("date").groupby("symbol")
+    last = g.tail(20).assign(dv=lambda d: d.Close * d.Volume).groupby("symbol").agg(
+        price=("Close", "last"), dv=("dv", "mean"), zero=("Volume", lambda v: int((v.fillna(0) <= 0).sum())))
+    last["n"] = g.size()
+    m = uni.set_index("symbol").join(last, how="inner")
+    if "cef" not in m:
+        m["cef"] = False
+    m = m[(m.n >= MIN_HISTORY_DAYS) & (m.zero <= 3) & (~m.leveraged) & (~m.cef.fillna(False).astype(bool))]
+    is_ca = m.country == "CA"
+    etf_ok = m.etf & (m.dv >= MIN_DOLLAR_VOL_ETF * np.where(is_ca, 0.25, 1))
+    penny_ok = (~m.etf) & (m.price < PENNY_PRICE) & (m.price >= MIN_PRICE_PENNY) & (m.dv >= MIN_DOLLAR_VOL_PENNY) & (~m.spac) & (~m.deficient)
+    main_ok = (~m.etf) & (m.price >= PENNY_PRICE) & (m.dv >= np.where(is_ca, MIN_DOLLAR_VOL_CA, MIN_DOLLAR_VOL)) & (~m.spac)
+    m["bucket"] = np.select([etf_ok, penny_ok, main_ok], ["etf", "speculative", "main"], "drop")
+    m = m[m.bucket != "drop"]
+    log.info("Pass 1 prefilter: %d liquid (%d main, %d ETF, %d speculative)", len(m), (m.bucket == "main").sum(),
+             (m.bucket == "etf").sum(), (m.bucket == "speculative").sum())
+    return m
+
+
+def build_features(long, meta):
+    """Indicators per market (US and CA calendars differ), combined into one snapshot."""
+    snaps, closes, panels = [], [], []
+    for country, bench in (("US", "SPY"), ("CA", "XIU.TO")):
+        syms = list(meta.index[meta.country == country])
+        if bench not in syms and bench in long.symbol.values:
+            syms.append(bench)
+        if not syms:
+            continue
+        p = to_panel(long[long.symbol.isin(syms)])
+        fr = compute_frames(p, p["Close"][bench] if bench in p["Close"] else None)
+        snap = snapshot(fr)
+        snap["rs5"] = fr["ret5"].iloc[-1]
+        snaps.append(snap)
+        closes.append(p["Close"])
+        panels.append((p, fr))
+    snap = pd.concat(snaps)
+    snap = snap[~snap.index.duplicated()]
+    close = pd.concat(closes, axis=1).sort_index()
+    close = close.loc[:, ~close.columns.duplicated()]
+    panel = {k: pd.concat([pp[k] for pp, _ in panels], axis=1).sort_index() for k in ("Open", "High", "Low", "Close", "Volume")}
+    panel = {k: v.loc[:, ~v.columns.duplicated()] for k, v in panel.items()}
+    frames_us = panels[0][1] if panels else {}
+    return snap, close, panel, frames_us
+
+
+def _adjust(feat: pd.DataFrame, horizon: str, mac: dict, earn: dict) -> tuple[pd.Series, pd.Series, pd.Series]:
+    """Risk adjustments: earnings proximity, global shocks via factor betas, events, accounting flags."""
+    mult = pd.Series(1.0, index=feat.index)
+    tighten = pd.Series(1.0, index=feat.index)
+    flags = pd.Series([[] for _ in range(len(feat))], index=feat.index, dtype=object)
+    today = date.today()
+
+    def flag(mask, text, m=1.0, t=1.0):
+        nonlocal mult, tighten
+        mask = mask.fillna(False) if hasattr(mask, "fillna") else mask
+        mult[mask] *= m
+        tighten[mask] *= t
+        for s in feat.index[mask]:
+            flags[s] = flags[s] + [text]
+
+    days_to_earn = pd.Series({s: (date.fromisoformat(str(earn.get(s) or feat.at[s, "next_earnings"])[:10]) - today).days
+                              for s in feat.index if (earn.get(s) or (isinstance(feat.at[s, "next_earnings"], str) if "next_earnings" in feat else False))},
+                             dtype=float).reindex(feat.index)
+    feat["days_to_earnings"] = days_to_earn
+    soon = (days_to_earn >= 0) & (days_to_earn <= (10 if horizon == "short" else 5))
+    flag(soon, "earnings within 10 days" if horizon == "short" else "earnings soon", 0.45 if horizon == "short" else 0.9)
+    sh = mac.get("shocks", {})
+    b = lambda k: feat.get(f"beta_{k}", pd.Series(np.nan, index=feat.index))  # noqa: E731
+    if sh.get("china", 0) < 0:
+        flag(b("china") > 0.25, "sensitive to China sell-off", 0.8, 0.8)
+    if sh.get("oil", 0) < 0:
+        flag(b("oil") > 0.15, "sensitive to falling oil", 0.85, 0.85)
+    if sh.get("oil", 0) > 0:
+        flag(b("oil") < -0.15, "hurt by rising oil", 0.85, 0.85)
+    if sh.get("usd", 0) > 0:
+        flag(b("usd") < -0.3, "hurt by stronger US dollar", 0.85, 0.85)
+    if sh.get("rates", 0) > 0:
+        flag(b("rates") < -0.5, "sensitive to rising yields", 0.85, 0.85)
+    if sh.get("copper", 0) < 0:
+        flag(b("copper") > 0.2, "sensitive to copper drop", 0.85, 0.85)
+    if horizon == "short" and mac.get("events_near"):
+        mult *= 0.92
+    if horizon == "short" and mac.get("risk_score", 0) >= 60:
+        mult *= 0.85
+        tighten *= 0.9
+    flag(feat.get("beneish_m", pd.Series(np.nan, index=feat.index)) > -1.78, "Beneish M-score warns of possible earnings manipulation", 0.8)
+    flag(feat.get("altman_z", pd.Series(np.nan, index=feat.index)) < 1.8, "Altman Z in distress zone", 0.85 if horizon != "short" else 0.95)
+    flag(feat.get("dilution_1y", pd.Series(np.nan, index=feat.index)) > 0.10, "share count up >10% in a year (dilution)", 0.85)
+    crowded = (feat.get("inst_pct", pd.Series(np.nan, index=feat.index)) > 0.95) | ((feat.rsi14 > 80) & (feat.dist_sma50 > 0.25))
+    flag(crowded, "crowded / extended (over-owned or far above trend)", 0.9)
+    flag(feat.get("short_pct_float", pd.Series(np.nan, index=feat.index)) > 0.2, "high short interest (volatile, squeeze risk)", 0.95)
+    if today.month == 12 and horizon == "short":
+        flag((feat.ret252 < -0.25), "December tax-loss selling pressure", 0.85)
+    if today.month == 1 and today.day <= 20 and horizon == "short":
+        mult[(feat.ret252 < -0.25) & (feat.dist_sma20 > 0)] *= 1.05   # January effect rebound
+    return mult, tighten, flags
+
+
+def score_tab(feat, sig, fsc, tab, horizon, strategies, weights, regime, mac, earn, model, close, n=TOP_N, sector_cap=3):
+    wts = weights["strategy"].get(regime, {})
+    fw = weights["factor"].get(tab, weights["factor"].get(horizon, {}))
+    strat_mat = pd.DataFrame({s: sig[s] * wts.get(s, 1.0) for s in strategies})
+    best = strat_mat.idxmax(axis=1)
+    strat_part = strat_mat.max(axis=1).clip(0, 1.5) / 1.5
+    fac_part = sum(fw.get(g, 0.25) * fsc[g] for g in fsc.columns)
+    comp = 0.55 * strat_part + 0.45 * fac_part
+    mult, tighten, flags = _adjust(feat, horizon, mac, earn)
+    comp = comp * mult * (strat_part > 0.05)
+    ranked = feat.assign(score=comp, strategy=best, warn_flags=flags, tighten=tighten).sort_values("score", ascending=False)
+    ranked = ranked[ranked.score > 0.15]
+    if tab != "etf" and "quote_type" in ranked:
+        ranked = ranked[ranked.quote_type.isna() | (ranked.quote_type == "EQUITY")]
+    if tab == "etf":
+        ranked = ranked[ranked.vol60 >= 0.07]          # skip cash / short-bond funds
+    else:
+        ranked = ranked[ranked.vol60 >= 0.10]
+    ranked = ranked[[portfolio.liquidity_ok(r, tab == "speculative") for _, r in ranked.iterrows()]]
+    chosen = portfolio.select(ranked.head(n * 6), close, n, sector_cap,
+                              max_corr=0.95 if tab == "etf" else 0.85, sector_col="sector")
+    rows = []
+    for sym, r in chosen.iterrows():
+        lv = compute_levels(r.close, r.atr, horizon, r.support20, r.resist60, r.get("target_mean"), r.vol60,
+                            stop_tighten=float(r.tighten))
+        if not lv or lv["upside_pct"] < MIN_UPSIDE[horizon] * (0.6 if tab == "etf" else 1):
+            continue
+        rows.append((sym, r, lv))
+    if not rows:
+        return []
+    # confidence: success model + learned hit rate for strategy/regime, nudged by rank
+    mdf = pd.DataFrame([{**{k: r.get(k) for k in learning.ML_FEATURES if k in r}, "risk_reward": lv["risk_reward"],
+                         "upside": lv["upside_pct"] / 100, "horizon": horizon, "strategy": r.strategy, "regime": regime}
+                        for sym, r, lv in rows], index=[s for s, _, _ in rows])
+    pm = learning.predict(model, mdf)
+    out = []
+    for i, (sym, r, lv) in enumerate(rows):
+        hr = weights["hit_rate"].get(regime, {}).get(r.strategy) or 0.45
+        p = (0.6 * pm[sym] + 0.4 * hr) if pd.notna(pm[sym]) else hr
+        p *= 0.9 + 0.2 * (1 - i / max(len(rows), 1))
+        conf = int(np.clip(round(p * 100), 5, 95))
+        spec = tab == "speculative"
+        out.append({
+            "symbol": sym, "name": _s(r.get("name")) or _s(r.get("uname")), "exchange": r.get("exchange"), "country": r.get("country"),
+            "sector": r.get("sector"), "price": round(float(r.close), 4), **lv,
+            "confidence": conf, "score": round(float(r.score) * 100, 1), "strategy": r.strategy,
+            "strategy_label": STRATEGIES[r.strategy]["label"], "reason": reasons(r, r.strategy),
+            "warnings": list(r.warn_flags), "position_size_pct": portfolio.position_size(lv["entry"], lv["stop"], mac["risk_score"], spec),
+            "factor_scores": {g: round(float(fsc.at[sym, g]) * 100) for g in fsc.columns},
+            "pe": r.get("pe"), "fwd_pe": r.get("fwd_pe"), "piotroski": r.get("piotroski"), "altman_z": r.get("altman_z"),
+            "rsi14": round(float(r.rsi14), 1) if pd.notna(r.rsi14) else None, "ret_3m_pct": round(float(r.ret63) * 100, 1) if pd.notna(r.ret63) else None,
+            "dollar_volume_m": round(float(r.dollar_vol) / 1e6, 1), "next_earnings": earn.get(sym) or r.get("next_earnings"),
+            "beta_mkt": r.get("beta_mkt"), "beta_china": r.get("beta_china"),
+            "_ml": {k: (None if pd.isna(v) else float(v)) for k, v in mdf.loc[sym].items() if k in learning.ML_FEATURES},
+        })
+    return out
+
+
+def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
+    t0 = time.time()
+    now_et = datetime.now(ZoneInfo("America/New_York"))
+    hm = (now_et.hour, now_et.minute)
+    session = "pre-market" if hm < (9, 30) else ("intraday" if hm < (16, 0) else "after close")
+    keys = {"FINNHUB_API_KEY": bool(FINNHUB_KEY), "FMP_API_KEY": bool(FMP_KEY), "ALPHAVANTAGE_API_KEY": bool(ALPHAVANTAGE_KEY),
+            "FRED_API_KEY": bool(FRED_KEY), "SEC_USER_AGENT": bool(SEC_USER_AGENT)}
+    log.info("Keys present: %s", {k: v for k, v in keys.items()})
+
+    # ---------------- pass 1: universe + bulk prices + technicals
+    uni = load_universe()
+    long = load_prices(list(uni.symbol))
+    meta = prefilter(long, uni)
+    keep = set(meta.index) | {"SPY", "XIU.TO"} | set(breadth.US_SECTORS) | set(breadth.CA_SECTORS)
+    long = long[long.symbol.isin(keep)]
+    meta = uni.set_index("symbol").loc[[s for s in uni.symbol if s in keep]].join(meta[["bucket"]], how="left")
+    meta["bucket"] = meta["bucket"].fillna("ref")
+    snap, close, panel, frames_us = build_features(long, meta)
+    snap = snap.join(meta[["name", "exchange", "country", "etf", "bucket"]].rename(columns={"name": "uname"}))
+
+    # ---------------- layer 1/2: macro, breadth, sectors, betas
+    common_us = list(meta.index[(meta.bucket == "main") & (meta.country == "US")])
+    br = breadth.market_breadth(snap, {"close": close, "sma50": close.rolling(50).mean()}, common_us)
+    mac = macro.analyze(br)
+    macro_px = mac.pop("_px")
+    rot = breadth.sector_rotation(snap, macro_px, mac["trend"])
+    betas = breadth.factor_betas(close[[c for c in close.columns if c in snap.index]], macro_px,
+                                 meta["country"].to_dict())
+    snap = snap.join(betas)
+    regime = mac["regime"]
+    weights = learning.load_weights()
+
+    # ---------------- pass 1 ranking -> pass 2 candidate list
+    sig1 = strategy_signals(snap)
+    fs1 = factor_scores(snap)
+    pre = 0.6 * sig1.max(axis=1) + 0.4 * fs1["technical"]
+    main = snap[snap.bucket == "main"]
+    dipc = main[(main.drop_atr >= 2) & (main.was_above200 > 0) & (main.drawdown20 <= -0.06)]
+    cand = list(pre.loc[main.index].nlargest(PASS2_CANDIDATES - 60).index)
+    cand += [s for s in dipc.sort_values("drop_atr", ascending=False).index[:60] if s not in cand]
+    spec_c = list(pre.loc[snap.index[snap.bucket == "speculative"]].nlargest(40).index)
+    etf_c = list(pre.loc[snap.index[snap.bucket == "etf"]].nlargest(40).index)
+    pass2 = cand + spec_c
+    log.info("Pass 2: %d stock candidates (+%d ETFs)", len(pass2), len(etf_c))
+
+    # ---------------- pass 2: fundamentals, events, smart money
+    fund = fundamentals.fetch_many(pass2, snap.close.to_dict())
+    earn = events.earnings_calendar()
+    ev = events.gather(pass2, with_options=cand[:40])
+    shortvol = events.finra_short_volume()
+    fdf = pd.DataFrame.from_dict(fund, orient="index")
+    edf = pd.DataFrame.from_dict(ev, orient="index")
+    feat = snap.loc[pass2 + etf_c].copy()
+    for extra in (fdf, edf):
+        if not extra.empty:
+            feat = feat.join(extra[[c for c in extra.columns if c not in feat.columns]], how="left")
+    if not shortvol.empty:
+        feat = feat.join(shortvol, how="left")
+    for c in ("sector", "name", "pe", "target_mean", "next_earnings", "inst_pct"):
+        if c not in feat:
+            feat[c] = np.nan
+    feat["sector"] = [breadth.normalize_sector(s) if isinstance(s, str) and s else
+                      ("ETF" if e else (g if isinstance(g, str) and gc > 0.35 else "Unknown"))
+                      for s, e, g, gc in zip(feat.sector, feat.etf, feat.sector_guess, feat.sector_corr.fillna(0))]
+    feat.loc[feat.etf == True, "sector"] = "ETF"  # noqa: E712
+    pe = pd.to_numeric(feat.pe, errors="coerce").where(lambda x: x > 0)
+    sector_pe = pe.groupby(feat.sector).transform("median").fillna(pe.median())
+    feat["pe_rel_sector"] = pe / sector_pe
+    feat["analyst_upside"] = pd.to_numeric(feat.target_mean, errors="coerce") / feat.close - 1
+    if "bid" in feat and "ask" in feat:
+        b, a = pd.to_numeric(feat.bid, errors="coerce"), pd.to_numeric(feat.ask, errors="coerce")
+        feat["spread_est"] = ((a - b) / ((a + b) / 2)).where((a > 0) & (b > 0) & (a >= b))
+    sect_ret5 = {breadth.US_SECTORS[e]: snap.at[e, "ret5"] for e in breadth.US_SECTORS if e in snap.index}
+    feat["rs5_sector"] = feat.ret5 - feat.sector.map(sect_ret5).fillna(snap.at["SPY", "ret5"] if "SPY" in snap.index else 0)
+    sig = strategy_signals(feat)
+    fsc = factor_scores(feat)
+    model = learning.load_model()
+
+    # ---------------- tabs
+    stocks = feat.loc[[s for s in cand if s in feat.index]]
+    out_tabs = {}
+    for hz in ("short", "medium", "long"):
+        strats = [s for s, v in STRATEGIES.items() if hz in v["horizons"]]
+        out_tabs[hz] = score_tab(stocks, sig.loc[stocks.index], fsc.loc[stocks.index], hz, hz, strats, weights, regime, mac, earn, model, close)
+    etfs = feat.loc[etf_c]
+    fav = set(rot["favored"])
+    sig_e = sig.loc[etf_c].copy()
+    out_tabs["etf"] = score_tab(etfs, sig_e, fsc.loc[etf_c], "etf", "medium",
+                                ["momentum_12_1", "low_vol_defensive", "momentum_breakout"], weights, regime, mac, earn, model, close,
+                                sector_cap=TOP_N)
+    spec = feat.loc[spec_c]
+    spec = spec[(spec.get("altman_z", pd.Series(np.nan, index=spec.index)).fillna(2) >= 1.1)
+                & (spec.get("dilution_1y", pd.Series(np.nan, index=spec.index)).fillna(0) < 0.25)
+                & (spec.spread_proxy < 0.09) & (spec.zero_vol_days == 0)]
+    out_tabs["speculative"] = score_tab(spec, sig.loc[spec.index], fsc.loc[spec.index], "speculative", "short",
+                                        ["momentum_breakout", "post_earnings_drift", "oversold_bounce", "revisions_insider"],
+                                        weights, regime, mac, earn, model, close, n=TOP_N, sector_cap=4)
+    for r in out_tabs["speculative"]:
+        r["warnings"] = ["SPECULATIVE: penny stock, high risk of large losses"] + r["warnings"]
+    # dip & reversal
+    dips = dip.analyze(feat.loc[[s for s in cand if s in feat.index]], close, macro_px, mac)
+    dip_rows = []
+    if not dips.empty:
+        order = {"Buy signal": 0, "Setting up": 1, "Watch": 2}
+        dips["o"] = dips.stage.map(order)
+        dips = dips.sort_values(["company_bad", "o", "dip_score"], ascending=[True, True, False])
+        for sym, d in dips.iterrows():
+            if len(dip_rows) >= 25:
+                break
+            r = feat.loc[sym]
+            risk = d.entry - d.stop
+            if risk <= 0:
+                continue
+            if (d.target1 - d.entry) / risk < 1.2:      # 50-day average too close: aim for pre-drop level
+                d = d.copy()
+                d["target1"] = max(d.target2, d.entry + 1.5 * risk)
+            if (d.target1 - d.entry) / risk < 1.2:
+                continue
+            parts = [f"Fell {abs(d.drop_total) * 100:.0f}% in {d.drop_days} days ({r.drop_atr:.1f}x ATR)",
+                     f"~{d.external_share * 100:.0f}% of the drop explained by market/sector/global moves"]
+            if d.causes:
+                parts.append("news: " + ", ".join(d.causes))
+            if d.confirmations:
+                parts.append("confirmations: " + ", ".join(d.confirmations))
+            elif d.setting_up:
+                parts.append("setting up: " + ", ".join(d.setting_up))
+            reason_txt = "; ".join(parts) + "."
+            dip_rows.append({"symbol": sym, "name": _s(r.get("name")) or _s(r.get("uname")), "sector": r.sector, "country": r.country,
+                             "price": d.entry, "entry": d.entry, "stop": round(d.stop, 4), "target": round(d.target1, 4),
+                             "target2": round(d.target2, 4), "upside_pct": round((d.target1 / d.entry - 1) * 100, 2),
+                             "upside2_pct": round((d.target2 / d.entry - 1) * 100, 2),
+                             "risk_reward": round((d.target1 - d.entry) / risk, 2) if risk > 0 else None,
+                             "stage": d.stage, "cause_label": d.cause_label, "causes": d.causes,
+                             "drop_pct": round(d.drop_total * 100, 1), "drop_market_pct": round(d.drop_market * 100, 1),
+                             "drop_sector_pct": round(d.drop_sector * 100, 1), "drop_factors_pct": round(d.drop_factors * 100, 1),
+                             "drop_company_pct": round(d.drop_company * 100, 1), "external_share": round(d.external_share, 2),
+                             "checks": d.checks, "setting_up": d.setting_up, "confirmations": d.confirmations,
+                             "confidence": int(np.clip(round(100 * (0.3 + 0.45 * d.dip_score)), 5, 90)),
+                             "score": round(d.dip_score * 100, 1), "hold": "2-8 weeks", "hold_days": 40, "strategy": "dip_reversal",
+                             "position_size_pct": portfolio.position_size(d.entry, d.stop, mac["risk_score"]),
+                             "headlines": r.get("headlines") if isinstance(r.get("headlines"), list) else [],
+                             "rsi14": round(float(r.rsi14), 1), "drop_atr": round(float(r.drop_atr), 1), "reason": reason_txt,
+                             "warnings": ["company-specific problem: avoid until it stabilises"] if d.company_bad else []})
+    out_tabs["dip"] = dip_rows
+    panic = dip.panic_etfs(snap, mac)
+
+    # ---------------- learning: evaluate, record, update
+    hist = learning.evaluate_open(panel)
+    today = date.today().isoformat()
+    new = []
+    for tab, rows in out_tabs.items():
+        for r in rows:
+            if tab == "dip" and r["stage"] != "Buy signal":
+                continue
+            fs = dict(r.get("_ml", {}))
+            fs.update({g: v / 100 for g, v in (r.get("factor_scores") or {}).items()})
+            new.append({"id": f"{today}-{tab}-{r['symbol']}", "date": today, "tab": tab,
+                        "horizon": {"etf": "medium", "speculative": "short", "dip": "short"}.get(tab, tab),
+                        "symbol": r["symbol"], "name": r.get("name"), "strategy": r["strategy"], "regime": regime,
+                        "entry": r["entry"], "target": r["target"], "stop": r["stop"], "hold_days": r["hold_days"],
+                        "score": r["score"], "confidence": r["confidence"], "features": json.dumps(_clean(fs)),
+                        "cause_label": r.get("cause_label")})
+    hist = learning.record_picks(new)
+    live = learning.closed_samples(hist)
+    if len(live):
+        live["source"] = "live"
+        for g in ("technical", "fundamental", "sentiment", "smart_money"):
+            if g not in live:
+                live[g] = np.nan
+    bt = pd.read_parquet(learning.BT_SAMPLES) if learning.BT_SAMPLES.exists() else None
+    if not skip_backtest:
+        liquid = list(snap[(snap.bucket.isin(["main", "etf"]))].sort_values("dollar_vol", ascending=False).index)
+        bsum = backtest.bootstrap(liquid, force=force_backtest)
+        if learning.BT_SAMPLES.exists():
+            bt = pd.read_parquet(learning.BT_SAMPLES)
+    if bt is not None and not learning.load_model():
+        learning.train_model(bt, live if len(live) else None)
+    if bt is not None or len(live):
+        live_s = live if len(live) else pd.DataFrame()
+        if len(live_s):
+            weights = learning.update_weights(live_s, bt)
+            blob = learning.load_model()
+            if not blob or (date.today() - date.fromisoformat(blob.get("trained", "2000-01-01"))).days >= 7:
+                learning.train_model(bt, live_s)
+    tr = learning.track_record(hist)
+    hist_view = hist.sort_values("date", ascending=False).head(400)
+    hist_view = hist_view.drop(columns=["features"]).replace({np.nan: None}).to_dict(orient="records")
+
+    for rows in out_tabs.values():
+        for r in rows:
+            r.pop("_ml", None)
+    blob = learning.load_model()
+    bsum = json.loads(backtest.BT_SUMMARY.read_text()) if backtest.BT_SUMMARY.exists() else None
+    result = {
+        "generated": datetime.utcnow().isoformat(timespec="minutes") + "Z",
+        "generated_et": now_et.strftime("%Y-%m-%d %H:%M ET"), "session": session,
+        "disclaimer": DISCLAIMER, "keys_present": keys,
+        "universe": {"total": int(len(uni)), "liquid": int(len(meta[meta.bucket != "ref"])),
+                     "pass2": int(len(pass2) + len(etf_c))},
+        "market": {**mac, "breadth": br, "sectors": rot, "panic_etfs": panic},
+        "tabs": out_tabs, "tab_labels": TABS,
+        "learning": {"weights": weights, "model": {k: blob[k] for k in ("auc", "n", "base_rate", "trained")} if blob else None,
+                     "backtest": bsum},
+        "runtime_sec": round(time.time() - t0),
+    }
+    (DATA_DIR / "latest.json").write_text(json.dumps(_clean(result), separators=(",", ":")))
+    (DATA_DIR / "track_record.json").write_text(json.dumps(_clean({"summary": tr, "picks": hist_view}), separators=(",", ":")))
+    log.info("Done in %.0fs. Picks: %s", time.time() - t0, {k: len(v) for k, v in out_tabs.items()})
+    return result
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--skip-backtest", action="store_true")
+    ap.add_argument("--force-backtest", action="store_true")
+    ap.add_argument("-v", "--verbose", action="store_true")
+    a = ap.parse_args()
+    logging.basicConfig(level=logging.DEBUG if a.verbose else logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    for noisy in ("yfinance", "urllib3", "peewee"):
+        logging.getLogger(noisy).setLevel(logging.CRITICAL)
+    run(skip_backtest=a.skip_backtest, force_backtest=a.force_backtest)
+
+
+if __name__ == "__main__":
+    main()

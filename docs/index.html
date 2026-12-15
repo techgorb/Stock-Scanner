@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stock Scanner</title>
+<meta name="description" content="Daily US + Canadian stock and ETF scanner with entry, target and stop levels.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <h1>Stock Scanner</h1>
+    <div class="meta" id="meta">Loading…</div>
+  </div>
+  <div class="pills" id="pills"></div>
+</header>
+<div id="banner" class="banner" hidden></div>
+<nav class="tabs" id="tabs" role="tablist"></nav>
+<main id="main"><p class="muted">Loading the latest scan…</p></main>
+<footer>
+  <p id="disclaimer" class="disclaimer"></p>
+  <p class="muted small">Data: Yahoo Finance, Nasdaq Trader, TSX, SEC EDGAR, FRED, FINRA, Finnhub, FMP, Alpha Vantage. Updated automatically each weekday before the open and after the close.</p>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

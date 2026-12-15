@@ -1,0 +1,108 @@
+name: Daily scan
+
+on:
+  schedule:
+    # Two UTC times per session so it works in both summer (EDT) and winter (EST) time.
+    # The guard step lets exactly one run through: ~7:45-8:45 AM ET and ~5:15 PM ET, Mon-Fri.
+    - cron: "45 11,12 * * 1-5"
+    - cron: "15 21,22 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      force_backtest:
+        description: "Re-run the historical backtest now"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: daily-scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    outputs:
+      ran: ${{ steps.guard.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      - name: Should we scan now?
+        id: guard
+        run: python -m scanner.guard
+
+      - name: Restore data cache (prices, fundamentals, model)
+        if: steps.guard.outputs.run == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache
+          key: scanner-cache-${{ github.run_id }}
+          restore-keys: scanner-cache-
+
+      - name: Run scanner
+        if: steps.guard.outputs.run == 'true'
+        env:
+          FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+          FMP_API_KEY: ${{ secrets.FMP_API_KEY }}
+          ALPHAVANTAGE_API_KEY: ${{ secrets.ALPHAVANTAGE_API_KEY }}
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+        run: |
+          ARGS=""
+          if [ "${{ github.event.inputs.force_backtest }}" = "true" ]; then ARGS="--force-backtest"; fi
+          python -m scanner.run $ARGS
+
+      - name: Save data cache
+        if: always() && steps.guard.outputs.run == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .cache
+          key: scanner-cache-${{ github.run_id }}
+
+      - name: Commit results
+        if: steps.guard.outputs.run == 'true'
+        run: |
+          git config user.name "stock-scanner-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Scan results $(TZ=America/New_York date '+%Y-%m-%d %H:%M ET')"
+          for i in 1 2 3 4; do
+            git pull --rebase -X theirs origin main && git push origin HEAD:main && break
+            sleep $((i * 10))
+          done
+
+  deploy:
+    needs: scan
+    if: needs.scan.outputs.ran == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Build site
+        run: |
+          mkdir -p site/data
+          cp -r docs/* site/
+          cp data/latest.json data/track_record.json site/data/ 2>/dev/null || true
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4

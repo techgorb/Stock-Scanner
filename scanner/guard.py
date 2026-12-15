@@ -1,0 +1,44 @@
+"""Decide whether a scheduled run should scan now (handles daylight-saving time and duplicate crons).
+
+GitHub cron runs in UTC, so the workflow fires twice for each session and this guard lets exactly one
+through: ~8 AM ET (pre-market) and ~5 PM ET (after the close), weekdays only. Manual runs always pass."""
+from __future__ import annotations
+
+import json
+import os
+import sys
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+from .config import DATA_DIR
+
+WINDOWS = {"pre-market": ((7, 0), (9, 25)), "after close": ((16, 30), (20, 30))}
+
+
+def decide() -> bool:
+    if os.environ.get("GITHUB_EVENT_NAME", "schedule") != "schedule":
+        return True
+    now = datetime.now(ZoneInfo("America/New_York"))
+    if now.weekday() >= 5:
+        return False
+    hm = (now.hour, now.minute)
+    session = next((s for s, (a, b) in WINDOWS.items() if a <= hm <= b), None)
+    if not session:
+        return False
+    try:
+        last = json.loads((DATA_DIR / "latest.json").read_text())
+        if last.get("generated_et", "")[:10] == now.strftime("%Y-%m-%d") and last.get("session") == session:
+            return False      # this session already ran today
+    except (OSError, ValueError):
+        pass
+    return True
+
+
+if __name__ == "__main__":
+    ok = decide()
+    print("run" if ok else "skip")
+    out = os.environ.get("GITHUB_OUTPUT")
+    if out:
+        with open(out, "a") as f:
+            f.write(f"run={'true' if ok else 'false'}\n")
+    sys.exit(0)

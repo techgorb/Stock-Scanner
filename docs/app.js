@@ -1,0 +1,203 @@
+/* Stock Scanner dashboard: static page that reads data/latest.json and data/track_record.json */
+(function () {
+  "use strict";
+  const $ = (s, el = document) => el.querySelector(s);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const num = (v, d = 2) => (v === null || v === undefined || isNaN(v) ? "–" : Number(v).toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d }));
+  const pct = (v, d = 1, sign = true) => (v === null || v === undefined || isNaN(v) ? "–" : (sign && v > 0 ? "+" : "") + Number(v).toFixed(d) + "%");
+  const cls = (v) => (v > 0 ? "up" : v < 0 ? "down" : "");
+  const price = (v) => (v === null || v === undefined ? "–" : v >= 100 ? num(v, 2) : v >= 1 ? num(v, 2) : num(v, 4));
+  const cur = (r) => (r.country === "CA" || /\.(TO|V)$/.test(r.symbol) ? "C$" : "$");
+  const yahoo = (s) => "https://finance.yahoo.com/quote/" + encodeURIComponent(s);
+
+  const TAB_INFO = {
+    short: ["Short term", "Trades meant to last up to about a month: breakouts, post-earnings drift and oversold bounces in healthy uptrends."],
+    medium: ["Medium term", "Ideas for 1-6 months: 12-month momentum leaders and companies with rising analyst estimates or insider buying."],
+    long: ["Long term", "Positions for 6+ months: quality companies at reasonable prices and low-volatility defensive names."],
+    etf: ["ETFs", "Exchange-traded funds with the strongest trend and risk profile. Leveraged/inverse and cash-like funds are excluded."],
+    speculative: ["Speculative", "Penny stocks (under $5) that passed stricter safety filters: liquidity, no SPACs/shells, dilution and bankruptcy-risk checks. High risk: use small positions only."],
+    dip: ["Dip & Reversal", "Good stocks that fell hard. Each drop is split into market, sector, global-factor and company-specific parts. Buy only at the 'Buy signal' stage; avoid company-specific drops."],
+    risk: ["Market Risk", "Global risk dashboard: regime, volatility, credit, overnight moves in Asia/Europe, currencies, commodities, breadth and sector rotation."],
+    track: ["Track Record", "Every past pick is tracked until it hits its target, its stop, or its time limit. Use these hit rates to judge how much to trust the scanner."],
+  };
+  const ORDER = ["short", "medium", "long", "etf", "speculative", "dip", "risk", "track"];
+  let DATA = null, TRACK = null, current = "short";
+
+  function confBar(c) {
+    return `<span class="conf"><span class="b"><i style="width:${c}%"></i></span>${c}%</span>`;
+  }
+
+  function pickTable(rows, tab) {
+    if (!rows || !rows.length) return `<div class="card muted">No picks passed all filters in this run. That is normal in weak or risky markets.</div>`;
+    const dipTab = tab === "dip";
+    const head = `<tr><th class="l">Stock</th><th>Price</th><th>Entry</th><th>Target</th><th>Stop</th><th>Upside</th><th>R/R</th><th>Confidence</th>${dipTab ? "<th>Stage</th>" : "<th>Hold</th>"}<th>Size</th><th class="l">Why</th></tr>`;
+    const body = rows.map((r, i) => {
+      const c = cur(r);
+      const warn = (r.warnings || []).map((w) => `<span class="warn-t">⚠ ${esc(w)}</span>`).join("");
+      const stage = dipTab ? `<td data-l="Stage"><span class="stage ${r.stage === "Buy signal" ? "buy" : r.stage === "Setting up" ? "set" : ""}">${esc(r.stage)}</span></td>` : `<td data-l="Hold">${esc(r.hold)}</td>`;
+      const tag = dipTab ? `<span class="tag">${esc(r.cause_label)}</span>` : `<span class="tag">${esc(r.strategy_label || r.strategy)}</span>`;
+      return `<tr class="pick" data-i="${i}">
+        <td><a class="sym" href="${yahoo(r.symbol)}" target="_blank" rel="noopener">${esc(r.symbol)}</a><span class="nm">${esc(r.name || "")}</span>${r.sector && r.sector !== "Unknown" ? `<span class="tag">${esc(r.sector)}</span>` : ""}</td>
+        <td data-l="Price">${c}${price(r.price)}</td>
+        <td data-l="Entry">${c}${price(r.entry)}</td>
+        <td data-l="Target" class="up">${c}${price(r.target)}</td>
+        <td data-l="Stop" class="down">${c}${price(r.stop)}</td>
+        <td data-l="Upside" class="up">${pct(r.upside_pct)}</td>
+        <td data-l="Risk/Reward">${num(r.risk_reward, 1)}</td>
+        <td data-l="Confidence">${confBar(r.confidence)}</td>
+        ${stage}
+        <td data-l="Position size">${num(r.position_size_pct, 1)}%</td>
+        <td class="reason">${tag} ${esc(r.reason || "")}${warn}</td></tr>
+        <tr class="detail" data-d="${i}" hidden><td colspan="11">${detail(r, tab)}</td></tr>`;
+    }).join("");
+    return `<div class="tbl"><table class="picks"><thead>${head}</thead><tbody>${body}</tbody></table></div>
+      <p class="muted small">Tap a row for details. Confidence = estimated chance the target is reached before the stop, learned from past results. Size = suggested % of your account so that hitting the stop loses about 1% of it.</p>`;
+  }
+
+  function detail(r, tab) {
+    const kv = (k, v) => (v === null || v === undefined || v === "" ? "" : `<div><span>${k}:</span> ${v}</div>`);
+    let h = `<div class="kv">`;
+    if (tab === "dip") {
+      h += kv("Total drop", pct(r.drop_pct)) + kv("Market part", pct(r.drop_market_pct)) + kv("Sector part", pct(r.drop_sector_pct)) +
+        kv("Global factors", pct(r.drop_factors_pct)) + kv("Company-specific", pct(r.drop_company_pct)) + kv("2nd target (pre-drop)", cur(r) + price(r.target2)) +
+        kv("RSI", num(r.rsi14, 0)) + kv("Drop in ATRs", num(r.drop_atr, 1));
+      h += `</div><div style="margin-top:8px">` + decompBar(r) + `</div><div class="kv" style="margin-top:8px">`;
+      for (const [k, v] of Object.entries(r.checks || {})) h += `<div>${v ? "✅" : "❌"} ${esc(k.replace(/_/g, " "))}</div>`;
+      h += `</div>`;
+      if (r.headlines && r.headlines.length) h += `<div style="margin-top:8px"><b>Recent news</b><ul>${r.headlines.map((n) => `<li>${n.url ? `<a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.title)}</a>` : esc(n.title)} <span class="muted small">${esc(n.date || "")}</span></li>`).join("")}</ul></div>`;
+      return h;
+    }
+    const fs = r.factor_scores || {};
+    h += kv("Strategy", esc(r.strategy_label)) + kv("Holding period", esc(r.hold)) + kv("Downside to stop", pct(r.downside_pct)) +
+      kv("Score", num(r.score, 0)) + kv("P/E", num(r.pe, 1)) + kv("Forward P/E", num(r.fwd_pe, 1)) + kv("Piotroski F", num(r.piotroski, 0)) +
+      kv("Altman Z", num(r.altman_z, 1)) + kv("RSI(14)", num(r.rsi14, 0)) + kv("3-month return", pct(r.ret_3m_pct)) +
+      kv("Avg $ volume", "$" + num(r.dollar_volume_m, 1) + "M") + kv("Next earnings", esc(r.next_earnings || "")) +
+      kv("Market beta", num(r.beta_mkt, 2)) + kv("China beta", num(r.beta_china, 2)) + kv("Exchange", esc(r.exchange || ""));
+    h += `</div><div class="kv" style="margin-top:10px">`;
+    for (const [k, v] of Object.entries(fs)) h += `<div><span>${esc(k.replace("_", " "))}</span><div class="bar"><i style="width:${v}%"></i></div></div>`;
+    return h + `</div>`;
+  }
+
+  function decompBar(r) {
+    const parts = [["Market", r.drop_market_pct, "var(--accent)"], ["Sector", r.drop_sector_pct, "#8a63d2"], ["Global", r.drop_factors_pct, "var(--warn)"], ["Company", r.drop_company_pct, "var(--bad)"]];
+    const tot = parts.reduce((a, p) => a + Math.max(0, -(p[1] || 0)), 0) || 1;
+    return `<div class="decomp">${parts.map((p) => `<i title="${p[0]} ${pct(p[1])}" style="width:${(100 * Math.max(0, -(p[1] || 0))) / tot}%;background:${p[2]}"></i>`).join("")}</div>
+      <div class="legend">${parts.map((p) => `<b style="background:${p[2]}"></b>${p[0]} ${pct(p[1])}`).join("")}</div>`;
+  }
+
+  function riskTab() {
+    const m = DATA.market || {};
+    const b = m.breadth || {};
+    const lvl = m.risk_level;
+    let h = `<div class="stats">
+      <div class="stat"><div class="l">Risk score (0-100)</div><div class="gauge ${lvl === "high" ? "down" : lvl === "elevated" ? "" : "up"}">${num(m.risk_score, 0)}</div><div class="l">${esc(lvl)}</div></div>
+      <div class="stat"><div class="l">Market regime</div><div class="v">${esc((m.trend || "").toUpperCase())}</div><div class="l">${esc(m.volatility)} volatility</div></div>
+      <div class="stat"><div class="l">VIX</div><div class="v">${num(m.vix, 1)}</div><div class="l">VIX/VIX3M ${num(m.vix_term_ratio, 2)} ${m.vix_term_ratio > 1 ? "(stress)" : ""}</div></div>
+      <div class="stat"><div class="l">Stocks above 50-day avg</div><div class="v">${pct((b.pct_above_50dma || 0) * 100, 0, false)}</div><div class="l">above 200-day: ${pct((b.pct_above_200dma || 0) * 100, 0, false)}</div></div>
+      <div class="stat"><div class="l">Advancers / decliners</div><div class="v">${b.advancers ?? "–"} / ${b.decliners ?? "–"}</div><div class="l">new highs ${b.new_highs ?? "–"} · lows ${b.new_lows ?? "–"}</div></div>
+      <div class="stat"><div class="l">Business cycle</div><div class="v">${esc(m.sectors?.cycle_phase || "–")}</div><div class="l">favors ${esc((m.sectors?.favored || []).slice(0, 3).join(", "))}</div></div>
+      ${m.gpr ? `<div class="stat"><div class="l">Geopolitical risk index</div><div class="v">${num(m.gpr.value, 0)}</div><div class="l">higher than ${pct(m.gpr.pct_rank_1y * 100, 0, false)} of last year</div></div>` : ""}
+    </div>`;
+    if (m.panic_etfs && m.panic_etfs.length) h += `<div class="card"><h3>🟢 Market-wide panic: broad ETF opportunity</h3><p>VIX spiked above 30 and is now falling while fewer than 25% of stocks are above their 50-day average. Historically a good time to scale into broad ETFs.</p><p>${m.panic_etfs.map((e) => `<b>${esc(e.symbol)}</b> ${price(e.close)} (stop ${price(e.stop)}, target ${price(e.target)})`).join(" · ")}</p></div>`;
+    h += `<div class="grid"><div class="card"><h3>Risk components</h3>${Object.entries(m.components || {}).map(([k, v]) => `<div style="margin:6px 0"><div class="small">${esc(k.replace(/_/g, " "))} <span class="muted">${num(v * 100, 0)}</span></div><div class="bar"><i style="width:${v * 100}%;background:${v > 0.6 ? "var(--bad)" : v > 0.35 ? "var(--warn)" : "var(--good)"}"></i></div></div>`).join("")}</div>`;
+    h += `<div class="card"><h3>Upcoming events</h3>${(m.events || []).length ? `<ul>${m.events.map((e) => `<li>${esc(e.date)} — ${esc(e.event)}</li>`).join("")}</ul>` : `<p class="muted">No major scheduled events in the next 3 weeks.</p>`}
+      <p class="muted small">Short-term trades are discounted right before FOMC, CPI and jobs reports.</p>
+      ${Object.keys(m.shocks || {}).length ? `<h3>Overnight shocks</h3><ul>${Object.entries(m.shocks).map(([k, v]) => `<li>${esc(k)}: ${k === "rates" ? num(v, 2) + " pt" : pct(v * 100)}</li>`).join("")}</ul><p class="muted small">Stocks with high sensitivity to these moves were demoted and given tighter stops.</p>` : ""}</div></div>`;
+    h += `<h2>Global markets</h2><div class="tbl"><table><thead><tr><th class="l">Market</th><th>Last</th><th>1 day</th><th>5 days</th><th>1 month</th><th>Above 200d</th></tr></thead><tbody>${(m.rows || []).map((r) => {
+      const isF = /FRED/.test(r.name);
+      const f = (v) => (isF ? `<span class="${cls(v)}">${v > 0 ? "+" : ""}${num(v, 2)}</span>` : `<span class="${cls(v)}">${pct(v)}</span>`);
+      return `<tr><td class="l">${esc(r.name)}</td><td>${num(r.last, 2)}</td><td>${f(r.chg_1d)}</td><td>${f(r.chg_5d)}</td><td>${f(r.chg_21d)}</td><td>${r.above_200d === null || r.above_200d === undefined ? "" : r.above_200d ? "✅" : "❌"}</td></tr>`;
+    }).join("")}</tbody></table></div>`;
+    h += `<h2>Sector rotation</h2><div class="tbl"><table><thead><tr><th class="l">Sector</th><th>Mkt</th><th>Rank</th><th>1 month</th><th>3 months</th><th>6 months</th><th>Above 200d</th></tr></thead><tbody>${(m.sectors?.sectors || []).map((r) => `<tr><td class="l">${esc(r.sector)} <span class="muted small">${esc(r.etf)}</span>${(m.sectors.favored || []).includes(r.sector) ? ' <span class="tag">cycle favored</span>' : ""}</td><td>${r.market}</td><td>${r.rank}</td><td class="${cls(r.ret_1m)}">${pct(r.ret_1m)}</td><td class="${cls(r.ret_3m)}">${pct(r.ret_3m)}</td><td class="${cls(r.ret_6m)}">${pct(r.ret_6m)}</td><td>${r.above_200dma ? "✅" : "❌"}</td></tr>`).join("")}</tbody></table></div>`;
+    return h;
+  }
+
+  function statTable(title, obj) {
+    const rows = Object.entries(obj || {});
+    if (!rows.length) return "";
+    return `<div class="card"><h3>${esc(title)}</h3><div class="tbl" style="border:0"><table><thead><tr><th class="l">Group</th><th>Picks</th><th>Target hit</th><th>Profitable</th><th>Avg return</th><th>vs index</th></tr></thead><tbody>${rows.map(([k, v]) => `<tr><td class="l">${esc(k.replace(/_/g, " "))}</td><td>${v.n}</td><td>${pct(v.hit_rate * 100, 0, false)}</td><td>${pct(v.win_rate * 100, 0, false)}</td><td class="${cls(v.avg_return)}">${pct(v.avg_return)}</td><td class="${cls(v.avg_excess)}">${pct(v.avg_excess)}</td></tr>`).join("")}</tbody></table></div></div>`;
+  }
+
+  function trackTab() {
+    const t = TRACK || {};
+    const s = t.summary || {};
+    const o = s.overall || {};
+    const L = DATA.learning || {};
+    let h = `<div class="stats">
+      <div class="stat"><div class="l">Open picks being tracked</div><div class="v">${s.n_open ?? 0}</div></div>
+      <div class="stat"><div class="l">Closed picks</div><div class="v">${s.n_closed ?? 0}</div></div>
+      <div class="stat"><div class="l">Target hit rate</div><div class="v">${o.hit_rate !== undefined ? pct(o.hit_rate * 100, 0, false) : "–"}</div></div>
+      <div class="stat"><div class="l">Profitable picks</div><div class="v">${o.win_rate !== undefined ? pct(o.win_rate * 100, 0, false) : "–"}</div></div>
+      <div class="stat"><div class="l">Average return / vs index</div><div class="v">${pct(o.avg_return)}</div><div class="l">${pct(o.avg_excess)} vs SPY/TSX</div></div>
+      <div class="stat"><div class="l">Success model</div><div class="v">${L.model ? "AUC " + num(L.model.auc, 2) : "–"}</div><div class="l">${L.model ? L.model.n + " samples, trained " + esc(L.model.trained) : "trains after the first backtest"}</div></div>
+    </div>`;
+    if (!s.n_closed) h += `<div class="card muted">No picks have closed yet. Short-term picks usually resolve within 1-4 weeks; this tab fills in automatically. Until then, the backtest below shows how each strategy did historically.</div>`;
+    h += `<div class="grid">${statTable("By strategy", s.by_strategy)}${statTable("By tab", s.by_tab)}${statTable("By market regime", s.by_regime)}${statTable("Dip & Reversal by drop cause", s.by_cause_label)}</div>`;
+    const bt = L.backtest;
+    if (bt && bt.by_strategy) {
+      h += `<h2>Historical backtest (bootstrap)</h2><p class="intro">${esc(bt.note)} ${bt.n_trades} simulated trades on ${bt.n_symbols} liquid symbols over ${bt.years} years, run ${esc(bt.run_date)}.</p>
+      <div class="tbl"><table><thead><tr><th class="l">Strategy</th><th>Trades</th><th>Target hit</th><th>Stopped</th><th>Profitable</th><th>Avg return</th></tr></thead><tbody>${Object.entries(bt.by_strategy).map(([k, v]) => `<tr><td class="l">${esc(k.replace(/_/g, " "))}</td><td>${v.n}</td><td>${pct(v.target_rate * 100, 0, false)}</td><td>${pct(v.stop_rate * 100, 0, false)}</td><td>${pct(v.win_rate * 100, 0, false)}</td><td class="${cls(v.avg_return_pct)}">${pct(v.avg_return_pct)}</td></tr>`).join("")}</tbody></table></div>`;
+    }
+    const w = L.weights;
+    if (w && w.strategy) {
+      const regs = Object.keys(w.strategy), strats = Object.keys(w.strategy[regs[0]] || {});
+      h += `<h2>What the scanner has learned</h2><p class="intro">Strategy weights per market regime (1.0 = neutral; higher = trusted more). Current regime: <b>${esc(DATA.market.regime)}</b>.</p>
+      <div class="tbl"><table><thead><tr><th class="l">Strategy</th>${regs.map((r) => `<th>${esc(r.replace("_", " "))}</th>`).join("")}</tr></thead><tbody>${strats.map((s2) => `<tr><td class="l">${esc(s2.replace(/_/g, " "))}</td>${regs.map((r) => `<td${r === DATA.market.regime ? ' style="font-weight:700"' : ""}>${num(w.strategy[r][s2], 2)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    }
+    const picks = t.picks || [];
+    if (picks.length) {
+      h += `<h2>Pick history</h2><div class="tbl"><table><thead><tr><th class="l">Date</th><th class="l">Symbol</th><th class="l">Tab</th><th class="l">Strategy</th><th>Entry</th><th>Target</th><th>Stop</th><th class="l">Status</th><th>Return</th><th>vs index</th></tr></thead><tbody>${picks.slice(0, 300).map((p) => `<tr><td class="l">${esc(p.date)}</td><td class="l"><a href="${yahoo(p.symbol)}" target="_blank" rel="noopener">${esc(p.symbol)}</a></td><td class="l">${esc(p.tab)}</td><td class="l">${esc((p.strategy || "").replace(/_/g, " "))}</td><td>${price(p.entry)}</td><td>${price(p.target)}</td><td>${price(p.stop)}</td><td class="l ${p.status === "target" ? "up" : p.status === "stop" ? "down" : ""}">${esc(p.status === "target" ? "✅ target" : p.status === "stop" ? "❌ stopped" : p.status === "expired" ? "⏱ expired" : "open")}</td><td class="${cls(p.return_pct)}">${pct(p.return_pct)}</td><td class="${cls(p.excess_pct)}">${pct(p.excess_pct)}</td></tr>`).join("")}</tbody></table></div>`;
+    }
+    return h;
+  }
+
+  function render() {
+    const info = TAB_INFO[current];
+    let h = `<p class="intro">${esc(info[1])}</p>`;
+    if (current === "risk") h += riskTab();
+    else if (current === "track") h += trackTab();
+    else h += pickTable(DATA.tabs[current], current);
+    $("#main").innerHTML = h;
+    document.querySelectorAll("tr.pick").forEach((tr) => tr.addEventListener("click", (e) => {
+      if (e.target.closest("a")) return;
+      const d = $(`tr.detail[data-d="${tr.dataset.i}"]`);
+      if (d) d.hidden = !d.hidden;
+    }));
+    document.querySelectorAll("#tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.t === current ? "true" : "false"));
+    try { localStorage.setItem("tab", current); } catch (e) { /* ignore */ }
+  }
+
+  function header() {
+    const m = DATA.market;
+    $("#meta").textContent = `Updated ${DATA.generated_et} (${DATA.session}) · ${DATA.universe.total.toLocaleString()} symbols scanned · ${DATA.universe.liquid.toLocaleString()} liquid`;
+    const rc = m.risk_level === "high" ? "bad" : m.risk_level === "elevated" ? "warn" : "good";
+    const tc = m.trend === "bull" ? "good" : m.trend === "bear" ? "bad" : "";
+    const missing = Object.entries(DATA.keys_present || {}).filter(([, v]) => !v).map(([k]) => k);
+    $("#pills").innerHTML = `<span class="pill ${tc}">Regime: ${esc(m.trend)} / ${esc(m.volatility)} vol</span><span class="pill ${rc}">Risk ${num(m.risk_score, 0)}/100</span>${m.vix ? `<span class="pill">VIX ${num(m.vix, 1)}</span>` : ""}${missing.length ? `<span class="pill warn" title="Missing: ${esc(missing.join(", "))}">Limited data mode</span>` : ""}`;
+    if (m.banner) { $("#banner").hidden = false; $("#banner").textContent = "⚠ " + m.banner; }
+    $("#disclaimer").textContent = DATA.disclaimer;
+    $("#tabs").innerHTML = ORDER.map((t) => {
+      const n = DATA.tabs[t] ? `<span class="n">${DATA.tabs[t].length}</span>` : "";
+      return `<button role="tab" data-t="${t}">${esc(TAB_INFO[t][0])}${n}</button>`;
+    }).join("");
+    document.querySelectorAll("#tabs button").forEach((b) => b.addEventListener("click", () => { current = b.dataset.t; render(); }));
+  }
+
+  async function load() {
+    try {
+      const bust = "?t=" + Date.now();
+      const [a, b] = await Promise.all([fetch("data/latest.json" + bust), fetch("data/track_record.json" + bust)]);
+      if (!a.ok) throw new Error("latest.json " + a.status);
+      DATA = await a.json();
+      TRACK = b.ok ? await b.json() : null;
+    } catch (e) {
+      $("#main").innerHTML = `<div class="card">No scan results yet. Run the "Daily scan" workflow once (see README), then reload this page.<br><span class="muted small">${esc(e.message)}</span></div>`;
+      $("#meta").textContent = "";
+      return;
+    }
+    try { const t = localStorage.getItem("tab"); if (t && ORDER.includes(t)) current = t; } catch (e) { /* ignore */ }
+    header();
+    render();
+  }
+  load();
+})();
