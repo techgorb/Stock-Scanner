@@ -22,6 +22,22 @@ SECTOR_ALIASES = {
     "Consumer Staples": "Consumer Defensive", "Materials": "Basic Materials", "Metals & Mining": "Basic Materials",
     "Communication": "Communication Services", "Media": "Communication Services", "Telecommunication": "Communication Services",
     "Semiconductors": "Technology", "Software": "Technology", "Oil & Gas": "Energy", "Real Estate Investment Trusts": "Real Estate",
+    "Technology": "Technology", "Electrical Equipment": "Industrials", "Machinery": "Industrials", "Aerospace": "Industrials",
+    "Airlines": "Industrials", "Logistics": "Industrials", "Construction": "Industrials", "Building": "Industrials",
+    "Commercial Services": "Industrials", "Professional Services": "Industrials", "Marine": "Industrials", "Road & Rail": "Industrials",
+    "Trading Companies": "Industrials", "Industrial Conglomerates": "Industrials", "Transportation": "Industrials",
+    "Life Sciences": "Healthcare", "Health Care": "Healthcare", "Medical": "Healthcare",
+    "Retail": "Consumer Cyclical", "Hotels": "Consumer Cyclical", "Restaurants": "Consumer Cyclical", "Leisure": "Consumer Cyclical",
+    "Automobiles": "Consumer Cyclical", "Auto Components": "Consumer Cyclical", "Textiles": "Consumer Cyclical",
+    "Household Durables": "Consumer Cyclical", "Diversified Consumer": "Consumer Cyclical", "Distributors": "Consumer Cyclical",
+    "Food": "Consumer Defensive", "Beverages": "Consumer Defensive", "Tobacco": "Consumer Defensive", "Personal Products": "Consumer Defensive",
+    "Household Products": "Consumer Defensive", "Chemicals": "Basic Materials", "Metals": "Basic Materials", "Mining": "Basic Materials",
+    "Paper": "Basic Materials", "Packaging": "Basic Materials", "Energy": "Energy", "Utilities": "Utilities",
+    "Real Estate": "Real Estate", "REIT": "Real Estate", "Capital Markets": "Financial Services", "Diversified Financial": "Financial Services",
+    "Banks": "Financial Services", "Consumer Finance": "Financial Services", "Thrifts": "Financial Services",
+    "Entertainment": "Communication Services", "Interactive Media": "Communication Services", "Communications": "Communication Services",
+    "Wireless": "Communication Services", "Telecom": "Communication Services", "Internet": "Communication Services",
+    "Electronic": "Technology", "IT Services": "Technology", "Computers": "Technology", "Communications Equipment": "Technology",
 }
 FACTOR_SYMBOLS = {"china": "FXI", "oil": "CL=F", "usd": "DX-Y.NYB", "rates": "^TNX", "copper": "HG=F"}
 
@@ -40,7 +56,7 @@ def normalize_sector(s: str | None) -> str | None:
     s = str(s).strip()
     if s in SECTOR_TO_ETF:
         return s
-    for k, v in SECTOR_ALIASES.items():
+    for k, v in sorted(SECTOR_ALIASES.items(), key=lambda kv: -len(kv[0])):   # most specific first
         if k.lower() in s.lower():
             return v
     return s

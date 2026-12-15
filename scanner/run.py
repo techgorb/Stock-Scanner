@@ -292,6 +292,9 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
     for c in ("sector", "name", "pe", "target_mean", "next_earnings", "inst_pct"):
         if c not in feat:
             feat[c] = np.nan
+    if "industry" in feat:   # Finnhub / SEC give an industry only: translate it into a sector
+        feat["sector"] = [s if isinstance(s, str) and s else (breadth.normalize_sector(i) if isinstance(i, str) and i else None)
+                          for s, i in zip(feat.sector, feat.industry)]
     feat["sector"] = [breadth.normalize_sector(s) if isinstance(s, str) and s else
                       ("ETF" if e else (g if isinstance(g, str) and gc > 0.35 else "Unknown"))
                       for s, e, g, gc in zip(feat.sector, feat.etf, feat.sector_guess, feat.sector_corr.fillna(0))]
@@ -312,9 +315,12 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
     # ---------------- tabs
     stocks = feat.loc[[s for s in cand if s in feat.index]]
     out_tabs = {}
+    used: set[str] = set()
     for hz in ("short", "medium", "long"):
         strats = [s for s, v in STRATEGIES.items() if hz in v["horizons"]]
-        out_tabs[hz] = score_tab(stocks, sig.loc[stocks.index], fsc.loc[stocks.index], hz, hz, strats, weights, regime, mac, earn, model, close)
+        pool = stocks.loc[[s for s in stocks.index if s not in used]]      # each stock in one horizon tab only
+        out_tabs[hz] = score_tab(pool, sig.loc[pool.index], fsc.loc[pool.index], hz, hz, strats, weights, regime, mac, earn, model, close)
+        used |= {r["symbol"] for r in out_tabs[hz]}
     etfs = feat.loc[etf_c]
     fav = set(rot["favored"])
     sig_e = sig.loc[etf_c].copy()
