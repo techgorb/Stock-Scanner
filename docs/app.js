@@ -103,6 +103,11 @@
     h += `<div class="card"><h3>Upcoming events</h3>${(m.events || []).length ? `<ul>${m.events.map((e) => `<li>${esc(e.date)} — ${esc(e.event)}</li>`).join("")}</ul>` : `<p class="muted">No major scheduled events in the next 3 weeks.</p>`}
       <p class="muted small">Short-term trades are discounted right before FOMC, CPI and jobs reports.</p>
       ${Object.keys(m.shocks || {}).length ? `<h3>Overnight shocks</h3><ul>${Object.entries(m.shocks).map(([k, v]) => `<li>${esc(k)}: ${k === "rates" ? num(v, 2) + " pt" : pct(v * 100)}</li>`).join("")}</ul><p class="muted small">Stocks with high sensitivity to these moves were demoted and given tighter stops.</p>` : ""}</div></div>`;
+    const src = DATA.sources || {};
+    if (Object.keys(src).length) {
+      const icon = { working: "✅ working", rejected: "⚠️ key rejected / limit reached", missing: "❌ not set", unused: "➖ not needed this run" };
+      h += `<h2>Data sources &amp; API keys</h2><div class="tbl"><table><thead><tr><th class="l">Source</th><th class="l">Status</th><th>OK calls</th><th>Failed</th><th class="l">Used for</th></tr></thead><tbody>${Object.entries(src).map(([k, v]) => `<tr><td class="l">${esc(k)}</td><td class="l">${icon[v.state] || esc(v.state)}${v.note ? `<span class="warn-t">${esc(v.note)}</span>` : ""}</td><td>${v.ok_calls ?? ""}</td><td>${v.failed_calls ?? ""}</td><td class="l" style="white-space:normal">${esc(v.used_for)}</td></tr>`).join("")}</tbody></table></div>`;
+    }
     h += `<h2>Global markets</h2><div class="tbl"><table><thead><tr><th class="l">Market</th><th>Last</th><th>1 day</th><th>5 days</th><th>1 month</th><th>Above 200d</th></tr></thead><tbody>${(m.rows || []).map((r) => {
       const isF = /FRED/.test(r.name);
       const f = (v) => (isF ? `<span class="${cls(v)}">${v > 0 ? "+" : ""}${num(v, 2)}</span>` : `<span class="${cls(v)}">${pct(v)}</span>`);

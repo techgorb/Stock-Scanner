@@ -422,12 +422,37 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
     for rows in out_tabs.values():
         for r in rows:
             r.pop("_ml", None)
+    from . import http as _http
+    src = {}
+    for key, host, what in (("FINNHUB_API_KEY", "finnhub.io", "news, insider trades, earnings dates, analyst ratings"),
+                            ("FMP_API_KEY", "financialmodelingprep.com", "Piotroski/Altman scores, analyst price targets"),
+                            ("ALPHAVANTAGE_API_KEY", "www.alphavantage.co", "backup earnings calendar"),
+                            ("FRED_API_KEY", "api.stlouisfed.org", "interest rates, credit spreads"),
+                            ("SEC_USER_AGENT", "data.sec.gov", "SEC filings: insider Form 4s, company financials")):
+        st = _http.host_status(host)
+        if key == "SEC_USER_AGENT":
+            st2 = _http.host_status("www.sec.gov")
+            st = {"ok": st["ok"] + st2["ok"], "fail": st["fail"] + st2["fail"], **({"disabled": st["disabled"]} if "disabled" in st else {})}
+        if not keys[key]:
+            state = "missing"
+        elif st.get("disabled") or (st["ok"] == 0 and st["fail"] > 0):
+            state = "rejected"
+        elif st["ok"] > 0:
+            state = "working"
+        else:
+            state = "unused"
+        src[key] = {"state": state, "used_for": what, "ok_calls": st["ok"], "failed_calls": st["fail"],
+                    "note": st.get("disabled")}
+    yst = fundamentals._yahoo_fail
+    src["Yahoo Finance (no key)"] = {"state": "working" if yst["ok"] else ("rejected" if yst["n"] else "unused"),
+                                     "used_for": "prices, fundamentals, holders", "ok_calls": yst["ok"], "failed_calls": yst["n"]}
+    log.info("Data sources: %s", {k: v["state"] for k, v in src.items()})
     blob = learning.load_model()
     bsum = json.loads(backtest.BT_SUMMARY.read_text()) if backtest.BT_SUMMARY.exists() else None
     result = {
         "generated": datetime.utcnow().isoformat(timespec="minutes") + "Z",
         "generated_et": now_et.strftime("%Y-%m-%d %H:%M ET"), "session": session,
-        "disclaimer": DISCLAIMER, "keys_present": keys,
+        "disclaimer": DISCLAIMER, "keys_present": keys, "sources": src,
         "universe": {"total": int(len(uni)), "liquid": int(len(meta[meta.bucket != "ref"])),
                      "pass2": int(len(pass2) + len(etf_c))},
         "market": {**mac, "breadth": br, "sectors": rot, "panic_etfs": panic},

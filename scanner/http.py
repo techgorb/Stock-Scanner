@@ -34,6 +34,19 @@ _lock = threading.Lock()
 _session = requests.Session()
 _session.headers["User-Agent"] = "Mozilla/5.0 (compatible; StockScanner/1.0)"
 _disabled_hosts: dict[str, str] = {}   # host -> reason (e.g. quota exhausted)
+STATS: dict[str, dict] = {}            # host -> {"ok": n, "fail": n} for the dashboard's data-source status
+
+
+def _stat(host: str, ok: bool) -> None:
+    d = STATS.setdefault(host, {"ok": 0, "fail": 0})
+    d["ok" if ok else "fail"] += 1
+
+
+def host_status(host: str) -> dict:
+    d = dict(STATS.get(host, {"ok": 0, "fail": 0}))
+    if host in _disabled_hosts:
+        d["disabled"] = _disabled_hosts[host]
+    return d
 
 
 def _throttle(host: str) -> None:
@@ -82,6 +95,7 @@ def get(url: str, params: dict | None = None, *, headers: dict | None = None, tt
             time.sleep(5 * (attempt + 1))
             continue
         if r.status_code in (401, 402, 403):
+            _stat(host, False)
             if host not in ("www.sec.gov", "data.sec.gov"):
                 disable_host(host, f"HTTP {r.status_code} (missing/invalid key or plan limit)")
             return None
@@ -89,7 +103,9 @@ def get(url: str, params: dict | None = None, *, headers: dict | None = None, tt
             time.sleep(2 * (attempt + 1))
             continue
         if r.status_code != 200:
+            _stat(host, False)
             return None
+        _stat(host, True)
         if raw:
             return r.content
         if as_json:
@@ -99,6 +115,7 @@ def get(url: str, params: dict | None = None, *, headers: dict | None = None, tt
                 return None
             # Alpha Vantage / FMP signal limits inside a 200 response
             if isinstance(data, dict) and any(k in data for k in ("Note", "Information")) and "alphavantage" in host:
+                _stat(host, False)
                 disable_host(host, "rate limit reached")
                 return None
             if isinstance(data, dict) and "Error Message" in data and "financialmodelingprep" in host:
