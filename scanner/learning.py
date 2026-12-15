@@ -26,7 +26,10 @@ ML_FEATURES = ["dist_sma20", "dist_sma50", "dist_sma200", "slope50", "slope200",
                "risk_reward", "upside", "horizon_code", "strategy_code", "regime_code"]
 PICK_COLS = ["id", "date", "tab", "horizon", "symbol", "name", "strategy", "regime", "entry", "target", "stop",
              "hold_days", "score", "confidence", "features", "status", "exit_date", "exit_price", "return_pct",
-             "bench", "bench_return_pct", "excess_pct", "days_held", "cause_label"]
+             "bench", "bench_return_pct", "excess_pct", "days_held", "cause_label",
+             "last_price", "last_checked", "progress_pct"]
+TEXT_COLS = ["id", "date", "tab", "horizon", "symbol", "name", "strategy", "regime", "features", "status", "exit_date",
+             "bench", "cause_label", "last_checked"]
 HALF_LIFE_DAYS = 180
 
 
@@ -139,6 +142,8 @@ def load_picks() -> pd.DataFrame:
         for c in PICK_COLS:
             if c not in df:
                 df[c] = np.nan
+        for c in TEXT_COLS:     # empty text columns would otherwise load as float and reject dates/labels
+            df[c] = df[c].astype(object)
         return df[PICK_COLS]
     return pd.DataFrame(columns=PICK_COLS)
 
@@ -181,24 +186,44 @@ def evaluate_open(panel: dict[str, pd.DataFrame]) -> pd.DataFrame:
             continue
         st, ret, days = simulate(H.loc[after, sym].values, L.loc[after, sym].values, C.loc[after, sym].values,
                                  float(r.entry), float(r.stop), float(r.target), int(r.hold_days))
-        if st == "open":
-            continue
-        idx = np.where(after)[0][days - 1]
         bench = "XIU.TO" if str(sym).endswith((".TO", ".V")) else "SPY"
-        bret = np.nan
-        if bench in C:
+
+        def bench_ret(idx):
+            if bench not in C:
+                return np.nan
             b0 = C[bench].loc[:pd.Timestamp(r.date)].dropna()
             b1 = C[bench].iloc[: idx + 1].dropna()
-            if len(b0) and len(b1):
-                bret = b1.iloc[-1] / b0.iloc[-1] - 1
+            return b1.iloc[-1] / b0.iloc[-1] - 1 if len(b0) and len(b1) else np.nan
+
+        if st == "open":
+            # still open: mark to market so the dashboard shows how it is doing today
+            last = C[sym].dropna()
+            if len(last):
+                px = float(last.iloc[-1])
+                ret_now = px / float(r.entry) - 1
+                bret = bench_ret(len(C) - 1)
+                span = float(r.target) - float(r.stop)
+                hist.loc[i, ["last_price", "last_checked", "return_pct", "bench", "bench_return_pct", "excess_pct",
+                             "days_held", "progress_pct"]] = [
+                    round(px, 4), str(last.index[-1].date()), round(ret_now * 100, 2), bench,
+                    round(bret * 100, 2) if pd.notna(bret) else np.nan,
+                    round((ret_now - bret) * 100, 2) if pd.notna(bret) else np.nan, int(after.sum()),
+                    round(100 * (px - float(r.stop)) / span, 1) if span > 0 else np.nan]
+                changed += 1
+            continue
+        idx = np.where(after)[0][days - 1]
+        bret = bench_ret(idx)
         hist.loc[i, ["status", "exit_date", "exit_price", "return_pct", "bench", "bench_return_pct", "excess_pct", "days_held"]] = [
             st, str(C.index[idx].date()), round(float(r.entry) * (1 + ret), 4), round(ret * 100, 2), bench,
             round(bret * 100, 2) if pd.notna(bret) else np.nan,
             round((ret - bret) * 100, 2) if pd.notna(bret) else np.nan, days]
+        hist.loc[i, ["last_price", "last_checked", "progress_pct"]] = [round(float(r.entry) * (1 + ret), 4), str(C.index[idx].date()),
+                                                                       100.0 if st == "target" else (0.0 if st == "stop" else np.nan)]
         changed += 1
     if changed:
         hist.to_csv(PICKS_FILE, index=False)
-    log.info("Evaluated open picks: %d closed this run", changed)
+    log.info("Evaluated picks: %d closed, %d still open", int(hist.status.isin(["target", "stop", "expired"]).sum()),
+             int((hist.status == "open").sum()))
     return hist
 
 
@@ -215,6 +240,12 @@ def closed_samples(hist: pd.DataFrame) -> pd.DataFrame:
 def track_record(hist: pd.DataFrame) -> dict:
     d = closed_samples(hist)
     out = {"n_open": int((hist.status == "open").sum()), "n_closed": int(len(d))}
+    op = hist[(hist.status == "open") & hist.return_pct.notna()]
+    if len(op):
+        out["open_now"] = {"n": int(len(op)), "avg_return": round(float(op.return_pct.mean()), 2),
+                           "avg_excess": round(float(op.excess_pct.mean()), 2) if op.excess_pct.notna().any() else None,
+                           "beating_market": round(float((op.excess_pct > 0).mean()), 3) if op.excess_pct.notna().any() else None,
+                           "in_profit": round(float((op.return_pct > 0).mean()), 3)}
     if d.empty:
         return out
     d["win"] = (d.return_pct > 0).astype(int)

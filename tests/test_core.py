@@ -60,3 +60,28 @@ def test_quality_scores():
     assert q["altman_z"] > 3
     assert "beneish_m" in q
     assert abs(q["rev_growth"] - 0.2) < 1e-9
+
+
+def test_pick_tracking(tmp_path, monkeypatch):
+    from scanner import learning
+    monkeypatch.setattr(learning, "PICKS_FILE", tmp_path / "picks.csv")
+    p = synthetic_panel(n=60, k=2)
+    p["Close"]["SPY"] = p["Close"]["S0"]
+    for f in ("Open", "High", "Low"):
+        p[f]["SPY"] = p["Close"]["SPY"]
+    p["Volume"]["SPY"] = 1e6
+    d0 = str(p["Close"].index[10].date())
+    e = float(p["Close"]["S1"].iloc[10])
+    learning.record_picks([
+        {"id": "a", "date": d0, "tab": "short", "horizon": "short", "symbol": "S1", "strategy": "oversold_bounce",
+         "regime": "bull_low", "entry": e, "target": e * 1.001, "stop": e * 0.5, "hold_days": 20},
+        {"id": "b", "date": d0, "tab": "long", "horizon": "long", "symbol": "S0", "strategy": "quality_value",
+         "regime": "bull_low", "entry": e, "target": e * 10, "stop": e * 0.01, "hold_days": 250},
+    ])
+    h = learning.evaluate_open(p)
+    h = learning.evaluate_open(p)          # second pass must not fail on reloaded text columns
+    assert h.loc[h.id == "a", "status"].iloc[0] == "target"
+    assert h.loc[h.id == "b", "status"].iloc[0] == "open"
+    assert h.loc[h.id == "b", "last_price"].notna().all()
+    tr = learning.track_record(h)
+    assert tr["n_closed"] == 1 and tr["open_now"]["n"] == 1

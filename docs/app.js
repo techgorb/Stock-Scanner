@@ -136,6 +136,11 @@
       <div class="stat"><div class="l">Average return / vs index</div><div class="v">${pct(o.avg_return)}</div><div class="l">${pct(o.avg_excess)} vs SPY/TSX</div></div>
       <div class="stat"><div class="l">Success model</div><div class="v">${L.model ? "AUC " + num(L.model.auc, 2) : "–"}</div><div class="l">${L.model ? L.model.n + " samples, trained " + esc(L.model.trained) : "trains after the first backtest"}</div></div>
     </div>`;
+    if (s.open_now) h += `<h2>Open picks today</h2><div class="stats">
+      <div class="stat"><div class="l">Open picks marked to market</div><div class="v">${s.open_now.n}</div></div>
+      <div class="stat"><div class="l">Average gain so far</div><div class="v ${cls(s.open_now.avg_return)}">${pct(s.open_now.avg_return)}</div></div>
+      <div class="stat"><div class="l">vs the market, same days</div><div class="v ${cls(s.open_now.avg_excess)}">${pct(s.open_now.avg_excess)}</div></div>
+      <div class="stat"><div class="l">Beating the market</div><div class="v">${s.open_now.beating_market !== null ? pct(s.open_now.beating_market * 100, 0, false) : "–"}</div><div class="l">in profit: ${pct(s.open_now.in_profit * 100, 0, false)}</div></div></div>`;
     if (!s.n_closed) h += `<div class="card muted">No picks have closed yet. Short-term picks usually resolve within 1-4 weeks; this tab fills in automatically. Until then, the backtest below shows how each strategy did historically.</div>`;
     h += `<div class="grid">${statTable("By strategy", s.by_strategy)}${statTable("By tab", s.by_tab)}${statTable("By market regime", s.by_regime)}${statTable("Dip & Reversal by drop cause", s.by_cause_label)}</div>`;
     const bt = L.backtest;
@@ -151,7 +156,7 @@
     }
     const picks = t.picks || [];
     if (picks.length) {
-      h += `<h2>Pick history</h2><div class="tbl"><table><thead><tr><th class="l">Date</th><th class="l">Symbol</th><th class="l">Tab</th><th class="l">Strategy</th><th>Entry</th><th>Target</th><th>Stop</th><th class="l">Status</th><th>Return</th><th>vs index</th></tr></thead><tbody>${picks.slice(0, 300).map((p) => `<tr><td class="l">${esc(p.date)}</td><td class="l"><a href="${yahoo(p.symbol)}" target="_blank" rel="noopener">${esc(p.symbol)}</a></td><td class="l">${esc(p.tab)}</td><td class="l">${esc((p.strategy || "").replace(/_/g, " "))}</td><td>${price(p.entry)}</td><td>${price(p.target)}</td><td>${price(p.stop)}</td><td class="l ${p.status === "target" ? "up" : p.status === "stop" ? "down" : ""}">${esc(p.status === "target" ? "✅ target" : p.status === "stop" ? "❌ stopped" : p.status === "expired" ? "⏱ expired" : "open")}</td><td class="${cls(p.return_pct)}">${pct(p.return_pct)}</td><td class="${cls(p.excess_pct)}">${pct(p.excess_pct)}</td></tr>`).join("")}</tbody></table></div>`;
+      h += `<h2>Pick history</h2><div class="tbl"><table><thead><tr><th class="l">Date</th><th class="l">Symbol</th><th class="l">Tab</th><th class="l">Strategy</th><th>Entry</th><th>Target</th><th>Stop</th><th class="l">Status</th><th>Now / exit</th><th>Return</th><th>vs index</th><th>Stop→Target</th></tr></thead><tbody>${picks.slice(0, 300).map((p) => `<tr><td class="l">${esc(p.date)}</td><td class="l"><a href="${yahoo(p.symbol)}" target="_blank" rel="noopener">${esc(p.symbol)}</a></td><td class="l">${esc(p.tab)}</td><td class="l">${esc((p.strategy || "").replace(/_/g, " "))}</td><td>${price(p.entry)}</td><td>${price(p.target)}</td><td>${price(p.stop)}</td><td class="l ${p.status === "target" ? "up" : p.status === "stop" ? "down" : ""}">${esc(p.status === "target" ? "✅ target" : p.status === "stop" ? "❌ stopped" : p.status === "expired" ? "⏱ expired" : "open")}</td><td>${price(p.last_price)}</td><td class="${cls(p.return_pct)}">${pct(p.return_pct)}</td><td class="${cls(p.excess_pct)}">${pct(p.excess_pct)}</td><td>${p.progress_pct === null || p.progress_pct === undefined ? "" : `<div class="bar" title="${num(p.progress_pct, 0)}% of the way from stop to target"><i style="width:${Math.max(0, Math.min(100, p.progress_pct))}%"></i></div>`}</td></tr>`).join("")}</tbody></table></div>`;
     }
     return h;
   }
