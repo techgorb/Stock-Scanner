@@ -25,11 +25,106 @@
   const ORDER = ["today", "portfolio", "short", "medium", "long", "etf", "speculative", "dip", "risk", "track"];
   let DATA = null, TRACK = null, PF = null, REPORTS = null, current = "today";
 
+  // ---------------------------------------------------------------- paper trading from the page
+  // The page is static, so a trade is sent to GitHub ("Paper trade" workflow) with the user's own
+  // fine-grained token, which is stored only in this browser (localStorage).
+  const REPO = (() => {
+    const owner = location.hostname.endsWith(".github.io") ? location.hostname.split(".")[0] : "techgorb";
+    const repo = location.hostname.endsWith(".github.io") ? (location.pathname.split("/")[1] || "Stock-Scanner") : "Stock-Scanner";
+    return owner + "/" + repo;
+  })();
+  const getToken = () => { try { return localStorage.getItem("gh_trade_token") || ""; } catch (e) { return ""; } };
+  const setToken = (t) => { try { t ? localStorage.setItem("gh_trade_token", t) : localStorage.removeItem("gh_trade_token"); } catch (e) { /* ignore */ } };
+  let PICKROWS = {};
+
+  function modal(html) {
+    let m = $("#modal");
+    if (!m) { m = document.createElement("div"); m.id = "modal"; document.body.appendChild(m); }
+    m.innerHTML = `<div class="mback"></div><div class="mbox" role="dialog" aria-modal="true">${html}</div>`;
+    m.hidden = false;
+    m.querySelector(".mback").onclick = closeModal;
+    m.querySelectorAll("[data-close]").forEach((b) => (b.onclick = closeModal));
+    return m;
+  }
+  function closeModal() { const m = $("#modal"); if (m) m.hidden = true; }
+
+  function setupDialog(after) {
+    const has = !!getToken();
+    const m = modal(`<h3>Connect trading buttons</h3>
+      <p class="small">The buttons send pretend trades to your GitHub repository. They need a GitHub token that can only start
+      workflows in <b>${esc(REPO)}</b>. It is saved only in this browser.</p>
+      <ol class="small"><li>On github.com click your photo (top right) → <b>Settings</b> → <b>Developer settings</b> (bottom of the left menu).</li>
+      <li><b>Personal access tokens</b> → <b>Fine-grained tokens</b> → <b>Generate new token</b>.</li>
+      <li>Name: <i>stock scanner buttons</i>. Expiration: 1 year.</li>
+      <li>Repository access: <b>Only select repositories</b> → choose <b>${esc(REPO.split("/")[1])}</b>.</li>
+      <li>Permissions → Repository permissions → <b>Actions</b>: <b>Read and write</b>. Nothing else.</li>
+      <li><b>Generate token</b>, copy it, paste it below.</li></ol>
+      <input id="tok" type="password" placeholder="github_pat_..." autocomplete="off" value="${has ? "••••••••" : ""}">
+      <div class="mbtns"><button class="btn" id="tsave">Save &amp; test</button>${has ? '<button class="btn ghost" id="tdel">Remove</button>' : ""}<button class="btn ghost" data-close>Close</button></div>
+      <p id="tmsg" class="small"></p>`);
+    m.querySelector("#tsave").onclick = async () => {
+      const v = m.querySelector("#tok").value.trim();
+      if (v && !v.startsWith("••")) setToken(v);
+      const msg = m.querySelector("#tmsg");
+      msg.textContent = "Testing…";
+      try {
+        const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/paper.yml`, { headers: { Authorization: "Bearer " + getToken(), Accept: "application/vnd.github+json" } });
+        if (!r.ok) throw new Error("GitHub said " + r.status);
+        msg.innerHTML = '<span class="up">✓ Connected. You can use the + Add and Sell buttons now.</span>';
+        if (after) setTimeout(after, 600);
+      } catch (e) { msg.innerHTML = `<span class="down">✗ Could not connect (${esc(e.message)}). Check the token and its Actions permission.</span>`; }
+    };
+    const del = m.querySelector("#tdel");
+    if (del) del.onclick = () => { setToken(""); closeModal(); };
+  }
+
+  async function dispatchTrade(inputs, msgEl) {
+    if (!getToken()) { setupDialog(); return; }
+    msgEl.textContent = "Sending…";
+    try {
+      const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/paper.yml/dispatches`, {
+        method: "POST", headers: { Authorization: "Bearer " + getToken(), Accept: "application/vnd.github+json", "Content-Type": "application/json" },
+        body: JSON.stringify({ ref: "main", inputs }),
+      });
+      if (r.status !== 204) throw new Error("GitHub said " + r.status + " " + (await r.text()).slice(0, 120));
+      msgEl.innerHTML = '<span class="up">✓ Sent. The Paper portfolio tab updates in about 1-2 minutes (reload the page).</span>';
+      try { const p = JSON.parse(localStorage.getItem("pending_trades") || "[]"); p.push({ ...inputs, t: Date.now() }); localStorage.setItem("pending_trades", JSON.stringify(p.slice(-20))); } catch (e) { /* ignore */ }
+    } catch (e) { msgEl.innerHTML = `<span class="down">✗ ${esc(e.message)}</span>`; }
+  }
+
+  function tradeDialog(kind, r) {
+    if (!getToken()) { setupDialog(() => tradeDialog(kind, r)); return; }
+    const c = r.currency === "CAD" || /\.(TO|V)$/.test(r.symbol) ? "C$" : "US$";
+    const buy = kind === "buy";
+    const m = modal(`<h3>${buy ? "Add to paper portfolio" : "Sell from paper portfolio"}: ${esc(r.symbol)}</h3>
+      ${r.name ? `<p class="muted small">${esc(r.name)}</p>` : ""}
+      <label>Symbol<input id="f_sym" value="${esc(r.symbol || "")}" ${r.symbol ? "" : 'placeholder="e.g. AAPL or SHOP.TO"'}></label>
+      <label>Amount in C$ ${buy ? "" : "(empty = sell everything)"}<input id="f_amt" type="number" min="1" step="any" value="${buy ? 5000 : ""}"></label>
+      <label>Price per share in ${c} (empty = live market price)<input id="f_px" type="number" min="0" step="any" value="${buy && r.entry ? r.entry : ""}"></label>
+      ${buy ? `<div class="radios"><label><input type="radio" name="ot" value="now" checked> Add now at this price</label>
+      <label><input type="radio" name="ot" value="limit"> Buy only when the price drops to this (limit order, 30 days)</label></div>
+      <label>Target<input id="f_tg" type="number" step="any" value="${r.target ?? ""}"></label>
+      <label>Stop-loss<input id="f_st" type="number" step="any" value="${r.stop ?? ""}"></label>
+      <label class="chk"><input id="f_ae" type="checkbox"> Sell automatically when target or stop is reached</label>` : ""}
+      <div class="mbtns"><button class="btn" id="f_go">${buy ? "Add to portfolio" : "Sell"}</button><button class="btn ghost" data-close>Cancel</button></div>
+      <p id="f_msg" class="small"></p><p class="muted small">Pretend money only. No real order is placed anywhere.</p>`);
+    m.querySelector("#f_go").onclick = () => {
+      const v = (id) => (m.querySelector(id) ? m.querySelector(id).value.trim() : "");
+      const sym = v("#f_sym").toUpperCase();
+      if (!/^[A-Z0-9.\-^=]{1,15}$/.test(sym)) { m.querySelector("#f_msg").textContent = "Please enter a valid ticker."; return; }
+      const inputs = { action: kind, symbol: sym, amount_cad: v("#f_amt"), price: v("#f_px") };
+      if (buy) Object.assign(inputs, { order_type: (m.querySelector('input[name="ot"]:checked') || {}).value || "now", target: v("#f_tg"), stop: v("#f_st"),
+        auto_exit: m.querySelector("#f_ae").checked ? "true" : "false", note: (r.strategy_label ? r.strategy_label + " pick" : "added from dashboard").slice(0, 80) });
+      dispatchTrade(inputs, m.querySelector("#f_msg"));
+    };
+  }
+
   function confBar(c) {
     return `<span class="conf"><span class="b"><i style="width:${c}%"></i></span>${c}%</span>`;
   }
 
   function pickTable(rows, tab) {
+    PICKROWS[tab] = rows || [];
     if (!rows || !rows.length) return `<div class="card muted">No picks passed all filters in this run. That is normal in weak or risky markets.</div>`;
     const dipTab = tab === "dip";
     const head = `<tr><th class="l">Stock</th><th>Price</th><th>Entry</th><th>Target</th><th>Stop</th><th>Upside</th><th>R/R</th><th>Confidence</th>${dipTab ? "<th>Stage</th>" : "<th>Hold</th>"}<th>Size</th><th class="l">Why</th></tr>`;
@@ -48,7 +143,7 @@
         <td data-l="Risk/Reward">${num(r.risk_reward, 1)}</td>
         <td data-l="Confidence">${confBar(r.confidence)}</td>
         ${stage}
-        <td data-l="Position size">${num(r.position_size_pct, 1)}%</td>
+        <td data-l="Position size">${num(r.position_size_pct, 1)}%<br><button class="btn sm" data-buy="${tab}:${i}">+ Add</button></td>
         <td class="reason">${tag} ${esc(r.reason || "")}${warn}</td></tr>
         <tr class="detail" data-d="${i}" hidden><td colspan="11">${detail(r, tab)}</td></tr>`;
     }).join("");
@@ -208,7 +303,7 @@
       <div class="stat"><div class="l">Invested</div><div class="v">C$${num(s.invested_cad, 0)}</div><div class="l">USD/CAD ${num(s.usd_cad, 4)}</div></div>
       <div class="stat"><div class="l">Open gain / loss</div><div class="v ${cls(s.open_pnl_cad)}">C$${num(s.open_pnl_cad, 0)}</div></div>
       <div class="stat"><div class="l">Closed trades</div><div class="v">${s.closed_trades ?? 0}</div><div class="l">won ${s.winning_trades ?? 0}, realized C$${num(s.realized_pnl_cad, 0)}</div></div>
-    </div><p class="muted small">Prices as of ${esc(s.as_of || "")}.</p>`;
+    </div><p class="muted small">Prices as of ${esc(s.as_of || "")}. <button class="btn sm" id="addany">+ Add any stock</button> <button class="btn sm ghost" id="tsetup2">Trading setup</button></p>`;
     h += sparkline(PF.equity_history);
     const rows = s.holdings || PF.positions || [];
     h += `<h2>Holdings</h2><div class="tbl"><table class="picks"><thead><tr><th class="l">Stock</th><th>Qty</th><th>Bought at</th><th>Now</th><th>Today</th><th>Pre/after-hours</th><th>Value C$</th><th>Gain/loss</th><th>vs index</th><th>Stop→Target</th><th class="l">Why</th></tr></thead><tbody>${rows.map((r) => `<tr class="pick">
@@ -221,7 +316,9 @@
       <td data-l="Gain/loss" class="${cls(r.pnl_cad)}">C$${num(r.pnl_cad, 0)} (${pct(r.pnl_pct)})</td>
       <td data-l="vs index" class="${cls(r.excess_pct)}">${pct(r.excess_pct)}</td>
       <td data-l="Stop→Target">${r.progress_pct === undefined || r.progress_pct === null ? "hold" : `<div class="bar" title="${num(r.progress_pct, 0)}%"><i style="width:${Math.max(0, Math.min(100, r.progress_pct))}%"></i></div>`}</td>
-      <td class="reason">${esc(r.reason || "")}</td></tr>`).join("")}</tbody></table></div>`;
+      <td class="reason">${esc(r.reason || "")}<br><button class="btn sm ghost" data-sell="${esc(r.symbol)}" data-cur="${esc(r.currency)}">Sell</button></td></tr>`).join("")}</tbody></table></div>`;
+    const ords = PF.orders || [];
+    if (ords.length) h += `<h2>Waiting limit orders</h2><div class="tbl"><table><thead><tr><th class="l">Symbol</th><th>Buy at or below</th><th>Amount C$</th><th class="l">Placed</th><th class="l">Expires</th><th></th></tr></thead><tbody>${ords.map((o) => `<tr><td class="l">${esc(o.symbol)}</td><td>${price(o.limit)}</td><td>${num(o.amount_cad, 0)}</td><td class="l">${esc(o.placed)}</td><td class="l">${esc(o.expires)}</td><td><button class="btn sm ghost" data-cancel="${esc(o.symbol)}">Cancel</button></td></tr>`).join("")}</tbody></table></div>`;
     const tr = (PF.trades || []).slice().reverse();
     if (tr.length) h += `<h2>Trade log</h2><div class="tbl"><table><thead><tr><th class="l">Time</th><th class="l">Action</th><th class="l">Symbol</th><th>Qty</th><th>Price</th><th>Value C$</th><th>Gain/loss</th><th class="l">Reason</th></tr></thead><tbody>${tr.slice(0, 200).map((t) => `<tr><td class="l">${esc(t.time)}</td><td class="l ${t.action === "BUY" ? "" : cls(t.pnl_cad)}">${esc(t.action)}</td><td class="l">${esc(t.symbol)}</td><td>${num(t.qty, 2)}</td><td>${price(t.price)} ${esc(t.currency)}</td><td>${num(t.value_cad, 0)}</td><td class="${cls(t.pnl_cad)}">${t.pnl_cad === undefined ? "" : "C$" + num(t.pnl_cad, 0) + " (" + pct(t.pnl_pct) + ")"}</td><td class="l" style="white-space:normal;min-width:260px">${esc(t.reason || "")}</td></tr>`).join("")}</tbody></table></div>`;
     return h;
@@ -236,8 +333,26 @@
     else if (current === "track") h += trackTab();
     else h += pickTable(DATA.tabs[current], current);
     $("#main").innerHTML = h;
+    document.querySelectorAll("[data-buy]").forEach((b) => b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const [t, i] = b.dataset.buy.split(":");
+      tradeDialog("buy", PICKROWS[t][+i]);
+    }));
+    document.querySelectorAll("[data-sell]").forEach((b) => b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      tradeDialog("sell", { symbol: b.dataset.sell, currency: b.dataset.cur });
+    }));
+    document.querySelectorAll("[data-cancel]").forEach((b) => b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const m = modal(`<h3>Cancel limit order for ${esc(b.dataset.cancel)}?</h3><div class="mbtns"><button class="btn" id="c_go">Cancel order</button><button class="btn ghost" data-close>Keep it</button></div><p id="c_msg" class="small"></p>`);
+      m.querySelector("#c_go").onclick = () => dispatchTrade({ action: "cancel", symbol: b.dataset.cancel }, m.querySelector("#c_msg"));
+    }));
+    const ts2 = $("#tsetup2");
+    if (ts2) ts2.onclick = () => setupDialog();
+    const addAny = $("#addany");
+    if (addAny) addAny.onclick = () => tradeDialog("buy", { symbol: "" });
     document.querySelectorAll("tr.pick").forEach((tr) => tr.addEventListener("click", (e) => {
-      if (e.target.closest("a")) return;
+      if (e.target.closest("a") || e.target.closest("button")) return;
       const d = $(`tr.detail[data-d="${tr.dataset.i}"]`);
       if (d) d.hidden = !d.hidden;
     }));

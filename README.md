@@ -82,12 +82,20 @@ of its top 2 picks in Short, Medium, Long and ETFs (plus up to 2 Dip "Buy signal
 real exchange rate. It started with a manual buy of **C$5,000 of AAPL** on 2026-12-15 at US$329.80, held
 with no automatic sell.
 
-**To make your own paper trade:**
-1. Open `https://github.com/techgorb/Stock-Scanner/actions/workflows/paper.yml`
-2. Click **Run workflow**.
-3. Choose **buy** or **sell**, type the ticker (e.g. `AAPL`, `SHOP.TO`), and the amount in C$
-   (for a sell, leave the amount empty to sell everything).
-4. Click the green **Run workflow**. The page updates in a couple of minutes.
+**To make your own paper trade from the web page** (one-time setup per browser/phone):
+1. On github.com click your photo (top right) → **Settings** → **Developer settings** (bottom of the left menu)
+   → **Personal access tokens** → **Fine-grained tokens** → **Generate new token**.
+2. Name it `stock scanner buttons`, expiration 1 year, **Repository access: Only select repositories → Stock-Scanner**.
+3. **Permissions → Repository permissions → Actions: Read and write**. Nothing else. Click **Generate token** and copy it.
+4. On the dashboard, open **Paper portfolio → Trading setup**, paste the token, click **Save & test**.
+
+Then use **+ Add** next to any pick (or **+ Add any stock**) and **Sell** next to a holding. You can set the C$
+amount, your own price, a limit order ("buy only when the price drops to this"), target/stop, and whether to sell
+automatically at the target/stop. The portfolio updates about 1-2 minutes later. The token is stored only in that
+browser and can only start workflows in this one repository.
+
+You can also trade without the page: open `https://github.com/techgorb/Stock-Scanner/actions/workflows/paper.yml`
+→ **Run workflow**, fill in the form, click the green button.
 
 ---
 

@@ -63,3 +63,16 @@ footer{max-width:1400px;margin:0 auto;padding:0 16px 30px}
 details.card summary{cursor:pointer;list-style-position:outside}
 details.card ul{margin:4px 0 8px;padding-left:20px}
 details.card li{margin:3px 0}
+.btn{font:inherit;font-size:13px;padding:6px 12px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn.sm{padding:3px 9px;font-size:12px;margin-top:4px}
+#modal{position:fixed;inset:0;z-index:50}
+#modal[hidden]{display:none}
+.mback{position:absolute;inset:0;background:rgba(0,0,0,.45)}
+.mbox{position:relative;max-width:480px;margin:6vh auto;background:var(--card);color:var(--ink);border-radius:14px;padding:16px 18px;max-height:88vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.3);width:calc(100% - 32px)}
+.mbox h3{margin-top:0}
+.mbox label{display:block;font-size:13px;color:var(--muted);margin:8px 0}
+.mbox input[type=number],.mbox input:not([type]),.mbox input[type=password]{display:block;width:100%;margin-top:3px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+.mbox .radios label,.mbox label.chk{color:var(--ink)}
+.mbtns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.mbox ol{padding-left:18px}

@@ -48,7 +48,7 @@ def auto_trade(pf: dict, latest: dict, quotes: dict) -> list[str]:
     # exits first
     for pos in list(pf["positions"]):
         q = quotes.get(pos["symbol"])
-        if not q or not q.get("price") or pos.get("source") != "auto":
+        if not q or not q.get("price") or not (pos.get("source") == "auto" or pos.get("auto_exit")):
             continue
         px = q["price"]
         why = None
@@ -204,14 +204,14 @@ def run() -> dict:
     # 1) evaluate picks on daily bars
     hist, pick_notes = evaluate_picks()
     # 2) live quotes incl. pre/post market
-    watch_syms = {p["symbol"] for p in pf["positions"]}
+    watch_syms = {p["symbol"] for p in pf["positions"]} | {o["symbol"] for o in pf.get("orders", [])}
     watch_syms |= set(hist.loc[hist.status == "open", "symbol"])
     for tab, rows in latest.get("tabs", {}).items():
         watch_syms |= {r["symbol"] for r in rows[:15]}
     quotes = paper.live_quotes(sorted(watch_syms | set(BENCH)))
     log.info("Live quotes for %d symbols", len(quotes))
     # 3) paper trading
-    trade_notes = auto_trade(pf, latest, quotes)
+    trade_notes = paper.fill_orders(pf, quotes) + auto_trade(pf, latest, quotes)
     pf_sum = paper.mark_to_market(pf, quotes, quotes)
     pf["summary"] = pf_sum
     pf.setdefault("equity_history", []).append({"time": pf_sum["as_of"], "total_cad": pf_sum["total_cad"],

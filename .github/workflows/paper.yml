@@ -1,21 +1,47 @@
 name: Paper trade
 
-# Pretend-money trade at the real current price. Actions -> Paper trade -> Run workflow.
+# Pretend-money trade at real prices. Started by the "+ Add" / "Sell" buttons on the dashboard,
+# or by hand: Actions -> Paper trade -> Run workflow.
 on:
   workflow_dispatch:
     inputs:
       action:
-        description: "buy or sell"
+        description: "buy, sell, or cancel (a waiting limit order)"
         type: choice
-        options: [buy, sell]
+        options: [buy, sell, cancel]
         default: buy
       symbol:
         description: "Ticker, e.g. AAPL, SHOP.TO, XIU.TO"
         required: true
       amount_cad:
-        description: "Amount in C$ (for sell: leave empty to sell everything)"
+        description: "Amount in C$ (sell: leave empty to sell everything)"
         required: false
         default: "5000"
+      price:
+        description: "Price per share in the stock's currency (empty = live market price)"
+        required: false
+        default: ""
+      order_type:
+        description: "now = add at the price above; limit = buy only when the price falls to it"
+        type: choice
+        options: [now, limit]
+        default: now
+      target:
+        description: "Target price (optional)"
+        required: false
+        default: ""
+      stop:
+        description: "Stop-loss price (optional)"
+        required: false
+        default: ""
+      auto_exit:
+        description: "Sell automatically at target / stop"
+        type: boolean
+        default: false
+      note:
+        description: "Note (optional)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -42,8 +68,22 @@ jobs:
           ACTION: ${{ github.event.inputs.action }}
           SYMBOL: ${{ github.event.inputs.symbol }}
           AMOUNT: ${{ github.event.inputs.amount_cad }}
+          PRICE: ${{ github.event.inputs.price }}
+          ORDER_TYPE: ${{ github.event.inputs.order_type }}
+          TARGET: ${{ github.event.inputs.target }}
+          STOP: ${{ github.event.inputs.stop }}
+          AUTO_EXIT: ${{ github.event.inputs.auto_exit }}
+          NOTE: ${{ github.event.inputs.note }}
         run: |
-          if [ -n "$AMOUNT" ]; then python -m scanner.paper "$ACTION" "$SYMBOL" "$AMOUNT"; else python -m scanner.paper "$ACTION" "$SYMBOL"; fi
+          ARGS=("$ACTION" "$SYMBOL")
+          [ -n "$AMOUNT" ] && ARGS+=("$AMOUNT")
+          [ -n "$PRICE" ] && ARGS+=(--price "$PRICE")
+          [ "$ORDER_TYPE" = "limit" ] && ARGS+=(--limit)
+          [ -n "$TARGET" ] && ARGS+=(--target "$TARGET")
+          [ -n "$STOP" ] && ARGS+=(--stop "$STOP")
+          [ "$AUTO_EXIT" = "true" ] && ARGS+=(--auto-exit)
+          [ -n "$NOTE" ] && ARGS+=(--note "$NOTE")
+          python -m scanner.paper "${ARGS[@]}"
       - name: Commit results
         run: bash .github/commit-data.sh "Paper trade"
 

@@ -114,8 +114,12 @@ def _to_cad(amount_native: float, symbol: str, fx: float) -> float:
     return amount_native if is_cad(symbol) else amount_native * fx
 
 
-def buy(pf: dict, symbol: str, cad_amount: float, quotes: dict, source: str = "manual", **meta) -> dict | None:
-    q = quotes.get(symbol)
+def buy(pf: dict, symbol: str, cad_amount: float, quotes: dict, source: str = "manual", price: float | None = None,
+        **meta) -> dict | None:
+    q = dict(quotes.get(symbol) or {})
+    if price:
+        q.update({"price": float(price), "time": q.get("time") or now_et().strftime("%Y-%m-%d %H:%M ET"),
+                  "session": "your price"})
     if not q or not q.get("price"):
         log.warning("No price for %s; buy skipped", symbol)
         return None
@@ -136,6 +140,29 @@ def buy(pf: dict, symbol: str, cad_amount: float, quotes: dict, source: str = "m
                          "reason": meta.get("reason") or ("manual paper trade" if source == "manual" else "")})
     log.info("PAPER BUY %s %.4f @ %.4f (C$%.2f, %s)", symbol, qty, px, pos["cost_cad"], q["session"])
     return pos
+
+
+def fill_orders(pf: dict, quotes: dict) -> list[str]:
+    """Limit orders placed from the dashboard: buy when the price trades at or below the limit."""
+    notes, keep = [], []
+    today = date.today()
+    for o in pf.get("orders", []):
+        q = quotes.get(o["symbol"]) or {}
+        if q.get("price") and q["price"] <= o["limit"]:
+            b = "XIU.TO" if is_cad(o["symbol"]) else "SPY"
+            pos = buy(pf, o["symbol"], o["amount_cad"], quotes, source="manual", price=min(q["price"], o["limit"]),
+                      reason=o.get("note") or "limit order filled", target=o.get("target"), stop=o.get("stop"),
+                      auto_exit=o.get("auto_exit", False), bench_at_buy=quotes.get(b, {}).get("price"))
+            if pos:
+                notes.append(f"LIMIT ORDER FILLED: bought {o['symbol']} C${o['amount_cad']:,.0f} at {pos['buy_price']:.2f} "
+                             f"(limit {o['limit']:.2f}, {q.get('session')}).")
+                continue
+        if date.fromisoformat(o["expires"]) < today:
+            notes.append(f"Limit order for {o['symbol']} at {o['limit']:.2f} expired unfilled.")
+            continue
+        keep.append(o)
+    pf["orders"] = keep
+    return notes
 
 
 def sell(pf: dict, pos: dict, quotes: dict, reason: str, qty: float | None = None, price: float | None = None) -> dict | None:
@@ -198,9 +225,16 @@ def mark_to_market(pf: dict, quotes: dict, bench: dict | None = None) -> dict:
 
 def main():
     ap = argparse.ArgumentParser(description="Paper trade with pretend money at real prices")
-    ap.add_argument("action", choices=["buy", "sell", "show"])
+    ap.add_argument("action", choices=["buy", "sell", "cancel", "show"])
     ap.add_argument("symbol", nargs="?")
     ap.add_argument("amount", nargs="?", type=float, help="C$ amount (buy) or C$ amount to sell (default: all)")
+    ap.add_argument("--price", type=float, help="price per share (stock's own currency); default = live price")
+    ap.add_argument("--limit", action="store_true", help="place a limit order: buy only when price falls to --price")
+    ap.add_argument("--target", type=float)
+    ap.add_argument("--stop", type=float)
+    ap.add_argument("--auto-exit", action="store_true", help="sell automatically at target / stop")
+    ap.add_argument("--note", default="")
+    ap.add_argument("--days", type=int, default=30, help="limit order lifetime in days")
     a = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     logging.getLogger("yfinance").setLevel(logging.CRITICAL)
@@ -214,10 +248,28 @@ def main():
         if not sym:
             raise SystemExit("symbol required")
         b = "XIU.TO" if is_cad(sym) else "SPY"
-        pos = buy(pf, sym, a.amount or POSITION_CAD, quotes, source="manual", reason="manual paper trade",
-                  bench_at_buy=quotes.get(b, {}).get("price"), hold="buy and hold")
+        meta = dict(reason=a.note or "manual paper trade", target=a.target or None, stop=a.stop or None,
+                    auto_exit=bool(a.auto_exit))
+        if a.limit and a.price:
+            live = (quotes.get(sym) or {}).get("price")
+            if live and live <= a.price:
+                pos = buy(pf, sym, a.amount or POSITION_CAD, quotes, source="manual", price=live,
+                          bench_at_buy=quotes.get(b, {}).get("price"), **meta)
+            else:
+                pf.setdefault("orders", []).append({"symbol": sym, "limit": a.price, "amount_cad": a.amount or POSITION_CAD,
+                                                    "placed": now_et().strftime("%Y-%m-%d %H:%M ET"),
+                                                    "expires": (date.today() + timedelta(days=a.days)).isoformat(),
+                                                    "target": a.target, "stop": a.stop, "auto_exit": bool(a.auto_exit),
+                                                    "note": a.note})
+                log.info("Limit order placed: %s at %.2f (now %s)", sym, a.price, live)
+                pos = True
+        else:
+            pos = buy(pf, sym, a.amount or POSITION_CAD, quotes, source="manual", price=a.price,
+                      bench_at_buy=quotes.get(b, {}).get("price"), **meta)
         if not pos:
             raise SystemExit(f"Could not buy {sym} (no price or not enough cash)")
+    elif a.action == "cancel":
+        pf["orders"] = [o for o in pf.get("orders", []) if o["symbol"] != sym]
     elif a.action == "sell":
         poss = [p for p in pf["positions"] if p["symbol"] == sym]
         if not poss:
@@ -225,9 +277,9 @@ def main():
         for p in poss:
             qty = None
             if a.amount:
-                px_cad = _to_cad(quotes[sym]["price"], sym, fx_rate(quotes))
+                px_cad = _to_cad(a.price or quotes[sym]["price"], sym, fx_rate(quotes))
                 qty = a.amount / px_cad
-            sell(pf, p, quotes, "manual sell", qty=qty)
+            sell(pf, p, quotes, "manual sell" + (f" at your price {a.price}" if a.price else ""), qty=qty, price=a.price)
     pf["summary"] = mark_to_market(pf, quotes, quotes)
     save(pf)
     print(json.dumps({k: v for k, v in pf["summary"].items() if k != "holdings"}, indent=1))
