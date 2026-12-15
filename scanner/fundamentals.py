@@ -21,7 +21,25 @@ from .config import CACHE_DIR, FINNHUB_KEY, FMP_KEY
 log = logging.getLogger(__name__)
 FUND_CACHE = CACHE_DIR / "fundamentals"
 FUND_CACHE.mkdir(parents=True, exist_ok=True)
-_yahoo_fail = {"n": 0, "ok": 0}
+_yahoo_fail = {"n": 0, "ok": 0, "streak": 0, "cooldowns": 0}
+_ylock = __import__("threading").Lock()
+MAX_COOLDOWNS = 4
+
+
+def _yahoo_gate() -> bool:
+    """Back off when Yahoo rate-limits (several failures in a row): pause, then retry.
+    Only give up for the run after repeated cool-downs fail."""
+    with _ylock:
+        if _yahoo_fail["cooldowns"] >= MAX_COOLDOWNS:
+            return False
+        if _yahoo_fail["streak"] < 8:
+            return True
+        _yahoo_fail["cooldowns"] += 1
+        _yahoo_fail["streak"] = 0
+        n = _yahoo_fail["cooldowns"]
+        log.warning("Yahoo is rate-limiting; cooling down %ds (%d/%d)", 30 * n, n, MAX_COOLDOWNS)
+        time.sleep(30 * n)
+        return _yahoo_fail["cooldowns"] < MAX_COOLDOWNS
 
 
 def _num(x):
@@ -168,7 +186,7 @@ def _yahoo_statements(t) -> list[dict]:
 
 
 def _from_yahoo(sym: str) -> dict:
-    if _yahoo_fail["n"] >= 8 and _yahoo_fail["ok"] == 0:
+    if not _yahoo_gate():
         return {}
     import yfinance as yf
     t = yf.Ticker(sym)
@@ -182,9 +200,13 @@ def _from_yahoo(sym: str) -> dict:
             break
         time.sleep(2 + 3 * attempt)
     if len(info) < 8:
-        _yahoo_fail["n"] += 1
+        with _ylock:
+            _yahoo_fail["n"] += 1
+            _yahoo_fail["streak"] += 1
         return {}
-    _yahoo_fail["ok"] += 1
+    with _ylock:
+        _yahoo_fail["ok"] += 1
+        _yahoo_fail["streak"] = 0
     r = {
         "name": info.get("longName") or info.get("shortName"), "sector": info.get("sector"), "industry": info.get("industry"),
         "quote_type": info.get("quoteType"), "market_cap": _num(info.get("marketCap")),
