@@ -85,9 +85,9 @@ def classify_cause(headlines: list[str]) -> list[str]:
     return [name for name, pat in CAUSES if re.search(pat, text)]
 
 
-def news(sym: str, days: int = 10) -> dict:
+def news(sym: str, days: int = 10, use_finnhub: bool = True) -> dict:
     heads: list[dict] = []
-    if FINNHUB_KEY and not sym.endswith((".TO", ".V")):
+    if use_finnhub and FINNHUB_KEY and not sym.endswith((".TO", ".V")):
         js = http.get("https://finnhub.io/api/v1/company-news",
                       {"symbol": sym, "from": (date.today() - timedelta(days=days)).isoformat(), "to": date.today().isoformat(),
                        "token": FINNHUB_KEY}, ttl=6 * 3600)
@@ -111,9 +111,9 @@ def news(sym: str, days: int = 10) -> dict:
 
 
 # --------------------------------------------------------------------------- insiders
-def insider_activity(sym: str) -> dict:
+def insider_activity(sym: str, use_finnhub: bool = True) -> dict:
     """Net insider open-market purchases over ~90 days."""
-    if FINNHUB_KEY and not sym.endswith((".TO", ".V")):
+    if use_finnhub and FINNHUB_KEY and not sym.endswith((".TO", ".V")):
         js = http.get("https://finnhub.io/api/v1/stock/insider-transactions", {"symbol": sym, "token": FINNHUB_KEY}, ttl=86400)
         if js and js.get("data") is not None:
             cutoff = (date.today() - timedelta(days=90)).isoformat()
@@ -215,13 +215,17 @@ def put_call(sym: str) -> dict:
         return {}
 
 
-def gather(symbols: list[str], with_options: list[str] | None = None, workers: int = 4) -> dict[str, dict]:
+def gather(symbols: list[str], with_options: list[str] | None = None, workers: int = 4,
+           finnhub_top: int = 150) -> dict[str, dict]:
+    """News + insiders for each candidate. Finnhub (60 calls/min on the free plan) is used for the top
+    `finnhub_top` names; the rest use Yahoo news and SEC Form 4 filings."""
     with_options = set(with_options or [])
+    fh = set(symbols[:finnhub_top])
 
     def job(s):
         r = {}
-        r.update(news(s))
-        r.update(insider_activity(s))
+        r.update(news(s, use_finnhub=s in fh))
+        r.update(insider_activity(s, use_finnhub=s in fh))
         if s in with_options:
             r.update(put_call(s))
         return s, r

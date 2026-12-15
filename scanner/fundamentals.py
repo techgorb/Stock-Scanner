@@ -416,6 +416,9 @@ def get_fundamentals(sym: str, price: float | None, use_fmp: bool = False) -> di
     rec: dict = {}
     sources = []
     for fn in (_from_yahoo, _from_finnhub, _from_sec):
+        # Finnhub's free plan allows 60 calls/minute: only use it to fill in when Yahoo had nothing
+        if fn is _from_finnhub and rec.get("sector") and rec.get("pe") is not None:
+            continue
         try:
             got = fn(sym)
         except Exception as e:  # never let one source kill the scan
