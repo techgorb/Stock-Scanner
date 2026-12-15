@@ -1,0 +1,208 @@
+{
+ "run_date": "2026-12-15",
+ "years": 6,
+ "n_symbols": 700,
+ "n_trades": 8756,
+ "note": "Technical-only walk-forward test; fundamental/news inputs are not available historically.",
+ "by_strategy": {
+  "low_vol_defensive": {
+   "n": 1955,
+   "target_rate": 0.86,
+   "stop_rate": 0.139,
+   "avg_return_pct": 0.55,
+   "win_rate": 0.861
+  },
+  "momentum_12_1": {
+   "n": 1962,
+   "target_rate": 0.322,
+   "stop_rate": 0.609,
+   "avg_return_pct": 1.97,
+   "win_rate": 0.376
+  },
+  "momentum_breakout": {
+   "n": 1623,
+   "target_rate": 0.258,
+   "stop_rate": 0.483,
+   "avg_return_pct": 0.57,
+   "win_rate": 0.45
+  },
+  "oversold_bounce": {
+   "n": 1639,
+   "target_rate": 0.278,
+   "stop_rate": 0.507,
+   "avg_return_pct": 0.48,
+   "win_rate": 0.43
+  },
+  "post_earnings_drift": {
+   "n": 1577,
+   "target_rate": 0.202,
+   "stop_rate": 0.414,
+   "avg_return_pct": 1.09,
+   "win_rate": 0.463
+  }
+ },
+ "by_regime": {
+  "bear_high": {
+   "low_vol_defensive": {
+    "n": 280,
+    "target_rate": 0.696,
+    "avg_return_pct": 0.54
+   },
+   "momentum_12_1": {
+    "n": 280,
+    "target_rate": 0.146,
+    "avg_return_pct": -1.55
+   },
+   "momentum_breakout": {
+    "n": 124,
+    "target_rate": 0.306,
+    "avg_return_pct": 0.64
+   },
+   "oversold_bounce": {
+    "n": 174,
+    "target_rate": 0.23,
+    "avg_return_pct": 0.27
+   },
+   "post_earnings_drift": {
+    "n": 154,
+    "target_rate": 0.13,
+    "avg_return_pct": -0.16
+   }
+  },
+  "bear_low": {
+   "low_vol_defensive": {
+    "n": 56,
+    "target_rate": 0.696,
+    "avg_return_pct": 0.63
+   },
+   "momentum_12_1": {
+    "n": 56,
+    "target_rate": 0.054,
+    "avg_return_pct": -3.65
+   },
+   "momentum_breakout": {
+    "n": 36,
+    "target_rate": 0.111,
+    "avg_return_pct": -0.82
+   },
+   "oversold_bounce": {
+    "n": 22,
+    "target_rate": 0.273,
+    "avg_return_pct": 1.92
+   },
+   "post_earnings_drift": {
+    "n": 42,
+    "target_rate": 0.119,
+    "avg_return_pct": -2.96
+   }
+  },
+  "bull_high": {
+   "low_vol_defensive": {
+    "n": 87,
+    "target_rate": 0.805,
+    "avg_return_pct": 0.39
+   },
+   "momentum_12_1": {
+    "n": 84,
+    "target_rate": 0.536,
+    "avg_return_pct": 9.13
+   },
+   "momentum_breakout": {
+    "n": 81,
+    "target_rate": 0.358,
+    "avg_return_pct": 1.06
+   },
+   "oversold_bounce": {
+    "n": 80,
+    "target_rate": 0.275,
+    "avg_return_pct": 1.03
+   },
+   "post_earnings_drift": {
+    "n": 72,
+    "target_rate": 0.222,
+    "avg_return_pct": 0.16
+   }
+  },
+  "bull_low": {
+   "low_vol_defensive": {
+    "n": 1265,
+    "target_rate": 0.923,
+    "avg_return_pct": 0.57
+   },
+   "momentum_12_1": {
+    "n": 1273,
+    "target_rate": 0.353,
+    "avg_return_pct": 2.15
+   },
+   "momentum_breakout": {
+    "n": 1154,
+    "target_rate": 0.256,
+    "avg_return_pct": 0.75
+   },
+   "oversold_bounce": {
+    "n": 1145,
+    "target_rate": 0.278,
+    "avg_return_pct": 0.4
+   },
+   "post_earnings_drift": {
+    "n": 1108,
+    "target_rate": 0.217,
+    "avg_return_pct": 1.67
+   }
+  },
+  "sideways_high": {
+   "low_vol_defensive": {
+    "n": 91,
+    "target_rate": 0.769,
+    "avg_return_pct": 0.54
+   },
+   "momentum_12_1": {
+    "n": 93,
+    "target_rate": 0.559,
+    "avg_return_pct": 10.49
+   },
+   "momentum_breakout": {
+    "n": 74,
+    "target_rate": 0.297,
+    "avg_return_pct": -0.05
+   },
+   "oversold_bounce": {
+    "n": 77,
+    "target_rate": 0.455,
+    "avg_return_pct": 4.12
+   },
+   "post_earnings_drift": {
+    "n": 65,
+    "target_rate": 0.292,
+    "avg_return_pct": 1.33
+   }
+  },
+  "sideways_low": {
+   "low_vol_defensive": {
+    "n": 176,
+    "target_rate": 0.795,
+    "avg_return_pct": 0.56
+   },
+   "momentum_12_1": {
+    "n": 176,
+    "target_rate": 0.233,
+    "avg_return_pct": 0.14
+   },
+   "momentum_breakout": {
+    "n": 154,
+    "target_rate": 0.188,
+    "avg_return_pct": -0.41
+   },
+   "oversold_bounce": {
+    "n": 141,
+    "target_rate": 0.241,
+    "avg_return_pct": -1.16
+   },
+   "post_earnings_drift": {
+    "n": 136,
+    "target_rate": 0.14,
+    "avg_return_pct": -0.62
+   }
+  }
+ }
+}
