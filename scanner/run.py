@@ -13,7 +13,7 @@ import pandas as pd
 
 from . import backtest, breadth, dip, events, fundamentals, learning, macro, portfolio
 from .config import (ALPHAVANTAGE_KEY, DATA_DIR, DISCLAIMER, FINNHUB_KEY, FMP_KEY, FRED_KEY, MIN_DOLLAR_VOL,
-                     MIN_DOLLAR_VOL_CA, MIN_DOLLAR_VOL_ETF, MIN_DOLLAR_VOL_PENNY, MIN_HISTORY_DAYS, MIN_PRICE_PENNY,
+                     MIN_DOLLAR_VOL_CA, MIN_DOLLAR_VOL_ETF, MIN_DOLLAR_VOL_PENNY, MIN_DOLLAR_VOL_PENNY_CA, MIN_HISTORY_DAYS, MIN_PRICE_PENNY,
                      PASS2_CANDIDATES, PENNY_PRICE, SEC_USER_AGENT, TOP_N)
 from .indicators import compute_frames, snapshot
 from .levels import compute_levels
@@ -81,7 +81,7 @@ def prefilter(long: pd.DataFrame, uni: pd.DataFrame) -> pd.DataFrame:
     m = m[(m.n >= MIN_HISTORY_DAYS) & (m.zero <= 3) & (~m.leveraged) & (~m.cef.fillna(False).astype(bool))]
     is_ca = m.country == "CA"
     etf_ok = m.etf & (m.dv >= MIN_DOLLAR_VOL_ETF * np.where(is_ca, 0.25, 1))
-    penny_ok = (~m.etf) & (m.price < PENNY_PRICE) & (m.price >= MIN_PRICE_PENNY) & (m.dv >= MIN_DOLLAR_VOL_PENNY) & (~m.spac) & (~m.deficient)
+    penny_ok = (~m.etf) & (m.price < PENNY_PRICE) & (m.price >= MIN_PRICE_PENNY) & (m.dv >= np.where(is_ca, MIN_DOLLAR_VOL_PENNY_CA, MIN_DOLLAR_VOL_PENNY)) & (~m.spac) & (~m.deficient)
     main_ok = (~m.etf) & (m.price >= PENNY_PRICE) & (m.dv >= np.where(is_ca, MIN_DOLLAR_VOL_CA, MIN_DOLLAR_VOL)) & (~m.spac)
     m["bucket"] = np.select([etf_ok, penny_ok, main_ok], ["etf", "speculative", "main"], "drop")
     m = m[m.bucket != "drop"]

@@ -33,6 +33,7 @@ MIN_PRICE_PENNY = 0.10
 MIN_DOLLAR_VOL = 3_000_000   # 20d average dollar volume for normal picks
 MIN_DOLLAR_VOL_CA = 1_000_000  # Canadian market is smaller
 MIN_DOLLAR_VOL_PENNY = 750_000
+MIN_DOLLAR_VOL_PENNY_CA = 300_000   # TSX Venture is a much smaller market
 MIN_DOLLAR_VOL_ETF = 2_000_000
 MIN_HISTORY_DAYS = 130
 
