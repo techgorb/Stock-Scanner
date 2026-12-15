@@ -163,7 +163,10 @@
       const d = $(`tr.detail[data-d="${tr.dataset.i}"]`);
       if (d) d.hidden = !d.hidden;
     }));
-    document.querySelectorAll("#tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.t === current ? "true" : "false"));
+    document.querySelectorAll("#tabs button").forEach((b) => {
+      b.setAttribute("aria-selected", b.dataset.t === current ? "true" : "false");
+      if (b.dataset.t === current && b.scrollIntoView) b.scrollIntoView({ block: "nearest", inline: "center" });
+    });
     try { localStorage.setItem("tab", current); } catch (e) { /* ignore */ }
   }
 

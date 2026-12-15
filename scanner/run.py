@@ -48,6 +48,28 @@ def _clean(o):
     return o
 
 
+def etf_flows(total_assets: dict, prices: dict) -> dict:
+    """Track ETF net assets each run; flow = asset growth beyond the price change over ~1 month."""
+    path = DATA_DIR / "etf_assets.csv"
+    today = date.today().isoformat()
+    hist = pd.read_csv(path) if path.exists() else pd.DataFrame(columns=["date", "symbol", "total_assets", "close"])
+    new = pd.DataFrame([{"date": today, "symbol": s, "total_assets": v, "close": prices.get(s)}
+                        for s, v in total_assets.items() if v and prices.get(s)])
+    hist = pd.concat([hist[hist.date != today], new], ignore_index=True)
+    hist = hist[pd.to_datetime(hist.date) >= pd.Timestamp(today) - pd.Timedelta(days=120)]
+    hist.to_csv(path, index=False)
+    out = {}
+    cutoff = (pd.Timestamp(today) - pd.Timedelta(days=28)).date().isoformat()
+    for s, g in hist.groupby("symbol"):
+        old = g[g.date <= cutoff]
+        now = g[g.date == today]
+        if len(old) and len(now):
+            o, n = old.iloc[-1], now.iloc[0]
+            if o.total_assets and o.close:
+                out[s] = (n.total_assets / o.total_assets) / (n.close / o.close) - 1
+    return out
+
+
 def prefilter(long: pd.DataFrame, uni: pd.DataFrame) -> pd.DataFrame:
     g = long.sort_values("date").groupby("symbol")
     last = g.tail(20).assign(dv=lambda d: d.Close * d.Volume).groupby("symbol").agg(
@@ -255,6 +277,9 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
     earn = events.earnings_calendar()
     ev = events.gather(pass2, with_options=cand[:40])
     shortvol = events.finra_short_volume()
+    efund = fundamentals.fetch_many(etf_c, snap.close.to_dict(), fmp_budget=0)
+    fund.update(efund)
+    flows = etf_flows({s: (efund.get(s) or {}).get("total_assets_etf") for s in etf_c}, snap.close.to_dict())
     fdf = pd.DataFrame.from_dict(fund, orient="index")
     edf = pd.DataFrame.from_dict(ev, orient="index")
     feat = snap.loc[pass2 + etf_c].copy()
@@ -263,6 +288,7 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
             feat = feat.join(extra[[c for c in extra.columns if c not in feat.columns]], how="left")
     if not shortvol.empty:
         feat = feat.join(shortvol, how="left")
+    feat["etf_flow"] = pd.Series(flows, dtype=float).reindex(feat.index)
     for c in ("sector", "name", "pe", "target_mean", "next_earnings", "inst_pct"):
         if c not in feat:
             feat[c] = np.nan

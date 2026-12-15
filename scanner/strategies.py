@@ -99,9 +99,9 @@ def factor_scores(df: pd.DataFrame) -> pd.DataFrame:
     f["fundamental"] = sum(w * x for w, x in fund_parts)
     f["sentiment"] = (0.35 * lin(col(df, "sentiment"), -0.5, 0.5) + 0.25 * lin(col(df, "last_surprise"), -0.1, 0.15)
                       + 0.2 * lin(-col(df, "short_vol_trend"), -0.1, 0.1) + 0.2 * lin(-col(df, "put_call_vol"), -1.5, -0.5))
-    f["smart_money"] = (0.3 * lin(col(df, "inst_holder_change"), -0.05, 0.1) + 0.15 * lin(col(df, "mf_holder_change"), -0.05, 0.1)
+    f["smart_money"] = (0.25 * lin(col(df, "inst_holder_change"), -0.05, 0.1) + 0.1 * lin(col(df, "mf_holder_change"), -0.05, 0.1)
                         + 0.25 * lin(col(df, "insider_buys"), 0, 3) + 0.15 * col(df, "accum_footprint", 0)
-                        + 0.15 * lin(col(df, "ad_slope"), -0.3, 0.5))
+                        + 0.1 * lin(col(df, "ad_slope"), -0.3, 0.5) + 0.15 * lin(col(df, "etf_flow"), -0.05, 0.08))
     return f.clip(0, 1)
 
 
@@ -144,6 +144,8 @@ def reasons(row: pd.Series, strategy: str) -> str:
         out.append("recent insider buying")
     if (g("inst_holder_change") or 0) > 0.03:
         out.append("institutions adding")
+    if (g("etf_flow") or 0) > 0.03:
+        out.append(f"fund inflows ({100 * g('etf_flow'):+.0f}% net assets beyond price change, ~1 month)")
     if g("accum_footprint"):
         out.append("quiet accumulation (volume rising while price is flat)")
     if (g("sentiment") or 0) > 0.3:
