@@ -1,0 +1,87 @@
+[
+{
+"time": "2026-12-15 12:03 ET",
+"session": "regular",
+"portfolio_total": 99997.76,
+"holdings": [
+{
+"symbol": "AAPL",
+"price": 329.835
+},
+{
+"symbol": "LSCC",
+"price": 159.22
+},
+{
+"symbol": "SILC",
+"price": 44.81
+},
+{
+"symbol": "SN",
+"price": 245.22
+},
+{
+"symbol": "CPX.TO",
+"price": 82.68
+},
+{
+"symbol": "SLDE",
+"price": 25.69
+},
+{
+"symbol": "IBEX",
+"price": 60.56
+},
+{
+"symbol": "ZUT.TO",
+"price": 33.27
+},
+{
+"symbol": "XUT.TO",
+"price": 40.2
+}
+],
+"risk_score": 47.0,
+"regime": "sideways_high",
+"sections": {
+"headline": [
+"Tue Dec 15, 12:03 PM ET (regular). US market -0.4%. 8 paper trade(s)."
+],
+"market": [
+"S&P 500 (SPY): -0.4% vs previous close (694.74).",
+"TSX 60 (XIU): -0.3% vs previous close (51.25).",
+"Nasdaq 100 (QQQ): +0.4% vs previous close (634.15).",
+"VIX fear index: +1.2% vs previous close (24.90).",
+"Risk score 47/100 (elevated), regime sideways / high vol."
+],
+"portfolio": [
+"Paper portfolio worth C$99,998 (-0.00% since start), cash C$55,000, 9 holdings."
+],
+"gainers": [
+"LSCC: +3.6% today (regular); position +0.0% / +C$0 since bought.",
+"SILC: +3.2% today (regular); position -0.0% / +C$0 since bought.",
+"SN: +2.5% today (regular); position +0.0% / +C$0 since bought.",
+"SLDE: +2.4% today (regular); position +0.0% / +C$0 since bought.",
+"IBEX: +0.6% today (regular); position -0.0% / +C$0 since bought.",
+"ZUT.TO: +0.1% today (regular); position -0.0% / +C$0 since bought."
+],
+"losers": [
+"XUT.TO: -0.1% today (regular); position -0.0% / +C$0 since bought.",
+"CPX.TO: -0.1% today (regular); position -0.0% / +C$0 since bought.",
+"AAPL: -0.8% today (regular); position -0.0% / -C$2 since bought."
+],
+"picks": [],
+"trades": [
+"BOUGHT LSCC (C$5,000, short pick, Post-earnings drift) at 159.22 USD; target 197.4672, stop 131.8464.",
+"BOUGHT SILC (C$5,000, short pick, Post-earnings drift) at 44.81 USD; target 60.7636, stop 34.7182.",
+"BOUGHT SN (C$5,000, medium pick, 12-1 month momentum) at 245.22 USD; target 304.2349, stop 213.27.",
+"BOUGHT CPX.TO (C$5,000, medium pick, Post-earnings drift) at 82.68 CAD; target 93.8846, stop 78.3522.",
+"BOUGHT SLDE (C$5,000, long pick, Quality + value) at 25.69 USD; target 34.9481, stop 21.804.",
+"BOUGHT IBEX (C$5,000, long pick, Quality + value) at 60.56 USD; target 83.0286, stop 52.6305.",
+"BOUGHT ZUT.TO (C$5,000, etf pick, Low-volatility defensive) at 33.27 CAD; target 35.7525, stop 32.207.",
+"BOUGHT XUT.TO (C$5,000, etf pick, Low-volatility defensive) at 40.20 CAD; target 43.3282, stop 38.9767."
+],
+"alerts": []
+}
+}
+]
