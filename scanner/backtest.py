@@ -21,6 +21,8 @@ from .strategies import STRATEGIES, factor_scores, strategy_signals
 
 log = logging.getLogger(__name__)
 BT_SUMMARY = DATA_DIR / "backtest_summary.json"
+BT_VERSION = 2          # bump when the backtest rules change so stored results are rebuilt
+MIN_UPSIDE = {"short": 4.0, "medium": 8.0, "long": 12.0}
 HZ_OF = {s: v["horizons"][0] for s, v in STRATEGIES.items()}
 
 
@@ -53,7 +55,8 @@ def run_backtest(symbols: list[str], years: int = 6, step: int = 5, per_strategy
     for ti in range(260, len(dates) - 5, step):
         d = dates[ti]
         snap = snapshot(frames, ti)
-        snap = snap[(snap.dollar_vol > 3e6) & (snap.close > 3) & (snap.n_days > 252)]
+        # same filters as the live scan: liquid, not cash-like, real upside
+        snap = snap[(snap.dollar_vol > 3e6) & (snap.close > 3) & (snap.n_days > 252) & (snap.vol60 >= 0.10)]
         if len(snap) < 30:
             continue
         sig = strategy_signals(snap)
@@ -65,7 +68,7 @@ def run_backtest(symbols: list[str], years: int = 6, step: int = 5, per_strategy
             for sym, sv in top.items():
                 r = snap.loc[sym]
                 lv = compute_levels(r.close, r.atr, hz, r.support20, r.resist60, None, r.vol60)
-                if not lv:
+                if not lv or lv["upside_pct"] < MIN_UPSIDE[hz]:
                     continue
                 j = cols[sym]
                 st, ret, days = simulate(H[ti + 1:, j], L[ti + 1:, j], C[ti + 1:, j], lv["entry"], lv["stop"], lv["target"], lv["hold_days"])
@@ -86,7 +89,7 @@ def run_backtest(symbols: list[str], years: int = 6, step: int = 5, per_strategy
     if bt.empty:
         return {}
     bt.to_parquet(BT_SAMPLES, index=False)
-    summ = {"run_date": date.today().isoformat(), "years": years, "n_symbols": int(close.shape[1]), "n_trades": int(len(bt)),
+    summ = {"run_date": date.today().isoformat(), "version": BT_VERSION, "years": years, "n_symbols": int(close.shape[1]), "n_trades": int(len(bt)),
             "note": "Technical-only walk-forward test; fundamental/news inputs are not available historically.",
             "by_strategy": {}, "by_regime": {}}
     for s, g in bt.groupby("strategy"):
@@ -107,7 +110,7 @@ def bootstrap(liquid_symbols: list[str], force: bool = False, max_symbols: int =
     if BT_SUMMARY.exists() and BT_SAMPLES.exists() and not force:
         try:
             s = json.loads(BT_SUMMARY.read_text())
-            if (date.today() - date.fromisoformat(s["run_date"])).days < 30:
+            if s.get("version") == BT_VERSION and (date.today() - date.fromisoformat(s["run_date"])).days < 30:
                 return s
         except Exception:
             pass

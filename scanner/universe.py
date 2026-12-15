@@ -29,7 +29,7 @@ _CEF = re.compile(r"\b(?:fund|term trust|municipal|closed[- ]end|income trust|ca
                   r"strategic income|premium income|dividend (?:income )?trust|equity trust|bond trust|split corp)\b", re.I)
 _ETF_NAME = re.compile(r"\b(?:etf|etn|fund|index|ishares|spdr|vanguard|invesco|proshares|direxion|"
                        r"global x|wisdomtree|horizons|bmo .*(?:index|etf)|trust units)\b", re.I)
-_LEVERAGED = re.compile(r"\b(?:2x|3x|-1x|-2x|-3x|ultra|ultrashort|leveraged|inverse|bull|bear|daily)\b", re.I)
+_LEVERAGED = re.compile(r"\b(?:2x|3x|-1x|-2x|-3x|1\.5x|ultra|ultrashort|leveraged|inverse|bull|bear|daily|short|yieldmax|option income|covered call strategy)\b", re.I)
 
 
 def _read_pipe(text: str) -> pd.DataFrame:
