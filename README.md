@@ -17,9 +17,11 @@ results change how much it trusts each strategy.
 
 ## How it runs (nothing to install)
 
-* **GitHub Actions** runs the scan automatically, Monday to Friday:
-  * **~8:00 AM Eastern** – before the open, after Asia and Europe have traded (global risk check).
-  * **~5:00 PM Eastern** – after the close.
+* **Full market scan** (all ~15,000 US + Canadian listings): **Monday and Thursday, ~5:15 PM Eastern**.
+* **Daily watch**, every weekday at **pre-market (~8 AM), midday, after the close (~4:30 PM) and after-hours
+  (~7:30 PM)**: checks every open pick and the paper portfolio at real prices (including pre-market and
+  after-hours moves), evaluates targets/stops, refreshes the global risk dashboard and writes a plain-English
+  summary of what changed, what gained and what lost.
 * The results, the history of every pick and what the scanner has learned are saved back into this
   repository (the `data/` folder), so nothing depends on any one computer.
 * **GitHub Pages** publishes the dashboard. Open it from any device:
@@ -62,7 +64,7 @@ Secrets are encrypted. They never appear in the code, the logs or the web page.
 
 1. Click the **Actions** tab at the top of the repository.
 2. If GitHub asks, click **"I understand my workflows, go ahead and enable them"**.
-3. In the left list click **Daily scan**.
+3. In the left list click **Full market scan** (or open `https://github.com/techgorb/Stock-Scanner/actions/workflows/scan.yml`).
 4. Click **Run workflow** (right side) → **Run workflow**.
 5. The first run takes about 30-60 minutes (it downloads two years of prices for every stock and runs a
    6-year backtest). Later runs take about 10-20 minutes.
@@ -72,10 +74,29 @@ From then on it runs by itself every weekday. You can press **Run workflow** any
 
 ---
 
+## Paper trading (pretend money, real prices)
+
+The paper portfolio starts with **C$100,000** of pretend cash. After each full scan the app "buys" **C$5,000**
+of its top 2 picks in Short, Medium, Long and ETFs (plus up to 2 Dip "Buy signals") at the real price, and
+"sells" each one at its target, its stop or when its holding period ends. US stocks are converted to C$ at the
+real exchange rate. It started with a manual buy of **C$5,000 of AAPL** on 2026-12-15 at US$329.80, held
+with no automatic sell.
+
+**To make your own paper trade:**
+1. Open `https://github.com/techgorb/Stock-Scanner/actions/workflows/paper.yml`
+2. Click **Run workflow**.
+3. Choose **buy** or **sell**, type the ticker (e.g. `AAPL`, `SHOP.TO`), and the amount in C$
+   (for a sell, leave the amount empty to sell everything).
+4. Click the green **Run workflow**. The page updates in a couple of minutes.
+
+---
+
 ## Reading the dashboard
 
 | Tab | What it shows |
 |---|---|
+| **Today** | Plain-English summary of each daily check: market moves, portfolio change, gainers, losers, paper trades, picks that hit target/stop, alerts (big pre/after-hours moves, near stop, regime change) |
+| **Paper portfolio** | Pretend-money portfolio in C$ at real prices: holdings, today's and pre/after-hours moves, gain/loss, vs index, trade log, value chart |
 | **Short term** | Up to ~1 month: breakouts, post-earnings drift, oversold bounces inside uptrends |
 | **Medium term** | 1-6 months: 12-month momentum leaders, rising analyst estimates, insider buying |
 | **Long term** | 6+ months: quality companies at fair prices, low-volatility defensive names |

@@ -11,6 +11,8 @@
   const yahoo = (s) => "https://finance.yahoo.com/quote/" + encodeURIComponent(s);
 
   const TAB_INFO = {
+    today: ["Today", "Plain-English summary of each check (pre-market, midday, after the close, after-hours): what changed, what gained, what lost, trades made and alerts."],
+    portfolio: ["Paper portfolio", "Pretend-money portfolio in Canadian dollars at real prices (including pre-market and after-hours for US stocks). The app buys C$5,000 of its top picks after each full scan and sells at target, stop or time limit. You can add your own paper trades (see README)."],
     short: ["Short term", "Trades meant to last up to about a month: breakouts, post-earnings drift and oversold bounces in healthy uptrends."],
     medium: ["Medium term", "Ideas for 1-6 months: 12-month momentum leaders and companies with rising analyst estimates or insider buying."],
     long: ["Long term", "Positions for 6+ months: quality companies at reasonable prices and low-volatility defensive names."],
@@ -20,8 +22,8 @@
     risk: ["Market Risk", "Global risk dashboard: regime, volatility, credit, overnight moves in Asia/Europe, currencies, commodities, breadth and sector rotation."],
     track: ["Track Record", "Every past pick is tracked until it hits its target, its stop, or its time limit. Use these hit rates to judge how much to trust the scanner."],
   };
-  const ORDER = ["short", "medium", "long", "etf", "speculative", "dip", "risk", "track"];
-  let DATA = null, TRACK = null, current = "short";
+  const ORDER = ["today", "portfolio", "short", "medium", "long", "etf", "speculative", "dip", "risk", "track"];
+  let DATA = null, TRACK = null, PF = null, REPORTS = null, current = "today";
 
   function confBar(c) {
     return `<span class="conf"><span class="b"><i style="width:${c}%"></i></span>${c}%</span>`;
@@ -161,10 +163,76 @@
     return h;
   }
 
+  const SECTION_TITLES = { headline: "", alerts: "⚠ Alerts", market: "Market", portfolio: "Portfolio", gainers: "▲ Gainers", losers: "▼ Losers", trades: "Paper trades", picks: "Picks" };
+
+  function reportCard(r, open) {
+    const sec = r.sections || {};
+    let h = `<details class="card" ${open ? "open" : ""}><summary><b>${esc(r.time)}</b> · ${esc(r.session)} — ${esc((sec.headline || [""])[0].replace(/^.*?\)\.\s*/, ""))}</summary>`;
+    for (const k of ["alerts", "market", "portfolio", "gainers", "losers", "trades", "picks"]) {
+      const items = sec[k] || [];
+      if (!items.length) continue;
+      const c = k === "gainers" ? "up" : k === "losers" ? "down" : k === "alerts" ? "warn-t" : "";
+      h += `<h3>${SECTION_TITLES[k]}</h3><ul>${items.map((t) => `<li class="${c}">${esc(t)}</li>`).join("")}</ul>`;
+    }
+    return h + `</details>`;
+  }
+
+  function todayTab() {
+    const reps = (REPORTS || []).slice().reverse();
+    if (!reps.length) return `<div class="card muted">The first daily summary appears after the next "Daily watch" run (weekdays: pre-market, midday, after the close and after-hours).</div>`;
+    let h = "";
+    const pfs = PF && PF.summary;
+    if (pfs) h += `<div class="stats"><div class="stat"><div class="l">Paper portfolio</div><div class="v">C$${num(pfs.total_cad, 0)}</div><div class="l ${cls(pfs.total_return_pct)}">${pct(pfs.total_return_pct, 2)} since start</div></div>
+      <div class="stat"><div class="l">Open gain / loss</div><div class="v ${cls(pfs.open_pnl_cad)}">C$${num(pfs.open_pnl_cad, 0)}</div></div>
+      <div class="stat"><div class="l">Realized gain / loss</div><div class="v ${cls(pfs.realized_pnl_cad)}">C$${num(pfs.realized_pnl_cad, 0)}</div><div class="l">${pfs.winning_trades}/${pfs.closed_trades} trades won</div></div>
+      <div class="stat"><div class="l">Risk score</div><div class="v">${num(DATA.market.risk_score, 0)}</div><div class="l">${esc(DATA.market.risk_level)}</div></div></div>`;
+    h += reportCard(reps[0], true);
+    if (reps.length > 1) h += `<h2>Earlier checks</h2>` + reps.slice(1, 40).map((r) => reportCard(r, false)).join("");
+    return h;
+  }
+
+  function sparkline(hist) {
+    const v = (hist || []).map((x) => x.total_cad).filter((x) => x);
+    if (v.length < 2) return "";
+    const w = 600, ht = 120, mn = Math.min(...v), mx = Math.max(...v), rg = mx - mn || 1;
+    const pts = v.map((y, i) => `${(i / (v.length - 1)) * w},${ht - 8 - ((y - mn) / rg) * (ht - 16)}`).join(" ");
+    return `<div class="card"><h3>Portfolio value (C$)</h3><svg viewBox="0 0 ${w} ${ht}" width="100%" height="${ht}" preserveAspectRatio="none" role="img" aria-label="portfolio value over time"><polyline fill="none" stroke="var(--accent)" stroke-width="2" points="${pts}"/></svg><div class="legend">low C$${num(mn, 0)} · high C$${num(mx, 0)}</div></div>`;
+  }
+
+  function portfolioTab() {
+    if (!PF) return `<div class="card muted">No paper portfolio yet.</div>`;
+    const s = PF.summary || {};
+    let h = `<div class="stats">
+      <div class="stat"><div class="l">Total value</div><div class="v">C$${num(s.total_cad, 0)}</div><div class="l ${cls(s.total_return_pct)}">${pct(s.total_return_pct, 2)} since start (C$${num(PF.start_cash, 0)})</div></div>
+      <div class="stat"><div class="l">Cash</div><div class="v">C$${num(s.cash_cad, 0)}</div></div>
+      <div class="stat"><div class="l">Invested</div><div class="v">C$${num(s.invested_cad, 0)}</div><div class="l">USD/CAD ${num(s.usd_cad, 4)}</div></div>
+      <div class="stat"><div class="l">Open gain / loss</div><div class="v ${cls(s.open_pnl_cad)}">C$${num(s.open_pnl_cad, 0)}</div></div>
+      <div class="stat"><div class="l">Closed trades</div><div class="v">${s.closed_trades ?? 0}</div><div class="l">won ${s.winning_trades ?? 0}, realized C$${num(s.realized_pnl_cad, 0)}</div></div>
+    </div><p class="muted small">Prices as of ${esc(s.as_of || "")}.</p>`;
+    h += sparkline(PF.equity_history);
+    const rows = s.holdings || PF.positions || [];
+    h += `<h2>Holdings</h2><div class="tbl"><table class="picks"><thead><tr><th class="l">Stock</th><th>Qty</th><th>Bought at</th><th>Now</th><th>Today</th><th>Pre/after-hours</th><th>Value C$</th><th>Gain/loss</th><th>vs index</th><th>Stop→Target</th><th class="l">Why</th></tr></thead><tbody>${rows.map((r) => `<tr class="pick">
+      <td><a class="sym" href="${yahoo(r.symbol)}" target="_blank" rel="noopener">${esc(r.symbol)}</a><span class="nm">${esc(r.source === "manual" ? "your paper trade" : (r.tab || "") + " pick")} · ${esc((r.buy_time || "").slice(0, 10))}</span></td>
+      <td data-l="Qty">${num(r.qty, 2)}</td><td data-l="Bought at">${r.currency === "CAD" ? "C$" : "$"}${price(r.buy_price)}</td>
+      <td data-l="Now">${r.currency === "CAD" ? "C$" : "$"}${price(r.price)} <span class="muted small">${esc(r.session || "")}</span></td>
+      <td data-l="Today" class="${cls(r.day_change_pct)}">${pct(r.day_change_pct)}</td>
+      <td data-l="Pre/after-hours" class="${cls(r.ext_move_pct)}">${r.ext_move_pct === undefined || r.ext_move_pct === null ? "–" : pct(r.ext_move_pct)}</td>
+      <td data-l="Value">C$${num(r.value_cad, 0)}</td>
+      <td data-l="Gain/loss" class="${cls(r.pnl_cad)}">C$${num(r.pnl_cad, 0)} (${pct(r.pnl_pct)})</td>
+      <td data-l="vs index" class="${cls(r.excess_pct)}">${pct(r.excess_pct)}</td>
+      <td data-l="Stop→Target">${r.progress_pct === undefined || r.progress_pct === null ? "hold" : `<div class="bar" title="${num(r.progress_pct, 0)}%"><i style="width:${Math.max(0, Math.min(100, r.progress_pct))}%"></i></div>`}</td>
+      <td class="reason">${esc(r.reason || "")}</td></tr>`).join("")}</tbody></table></div>`;
+    const tr = (PF.trades || []).slice().reverse();
+    if (tr.length) h += `<h2>Trade log</h2><div class="tbl"><table><thead><tr><th class="l">Time</th><th class="l">Action</th><th class="l">Symbol</th><th>Qty</th><th>Price</th><th>Value C$</th><th>Gain/loss</th><th class="l">Reason</th></tr></thead><tbody>${tr.slice(0, 200).map((t) => `<tr><td class="l">${esc(t.time)}</td><td class="l ${t.action === "BUY" ? "" : cls(t.pnl_cad)}">${esc(t.action)}</td><td class="l">${esc(t.symbol)}</td><td>${num(t.qty, 2)}</td><td>${price(t.price)} ${esc(t.currency)}</td><td>${num(t.value_cad, 0)}</td><td class="${cls(t.pnl_cad)}">${t.pnl_cad === undefined ? "" : "C$" + num(t.pnl_cad, 0) + " (" + pct(t.pnl_pct) + ")"}</td><td class="l" style="white-space:normal;min-width:260px">${esc(t.reason || "")}</td></tr>`).join("")}</tbody></table></div>`;
+    return h;
+  }
+
   function render() {
     const info = TAB_INFO[current];
     let h = `<p class="intro">${esc(info[1])}</p>`;
-    if (current === "risk") h += riskTab();
+    if (current === "today") h += todayTab();
+    else if (current === "portfolio") h += portfolioTab();
+    else if (current === "risk") h += riskTab();
     else if (current === "track") h += trackTab();
     else h += pickTable(DATA.tabs[current], current);
     $("#main").innerHTML = h;
@@ -182,7 +250,7 @@
 
   function header() {
     const m = DATA.market;
-    $("#meta").textContent = `Updated ${DATA.generated_et} (${DATA.session}) · ${DATA.universe.total.toLocaleString()} symbols scanned · ${DATA.universe.liquid.toLocaleString()} liquid`;
+    $("#meta").textContent = `Full scan ${DATA.generated_et}${DATA.market_refreshed_et ? " · prices/risk " + DATA.market_refreshed_et : ""} · ${DATA.universe.total.toLocaleString()} symbols scanned · ${DATA.universe.liquid.toLocaleString()} liquid`;
     const rc = m.risk_level === "high" ? "bad" : m.risk_level === "elevated" ? "warn" : "good";
     const tc = m.trend === "bull" ? "good" : m.trend === "bear" ? "bad" : "";
     const missing = Object.entries(DATA.keys_present || {}).filter(([, v]) => !v).map(([k]) => k);
@@ -199,10 +267,12 @@
   async function load() {
     try {
       const bust = "?t=" + Date.now();
-      const [a, b] = await Promise.all([fetch("data/latest.json" + bust), fetch("data/track_record.json" + bust)]);
+      const [a, b, c, d] = await Promise.all(["latest", "track_record", "portfolio", "daily_reports"].map((f) => fetch(`data/${f}.json` + bust)));
       if (!a.ok) throw new Error("latest.json " + a.status);
       DATA = await a.json();
       TRACK = b.ok ? await b.json() : null;
+      PF = c.ok ? await c.json() : null;
+      REPORTS = d.ok ? await d.json() : null;
     } catch (e) {
       $("#main").innerHTML = `<div class="card">No scan results yet. Run the "Daily scan" workflow once (see README), then reload this page.<br><span class="muted small">${esc(e.message)}</span></div>`;
       $("#meta").textContent = "";

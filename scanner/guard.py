@@ -1,7 +1,7 @@
 """Decide whether a scheduled run should scan now (handles daylight-saving time and duplicate crons).
 
-GitHub cron runs in UTC, so the workflow fires twice for each session and this guard lets exactly one
-through: ~8 AM ET (pre-market) and ~5 PM ET (after the close), weekdays only. Manual runs always pass."""
+GitHub cron runs in UTC, so the workflow fires twice and this guard lets exactly one through:
+~5:15 PM ET on Mondays and Thursdays. Manual runs always pass."""
 from __future__ import annotations
 
 import json
@@ -12,14 +12,17 @@ from zoneinfo import ZoneInfo
 
 from .config import DATA_DIR
 
-WINDOWS = {"pre-market": ((7, 0), (9, 25)), "after close": ((16, 30), (20, 30))}
+# Full market scan: twice a week (Monday and Thursday) after the close.
+# (Daily price watching / portfolio tracking is a separate, lighter job: scanner.watch.)
+SCAN_DAYS = {0, 3}          # Monday=0 ... Sunday=6
+WINDOWS = {"after close": ((16, 30), (20, 30))}
 
 
 def decide() -> bool:
     if os.environ.get("GITHUB_EVENT_NAME", "schedule") != "schedule":
         return True
     now = datetime.now(ZoneInfo("America/New_York"))
-    if now.weekday() >= 5:
+    if now.weekday() not in SCAN_DAYS:
         return False
     hm = (now.hour, now.minute)
     session = next((s for s, (a, b) in WINDOWS.items() if a <= hm <= b), None)

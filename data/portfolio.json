@@ -1,0 +1,38 @@
+{
+ "base_currency": "CAD",
+ "start_cash": 100000.0,
+ "cash": 94999.99,
+ "positions": [
+  {
+   "id": "2cdd38d9",
+   "symbol": "AAPL",
+   "qty": 10.5166,
+   "currency": "USD",
+   "buy_time": "2026-12-15 11:05 ET",
+   "buy_session": "regular",
+   "buy_price": 329.8,
+   "fx_at_buy": 1.4416,
+   "cost_cad": 5000.01,
+   "source": "manual",
+   "reason": "manual paper trade",
+   "bench_at_buy": 695.79,
+   "hold": "buy and hold"
+  }
+ ],
+ "trades": [
+  {
+   "time": "2026-12-15 11:05 ET",
+   "action": "BUY",
+   "symbol": "AAPL",
+   "qty": 10.5166,
+   "price": 329.8,
+   "currency": "USD",
+   "value_cad": 5000.01,
+   "source": "manual",
+   "reason": "manual paper trade"
+  }
+ ],
+ "equity_history": [],
+ "last_auto_scan": null,
+ "created": "2026-12-15"
+}

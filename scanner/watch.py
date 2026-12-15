@@ -1,0 +1,266 @@
+"""Daily watch (runs several times every weekday, including pre-market and after-hours):
+
+1. Real-time-ish prices for every open pick, every paper holding and the current watch list
+   (including pre-market / after-hours trades for US stocks).
+2. Evaluates every open pick (target / stop / time limit) and marks the rest to market vs the index.
+3. Runs the paper portfolio: buys new top picks after a scan, sells at target / stop / time limit.
+4. Refreshes the global risk dashboard (overnight Asia/Europe, VIX, credit, FX, commodities).
+5. Writes a plain-English daily summary: what changed, what gained, what lost.
+
+Run: python -m scanner.watch"""
+from __future__ import annotations
+
+import json
+import logging
+from datetime import date, datetime, timedelta
+
+import numpy as np
+import pandas as pd
+
+from . import learning, macro, paper
+from .config import DATA_DIR
+from .prices import _download, to_panel
+
+log = logging.getLogger("scanner.watch")
+WATCH_FILE = DATA_DIR / "watch.json"
+REPORTS_FILE = DATA_DIR / "daily_reports.json"
+LATEST_FILE = DATA_DIR / "latest.json"
+BENCH = ["SPY", "XIU.TO", "QQQ", "^VIX"]
+
+
+def _load(path, default):
+    try:
+        return json.loads(path.read_text())
+    except (OSError, ValueError):
+        return default
+
+
+def _f(v, d=2, sign=True):
+    if v is None or (isinstance(v, float) and np.isnan(v)):
+        return "n/a"
+    return f"{v:+.{d}f}" if sign else f"{v:.{d}f}"
+
+
+def auto_trade(pf: dict, latest: dict, quotes: dict) -> list[str]:
+    """Buy the top picks of a new scan; sell auto positions at target / stop / time limit."""
+    notes = []
+    today = date.today()
+    # exits first
+    for pos in list(pf["positions"]):
+        q = quotes.get(pos["symbol"])
+        if not q or not q.get("price") or pos.get("source") != "auto":
+            continue
+        px = q["price"]
+        why = None
+        if pos.get("stop") and px <= pos["stop"]:
+            why = f"hit stop-loss ({pos['stop']:.2f})"
+        elif pos.get("target") and px >= pos["target"]:
+            why = f"hit target ({pos['target']:.2f})"
+        elif pos.get("hold_until") and today > date.fromisoformat(pos["hold_until"]):
+            why = "holding period ended"
+        if why:
+            tr = paper.sell(pf, pos, quotes, why)
+            if tr:
+                notes.append(f"SOLD {pos['symbol']} ({why}) during {q['session']} at {px:.2f}: "
+                             f"{'gain' if tr['pnl_cad'] >= 0 else 'loss'} of C${abs(tr['pnl_cad']):,.0f} ({_f(tr['pnl_pct'], 1)}%).")
+    # entries after each new full scan
+    gen = latest.get("generated")
+    if gen and gen != pf.get("last_auto_scan"):
+        held = {p["symbol"] for p in pf["positions"]}
+        for tab, n in paper.AUTO_PER_TAB.items():
+            rows = latest.get("tabs", {}).get(tab, [])
+            if tab == "dip":
+                rows = [r for r in rows if r.get("stage") == "Buy signal" and not r.get("warnings")]
+            bought = 0
+            for r in rows:
+                if bought >= n:
+                    break
+                s = r["symbol"]
+                if s in held or any("earnings within" in w for w in r.get("warnings", [])):
+                    continue
+                if pf["cash"] < paper.POSITION_CAD:
+                    notes.append("Paper cash is used up; no new buys until positions are sold.")
+                    break
+                b = "XIU.TO" if paper.is_cad(s) else "SPY"
+                hold_days = int(r.get("hold_days") or 20)
+                pos = paper.buy(pf, s, paper.POSITION_CAD, quotes, source="auto", tab=tab, strategy=r.get("strategy"),
+                                target=r.get("target"), stop=r.get("stop"),
+                                hold_until=(today + timedelta(days=int(hold_days * 1.45))).isoformat(),
+                                reason=f"{tab} pick: {r.get('reason', '')[:160]}",
+                                bench_at_buy=quotes.get(b, {}).get("price"))
+                if pos:
+                    held.add(s)
+                    bought += 1
+                    notes.append(f"BOUGHT {s} (C$5,000, {tab} pick, {r.get('strategy_label') or r.get('strategy')}) at "
+                                 f"{pos['buy_price']:.2f} {pos['currency']}; target {r.get('target')}, stop {r.get('stop')}.")
+        pf["last_auto_scan"] = gen
+    return notes
+
+
+def evaluate_picks() -> tuple[pd.DataFrame, list[str]]:
+    hist_before = learning.load_picks()
+    open_syms = sorted(set(hist_before.loc[hist_before.status == "open", "symbol"]))
+    if not open_syms:
+        return hist_before, []
+    long = _download(open_syms + ["SPY", "XIU.TO"], period="1y", chunk=150, pause=0.5)
+    if long.empty:
+        return hist_before, []
+    hist = learning.evaluate_open(to_panel(long))
+    notes = []
+    before = hist_before.set_index("id")["status"]
+    for _, r in hist.iterrows():
+        if before.get(r.id) == "open" and r.status != "open":
+            word = {"target": "reached its TARGET", "stop": "hit its STOP", "expired": "reached its time limit"}[r.status]
+            notes.append(f"{r.symbol} ({r.tab}, picked {r.date}) {word}: {_f(r.return_pct, 1)}% "
+                         f"({_f(r.excess_pct, 1)}% vs market).")
+    return hist, notes
+
+
+def build_report(pf_sum: dict, prev: dict | None, quotes: dict, hist: pd.DataFrame, trade_notes: list[str],
+                 pick_notes: list[str], mac: dict | None, prev_mac: dict | None) -> dict:
+    now = paper.now_et()
+    sess = paper.session_of(pd.Timestamp(now))
+    lines: dict[str, list[str]] = {"headline": [], "market": [], "portfolio": [], "gainers": [], "losers": [],
+                                   "picks": [], "trades": trade_notes, "alerts": []}
+    # market
+    for s, name in (("SPY", "S&P 500 (SPY)"), ("XIU.TO", "TSX 60 (XIU)"), ("QQQ", "Nasdaq 100 (QQQ)"), ("^VIX", "VIX fear index")):
+        q = quotes.get(s)
+        if q and q.get("change_pct") is not None:
+            ext = f", {q['session']} move {_f(q.get('ext_move_pct'), 1)}%" if q.get("ext_move_pct") is not None and q["session"] != "regular" else ""
+            lines["market"].append(f"{name}: {_f(q['change_pct'], 1)}% vs previous close ({q['price']:.2f}{ext}).")
+    if mac:
+        lines["market"].append(f"Risk score {mac['risk_score']:.0f}/100 ({mac['risk_level']}), regime {mac['regime'].replace('_', ' / ')} vol.")
+        if prev_mac and prev_mac.get("risk_score") is not None:
+            d = mac["risk_score"] - prev_mac["risk_score"]
+            if abs(d) >= 3:
+                lines["market"].append(f"Risk score {'rose' if d > 0 else 'fell'} {abs(d):.0f} points since the last check.")
+            if prev_mac.get("regime") and prev_mac["regime"] != mac["regime"]:
+                lines["alerts"].append(f"Market regime changed from {prev_mac['regime']} to {mac['regime']}.")
+        for k, v in (mac.get("shocks") or {}).items():
+            lines["alerts"].append(f"Overnight shock: {k} {_f(v * 100 if k != 'rates' else v, 1)}{'%' if k != 'rates' else ' pt'}.")
+    # portfolio
+    tot = pf_sum["total_cad"]
+    lines["portfolio"].append(f"Paper portfolio worth C${tot:,.0f} ({_f(pf_sum['total_return_pct'], 2)}% since start), "
+                              f"cash C${pf_sum['cash_cad']:,.0f}, {len(pf_sum['holdings'])} holdings.")
+    if prev and prev.get("portfolio_total"):
+        d = tot - prev["portfolio_total"]
+        lines["portfolio"].append(f"Change since last check ({prev.get('time')}): {'+' if d >= 0 else '-'}C${abs(d):,.0f} "
+                                  f"({_f(d / prev['portfolio_total'] * 100, 2)}%).")
+    hold = pf_sum["holdings"]
+    movers = sorted([h for h in hold if h.get("day_change_pct") is not None], key=lambda h: h["day_change_pct"], reverse=True)
+    prev_px = {h["symbol"]: h.get("price") for h in (prev or {}).get("holdings", [])}
+    for h in movers:
+        since = ""
+        if prev_px.get(h["symbol"]) and h.get("price"):
+            since = f", {_f((h['price'] / prev_px[h['symbol']] - 1) * 100, 1)}% since last check"
+        txt = (f"{h['symbol']}: {_f(h['day_change_pct'], 1)}% today ({h.get('session')}){since}; "
+               f"position {_f(h['pnl_pct'], 1)}% / {'+' if h['pnl_cad'] >= 0 else '-'}C${abs(h['pnl_cad']):,.0f} since bought.")
+        (lines["gainers"] if h["day_change_pct"] >= 0 else lines["losers"]).append(txt)
+        if h.get("ext_move_pct") is not None and abs(h["ext_move_pct"]) >= 3:
+            lines["alerts"].append(f"{h['symbol']} moved {_f(h['ext_move_pct'], 1)}% in {h['session']} trading.")
+        if h.get("progress_pct") is not None and h["progress_pct"] < 15:
+            lines["alerts"].append(f"{h['symbol']} is close to its stop-loss ({h.get('stop')}).")
+        if h.get("progress_pct") is not None and h["progress_pct"] > 85:
+            lines["alerts"].append(f"{h['symbol']} is close to its target ({h.get('target')}).")
+    # picks
+    lines["picks"] += pick_notes
+    op = hist[(hist.status == "open") & hist.return_pct.notna()]
+    if len(op):
+        lines["picks"].append(f"{len(op)} open picks: average {_f(op.return_pct.mean(), 1)}% since picked, "
+                              f"{_f(op.excess_pct.mean(), 1)}% vs market; {int((op.return_pct > 0).sum())} in profit.")
+        best, worst = op.nlargest(3, "return_pct"), op.nsmallest(3, "return_pct")
+        lines["picks"].append("Best open picks: " + ", ".join(f"{r.symbol} {_f(r.return_pct, 1)}%" for r in best.itertuples()) + ".")
+        lines["picks"].append("Weakest open picks: " + ", ".join(f"{r.symbol} {_f(r.return_pct, 1)}%" for r in worst.itertuples()) + ".")
+    # big extended-hours moves among open picks
+    for s in set(op.symbol) if len(op) else []:
+        q = quotes.get(s, {})
+        if q.get("ext_move_pct") is not None and abs(q["ext_move_pct"]) >= 4 and q.get("session") != "regular":
+            lines["alerts"].append(f"Pick {s} moved {_f(q['ext_move_pct'], 1)}% in {q['session']} trading.")
+    # headline
+    spy = quotes.get("SPY", {}).get("change_pct")
+    head = f"{now.strftime('%a %b %d, %I:%M %p ET')} ({sess}). "
+    if spy is not None:
+        head += f"US market {_f(spy, 1)}%. "
+    if prev and prev.get("portfolio_total"):
+        d = tot - prev["portfolio_total"]
+        head += f"Portfolio {'up' if d >= 0 else 'down'} C${abs(d):,.0f} since last check. "
+    if trade_notes:
+        head += f"{len(trade_notes)} paper trade(s). "
+    if pick_notes:
+        head += f"{len(pick_notes)} pick(s) closed. "
+    if lines["alerts"]:
+        head += f"{len(lines['alerts'])} alert(s)."
+    lines["headline"].append(head.strip())
+    return {"time": now.strftime("%Y-%m-%d %H:%M ET"), "session": sess, "portfolio_total": tot,
+            "holdings": [{"symbol": h["symbol"], "price": h.get("price")} for h in hold],
+            "risk_score": (mac or {}).get("risk_score"), "regime": (mac or {}).get("regime"), "sections": lines}
+
+
+def run() -> dict:
+    latest = _load(LATEST_FILE, {})
+    pf = paper.load()
+    if not pf.get("positions") and not pf.get("trades"):
+        paper.save(pf)
+    # 1) evaluate picks on daily bars
+    hist, pick_notes = evaluate_picks()
+    # 2) live quotes incl. pre/post market
+    watch_syms = {p["symbol"] for p in pf["positions"]}
+    watch_syms |= set(hist.loc[hist.status == "open", "symbol"])
+    for tab, rows in latest.get("tabs", {}).items():
+        watch_syms |= {r["symbol"] for r in rows[:15]}
+    quotes = paper.live_quotes(sorted(watch_syms | set(BENCH)))
+    log.info("Live quotes for %d symbols", len(quotes))
+    # 3) paper trading
+    trade_notes = auto_trade(pf, latest, quotes)
+    pf_sum = paper.mark_to_market(pf, quotes, quotes)
+    pf["summary"] = pf_sum
+    pf.setdefault("equity_history", []).append({"time": pf_sum["as_of"], "total_cad": pf_sum["total_cad"],
+                                                "spy": quotes.get("SPY", {}).get("price"), "xiu": quotes.get("XIU.TO", {}).get("price")})
+    pf["equity_history"] = pf["equity_history"][-1500:]
+    paper.save(pf)
+    # 4) refresh global risk (keeps breadth/sectors from the last full scan)
+    prev_mac = latest.get("market", {})
+    mac = None
+    try:
+        mac = macro.analyze(prev_mac.get("breadth"))
+        mac.pop("_px", None)
+        if latest:
+            keep = {k: prev_mac.get(k) for k in ("breadth", "sectors", "panic_etfs")}
+            latest["market"] = {**mac, **keep}
+            latest["market_refreshed_et"] = paper.now_et().strftime("%Y-%m-%d %H:%M ET")
+            LATEST_FILE.write_text(json.dumps(latest, separators=(",", ":"), default=str))
+    except Exception as e:
+        log.warning("macro refresh failed: %s", e)
+    # 5) watch list file + daily report
+    alerts_by_sym = {}
+    for p in latest.get("tabs", {}).values():
+        for r in p:
+            alerts_by_sym.setdefault(r["symbol"], r)
+    WATCH_FILE.write_text(json.dumps({"as_of": paper.now_et().strftime("%Y-%m-%d %H:%M ET"), "quotes": quotes},
+                                     separators=(",", ":"), default=str))
+    reports = _load(REPORTS_FILE, [])
+    prev = reports[-1] if reports else None
+    rep = build_report(pf_sum, prev, quotes, hist, trade_notes, pick_notes, mac, prev_mac)
+    reports.append(rep)
+    REPORTS_FILE.write_text(json.dumps(reports[-120:], indent=0, default=str))
+    tr = learning.track_record(hist)
+    hv = hist.sort_values("date", ascending=False).head(400).drop(columns=["features"]).replace({np.nan: None}).to_dict(orient="records")
+    (DATA_DIR / "track_record.json").write_text(json.dumps({"summary": tr, "picks": hv}, separators=(",", ":"), default=str))
+    log.info("Report: %s", rep["sections"]["headline"][0])
+    return rep
+
+
+def main():
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    for noisy in ("yfinance", "urllib3", "peewee"):
+        logging.getLogger(noisy).setLevel(logging.CRITICAL)
+    rep = run()
+    for sec, items in rep["sections"].items():
+        if items:
+            print(f"\n## {sec}")
+            for it in items:
+                print(" -", it)
+
+
+if __name__ == "__main__":
+    main()

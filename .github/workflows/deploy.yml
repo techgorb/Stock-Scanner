@@ -1,0 +1,34 @@
+name: Publish dashboard
+# Reusable step: copies the dashboard and the latest data files to GitHub Pages.
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Build site
+        run: |
+          mkdir -p site/data
+          cp -r docs/* site/
+          for f in latest track_record portfolio watch daily_reports; do
+            [ -f data/$f.json ] && cp data/$f.json site/data/ || true
+          done
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4

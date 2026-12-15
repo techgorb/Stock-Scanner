@@ -1,0 +1,52 @@
+name: Paper trade
+
+# Pretend-money trade at the real current price. Actions -> Paper trade -> Run workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "buy or sell"
+        type: choice
+        options: [buy, sell]
+        default: buy
+      symbol:
+        description: "Ticker, e.g. AAPL, SHOP.TO, XIU.TO"
+        required: true
+      amount_cad:
+        description: "Amount in C$ (for sell: leave empty to sell everything)"
+        required: false
+        default: "5000"
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: repo-data
+  cancel-in-progress: false
+
+jobs:
+  trade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Paper trade
+        env:
+          ACTION: ${{ github.event.inputs.action }}
+          SYMBOL: ${{ github.event.inputs.symbol }}
+          AMOUNT: ${{ github.event.inputs.amount_cad }}
+        run: |
+          if [ -n "$AMOUNT" ]; then python -m scanner.paper "$ACTION" "$SYMBOL" "$AMOUNT"; else python -m scanner.paper "$ACTION" "$SYMBOL"; fi
+      - name: Commit results
+        run: bash .github/commit-data.sh "Paper trade"
+
+  publish:
+    needs: trade
+    uses: ./.github/workflows/deploy.yml
