@@ -391,5 +391,85 @@
 "trades": [],
 "alerts": []
 }
+},
+{
+"time": "2026-12-16 08:38 ET",
+"session": "pre-market",
+"portfolio_total": 99830.66,
+"holdings": [
+{
+"symbol": "AAPL",
+"price": 327.92
+},
+{
+"symbol": "LSCC",
+"price": 164.0
+},
+{
+"symbol": "SILC",
+"price": 42.8159
+},
+{
+"symbol": "SN",
+"price": 244.5
+},
+{
+"symbol": "CPX.TO",
+"price": 82.66
+},
+{
+"symbol": "SLDE",
+"price": 25.55
+},
+{
+"symbol": "IBEX",
+"price": 59.87
+},
+{
+"symbol": "ZUT.TO",
+"price": 33.11
+},
+{
+"symbol": "XUT.TO",
+"price": 40.005
+}
+],
+"risk_score": 41.5,
+"regime": "sideways_high",
+"sections": {
+"headline": [
+"Wed Dec 16, 08:38 AM ET (pre-market). US market +0.6%. Portfolio up C$278 since last check. 1 alert(s)."
+],
+"market": [
+"S&P 500 (SPY): +0.6% vs previous close (692.50, pre-market move +0.6%).",
+"TSX 60 (XIU): +0.0% vs previous close (51.19).",
+"Nasdaq 100 (QQQ): +1.4% vs previous close (635.00, pre-market move +1.4%).",
+"VIX fear index: -3.9% vs previous close (24.41, pre-market move -3.9%).",
+"Risk score 42/100 (normal), regime sideways / high vol.",
+"Risk score fell 3 points since the last check."
+],
+"portfolio": [
+"Paper portfolio worth C$99,831 (-0.17% since start), cash C$55,000, 9 holdings.",
+"Change since last check (2026-12-15 19:35 ET): +C$278 (+0.28%)."
+],
+"gainers": [
+"LSCC: +4.3% today (pre-market), +5.1% since last check; position +3.3% / +C$164 since bought.",
+"SN: +0.5% today (pre-market), -0.6% since last check; position -0.0% / -C$1 since bought.",
+"AAPL: +0.1% today (pre-market), +0.2% since last check; position -0.3% / -C$17 since bought.",
+"CPX.TO: +0.0% today (after-hours), +0.0% since last check; position -0.0% / -C$1 since bought.",
+"SLDE: +0.0% today (after-hours), +0.0% since last check; position -0.3% / -C$13 since bought.",
+"IBEX: +0.0% today (after-hours), +0.0% since last check; position -0.9% / -C$43 since bought.",
+"ZUT.TO: +0.0% today (regular), +0.0% since last check; position -0.5% / -C$24 since bought."
+],
+"losers": [
+"XUT.TO: -0.0% today (regular), +0.0% since last check; position -0.5% / -C$24 since bought.",
+"SILC: -0.3% today (pre-market), -0.3% since last check; position -4.2% / -C$209 since bought."
+],
+"picks": [],
+"trades": [],
+"alerts": [
+"LSCC moved +4.3% in pre-market trading."
+]
+}
 }
 ]
