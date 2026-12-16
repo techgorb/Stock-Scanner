@@ -471,5 +471,82 @@
 "LSCC moved +4.3% in pre-market trading."
 ]
 }
+},
+{
+"time": "2026-12-16 12:27 ET",
+"session": "regular",
+"portfolio_total": 99879.96,
+"holdings": [
+{
+"symbol": "AAPL",
+"price": 325.0026
+},
+{
+"symbol": "LSCC",
+"price": 168.975
+},
+{
+"symbol": "SILC",
+"price": 41.421
+},
+{
+"symbol": "SN",
+"price": 242.62
+},
+{
+"symbol": "CPX.TO",
+"price": 82.54
+},
+{
+"symbol": "SLDE",
+"price": 25.795
+},
+{
+"symbol": "IBEX",
+"price": 60.23
+},
+{
+"symbol": "ZUT.TO",
+"price": 33.1
+},
+{
+"symbol": "XUT.TO",
+"price": 39.91
+}
+],
+"risk_score": 44.0,
+"regime": "sideways_high",
+"sections": {
+"headline": [
+"Wed Dec 16, 12:27 PM ET (regular). US market +0.6%. Portfolio up C$49 since last check."
+],
+"market": [
+"S&P 500 (SPY): +0.6% vs previous close (692.62).",
+"TSX 60 (XIU): -0.1% vs previous close (51.12).",
+"Nasdaq 100 (QQQ): +1.1% vs previous close (633.20).",
+"VIX fear index: -4.1% vs previous close (24.36).",
+"Risk score 44/100 (normal), regime sideways / high vol."
+],
+"portfolio": [
+"Paper portfolio worth C$99,880 (-0.12% since start), cash C$55,000, 9 holdings.",
+"Change since last check (2026-12-16 08:38 ET): +C$49 (+0.05%)."
+],
+"gainers": [
+"LSCC: +7.5% today (regular), +3.0% since last check; position +6.7% / +C$334 since bought.",
+"SLDE: +1.0% today (regular), +1.0% since last check; position +0.9% / +C$47 since bought.",
+"IBEX: +0.6% today (regular), +0.6% since last check; position -0.0% / -C$1 since bought."
+],
+"losers": [
+"ZUT.TO: -0.0% today (regular), -0.0% since last check; position -0.5% / -C$26 since bought.",
+"CPX.TO: -0.1% today (regular), -0.1% since last check; position -0.2% / -C$8 since bought.",
+"XUT.TO: -0.2% today (regular), -0.2% since last check; position -0.7% / -C$36 since bought.",
+"SN: -0.3% today (regular), -0.8% since last check; position -0.5% / -C$27 since bought.",
+"AAPL: -0.8% today (regular), -0.9% since last check; position -1.0% / -C$49 since bought.",
+"SILC: -3.5% today (regular), -3.3% since last check; position -7.1% / -C$354 since bought."
+],
+"picks": [],
+"trades": [],
+"alerts": []
+}
 }
 ]
