@@ -314,5 +314,82 @@
 "trades": [],
 "alerts": []
 }
+},
+{
+"time": "2026-12-15 19:35 ET",
+"session": "after-hours",
+"portfolio_total": 99553.12,
+"holdings": [
+{
+"symbol": "AAPL",
+"price": 327.25
+},
+{
+"symbol": "LSCC",
+"price": 156.02
+},
+{
+"symbol": "SILC",
+"price": 42.9505
+},
+{
+"symbol": "SN",
+"price": 245.99
+},
+{
+"symbol": "CPX.TO",
+"price": 82.66
+},
+{
+"symbol": "SLDE",
+"price": 25.55
+},
+{
+"symbol": "IBEX",
+"price": 59.87
+},
+{
+"symbol": "ZUT.TO",
+"price": 33.11
+},
+{
+"symbol": "XUT.TO",
+"price": 40.005
+}
+],
+"risk_score": 44.7,
+"regime": "sideways_high",
+"sections": {
+"headline": [
+"Tue Dec 15, 07:35 PM ET (after-hours). US market -1.5%. Portfolio down C$45 since last check."
+],
+"market": [
+"S&P 500 (SPY): -1.5% vs previous close (687.00, after-hours move -0.2%).",
+"TSX 60 (XIU): -0.5% vs previous close (51.19).",
+"Nasdaq 100 (QQQ): -1.2% vs previous close (624.17, after-hours move -0.4%).",
+"VIX fear index: +3.2% vs previous close (25.40, after-hours move -0.0%).",
+"Risk score 45/100 (normal), regime sideways / high vol."
+],
+"portfolio": [
+"Paper portfolio worth C$99,553 (-0.45% since start), cash C$55,000, 9 holdings.",
+"Change since last check (2026-12-15 18:36 ET): -C$45 (-0.05%)."
+],
+"gainers": [
+"SN: +2.8% today (after-hours), +0.0% since last check; position +0.4% / +C$19 since bought.",
+"SLDE: +1.8% today (after-hours), +0.0% since last check; position -0.5% / -C$24 since bought.",
+"LSCC: +1.5% today (after-hours), -0.8% since last check; position -1.9% / -C$97 since bought."
+],
+"losers": [
+"CPX.TO: -0.2% today (after-hours), +0.0% since last check; position -0.0% / -C$1 since bought.",
+"ZUT.TO: -0.3% today (regular), +0.0% since last check; position -0.5% / -C$24 since bought.",
+"XUT.TO: -0.5% today (regular), +0.0% since last check; position -0.5% / -C$24 since bought.",
+"IBEX: -0.6% today (after-hours), +0.0% since last check; position -1.1% / -C$54 since bought.",
+"SILC: -1.0% today (after-hours), -0.1% since last check; position -4.1% / -C$204 since bought.",
+"AAPL: -1.6% today (after-hours), +0.0% since last check; position -0.8% / -C$38 since bought."
+],
+"picks": [],
+"trades": [],
+"alerts": []
+}
 }
 ]
