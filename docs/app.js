@@ -465,15 +465,15 @@
       const key = "p:" + i, c = cur(r);
       ROWS[key] = r;
       h += `<tr class="prow" data-row="${key}">
-        <td class="l" data-l="Picked">${esc(fmtDate(r.picked))}<div class="nm">${esc((PICK_TABS[r.tab] || [r.tab])[0])}</div></td>
-        <td class="l stock"><a class="sym" href="${yahoo(r.symbol)}" target="_blank" rel="noopener">${esc(r.symbol)}</a><div class="nm">${esc(r.name || "")}</div></td>
+        <td class="l" data-l="Picked" data-sort="${esc(r.picked || "")}">${esc(fmtDate(r.picked))}<div class="nm">${esc((PICK_TABS[r.tab] || [r.tab])[0])}</div></td>
+        <td class="l stock" data-sort="${esc(r.symbol)}"><a class="sym" href="${yahoo(r.symbol)}" target="_blank" rel="noopener">${esc(r.symbol)}</a><div class="nm">${esc(r.name || "")}</div></td>
         <td data-l="Price then">${c}${price(r.entry)}</td>
         <td data-l="Price now">${c}${price(r.now)}<div class="nm">${esc(r.session && r.session !== "regular" ? r.session : "")}</div></td>
         <td data-l="Since picked" class="${cls(r.chg)}"><b>${pct(r.chg)}</b>${isNum(r.excess) ? `<div class="nm">${pct(r.excess)} vs mkt</div>` : ""}</td>
         <td data-l="Target" class="up">${c}${price(r.target)}<div class="nm up">${pct(r.upside, 0)}</div></td>
         <td data-l="Stop" class="down">${c}${price(r.stop)}<div class="nm down">${pct(r.downside, 0)}</div></td>
         <td data-l="Confidence">${isNum(r.confidence) ? r.confidence + "%" : "–"}</td>
-        <td class="l" data-l="Status">${statusCell(r)}</td>
+        <td class="l" data-l="Status" data-sort="${isNum(r.progress) ? r.progress.toFixed(1) : -1}">${statusCell(r)}</td>
         <td class="act">${r.status === "open" || r.tab === "dip" ? `<button class="btn sm" data-buy="${key}">+ Add</button>` : ""}</td></tr>
         <tr class="pdetail" id="d-${i}" hidden><td colspan="10">${details(r, r.tab === "dip")}</td></tr>`;
     });
@@ -519,12 +519,12 @@
       <label>Sort<select id="df-sort">${[["new", "Most recently finished"], ["best", "Best return"], ["worst", "Worst return"]].map(([k, l]) => `<option value="${k}" ${k === DF.sort ? "selected" : ""}>${l}</option>`).join("")}</select></label></div>`;
     h += `<div class="tbl"><table class="picks"><thead><tr><th class="l">Picked</th><th class="l">Stock</th><th>Price then</th><th>Exit price</th><th>Return</th><th>vs market</th><th class="l">Finished</th><th class="l">Result</th></tr></thead><tbody>${listed.map((p) => {
       const o = OUTCOMES[outcomeOf(p)];
-      return `<tr class="prow"><td class="l" data-l="Picked">${esc(fmtDate(p.date))}<div class="nm">${esc((PICK_TABS[p.tab] || [p.tab])[0])}</div></td>
+      return `<tr class="prow"><td class="l" data-l="Picked" data-sort="${esc(p.date || "")}">${esc(fmtDate(p.date))}<div class="nm">${esc((PICK_TABS[p.tab] || [p.tab])[0])}</div></td>
         <td class="l stock"><a class="sym" href="${yahoo(p.symbol)}" target="_blank" rel="noopener">${esc(p.symbol)}</a><div class="nm">${esc(p.name || "")}</div></td>
         <td data-l="Price then">${price(p.entry)}</td><td data-l="Exit price">${price(p.exit_price)}</td>
         <td data-l="Return" class="${cls(p.return_pct)}"><b>${pct(p.return_pct)}</b></td><td data-l="vs market" class="${cls(p.excess_pct)}">${pct(p.excess_pct)}</td>
-        <td class="l" data-l="Finished">${esc(fmtDate(p.exit_date))}<div class="nm">${p.days_held ? p.days_held + " trading days" : ""}</div></td>
-        <td class="l" data-l="Result"><span class="badge ${o[2]}">${o[0]} ${o[1]}</span></td></tr>`;
+        <td class="l" data-l="Finished" data-sort="${esc(p.exit_date || "")}">${esc(fmtDate(p.exit_date))}<div class="nm">${p.days_held ? p.days_held + " trading days" : ""}</div></td>
+        <td class="l" data-l="Result" data-sort="${esc(p.return_pct ?? "")}"><span class="badge ${o[2]}">${o[0]} ${o[1]}</span></td></tr>`;
     }).join("")}</tbody></table></div>`;
     return h;
   }
@@ -717,6 +717,7 @@
       $("#c_go", m).onclick = () => dispatchTrade({ action: "cancel", symbol: b.dataset.cancel }, $("#c_msg", m));
     }));
     const a = $("#addany"); if (a) a.onclick = () => tradeDialog("buy", {});
+    makeSortable();
     const ango = $("#an-go"), ansym = $("#an-sym");
     if (ango) { ango.onclick = () => startAnalysis(ansym.value); ansym.onkeydown = (e) => { if (e.key === "Enter") startAnalysis(ansym.value); }; }
     $$("[data-an]").forEach((b) => (b.onclick = () => openAnalysis(b.dataset.an)));
@@ -733,6 +734,60 @@
     }));
     const t = $("#tsetup"); if (t) t.onclick = () => setupDialog();
   }
+  // ------------------------------------------------------------------ click-to-sort on every table heading
+  const TSORT = {};   // remembered per table: { col, dir }
+  function cellValue(td) {
+    if (!td) return null;
+    if (td.dataset.sort !== undefined) { const n = Number(td.dataset.sort); return isNaN(n) ? td.dataset.sort.toLowerCase() : n; }
+    const t = td.textContent.trim();
+    if (!t || t === "–") return null;
+    if (/^[A-Z][a-z]{2} \d{1,2}, \d{4}/.test(t)) { const d = Date.parse(t.slice(0, 12)); if (!isNaN(d)) return d; }
+    const m = t.replace(/,/g, "").match(/[-+]?\d+(\.\d+)?/);
+    if (m && /^[^A-Za-z]*[-+]?(C\$|US\$|\$)?[-+]?\d/.test(t.replace(/,/g, ""))) {
+      const v = parseFloat(m[0]);
+      return /^\s*-\s*(C\$|US\$|\$)/.test(t) ? -Math.abs(v) : v;     // "-C$21" is negative
+    }
+    return t.toLowerCase();
+  }
+  function sortTable(table, col, dir) {
+    const tb = table.tBodies[0];
+    if (!tb) return;
+    // keep a detail row (hidden expandable row) attached to the row above it
+    const groups = [];
+    for (const tr of Array.from(tb.rows)) {
+      if ((tr.classList.contains("pdetail") || tr.classList.contains("detail")) && groups.length) groups[groups.length - 1].push(tr);
+      else groups.push([tr]);
+    }
+    groups.sort((a, b) => {
+      const x = cellValue(a[0].cells[col]), y = cellValue(b[0].cells[col]);
+      if (x === null && y === null) return 0;
+      if (x === null) return 1;
+      if (y === null) return -1;
+      const r = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y));
+      return dir === "asc" ? r : -r;
+    });
+    groups.forEach((g) => g.forEach((tr) => tb.appendChild(tr)));
+    Array.from(table.tHead.rows[0].cells).forEach((th, i) => th.setAttribute("aria-sort", i === col ? (dir === "asc" ? "ascending" : "descending") : "none"));
+  }
+  function makeSortable() {
+    $$("#main table").forEach((table, ti) => {
+      if (!table.tHead || !table.tBodies[0]) return;
+      const key = page + ":" + ti;
+      Array.from(table.tHead.rows[0].cells).forEach((th, i) => {
+        if (!th.textContent.trim()) return;
+        th.classList.add("sortable");
+        th.title = "Click to sort";
+        th.onclick = () => {
+          const cur = TSORT[key];
+          const dir = cur && cur.col === i ? (cur.dir === "asc" ? "desc" : "asc") : (i === 0 ? "desc" : "desc");
+          TSORT[key] = { col: i, dir };
+          sortTable(table, i, dir);
+        };
+      });
+      if (TSORT[key]) sortTable(table, TSORT[key].col, TSORT[key].dir);
+    });
+  }
+
   function save() { try { localStorage.setItem("page", page); localStorage.setItem("pickFilters", JSON.stringify(F)); } catch (e) { /* ignore */ } }
 
   function header() {
