@@ -1,6 +1,17 @@
 {
   "paused": false,
-  "scan_days": ["mon", "thu"],
-  "scan_session": "after_close",
-  "watch_sessions": ["pre_market", "midday", "after_close", "after_hours"]
+  "scan_days": [
+    "mon",
+    "tue",
+    "wed",
+    "thu",
+    "fri"
+  ],
+  "scan_session": "pre_market",
+  "watch_sessions": [
+    "pre_market",
+    "midday",
+    "after_close",
+    "after_hours"
+  ]
 }
