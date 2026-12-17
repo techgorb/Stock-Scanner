@@ -130,6 +130,23 @@ def update_weights(samples: pd.DataFrame, prior: pd.DataFrame | None = None, pri
                     raw[g] = 0.25
             tot = sum(raw.values())
             w["factor"][h] = {g: round(v / tot, 3) for g, v in raw.items()}
+    # Learn how far targets should be, per list: if picks keep running out of time without reaching
+    # the target, bring targets closer; if they reach them easily, aim a little further. Bounded.
+    from .levels import REWARD_R
+    rr = w.setdefault("reward_r", {})
+    if samples is not None and len(samples) and "tab" in samples:
+        for tab, g in samples.groupby("tab"):
+            if len(g) < 15:
+                continue
+            hz = {"etf": "medium", "speculative": "short", "dip": "short"}.get(tab, tab)
+            base = rr.get(tab, REWARD_R.get(hz, 2.0))
+            hit = float((g["status"] == "target").mean())
+            flat = float(((g["status"] == "expired") & (g["return_pct"].abs() < 2)).mean())
+            if hit < 0.25 or flat > 0.4:
+                base *= 0.93
+            elif hit > 0.5:
+                base *= 1.05
+            rr[tab] = round(float(np.clip(base, 1.5, 3.5)), 2)
     w["source"] = "live+backtest" if samples is not None and len(samples) else "backtest"
     save_weights(w)
     return w
@@ -237,6 +254,20 @@ def closed_samples(hist: pd.DataFrame) -> pd.DataFrame:
     return pd.concat([d, fdf[[c for c in fdf.columns if c not in d.columns]]], axis=1)
 
 
+def outcome(status: str, ret_pct: float) -> str:
+    """Plain-English outcome of a finished pick."""
+    if status == "target":
+        return "hit_target"
+    r = ret_pct if pd.notna(ret_pct) else 0.0
+    if r > 2:
+        return "gained"
+    if r >= -2:
+        return "flat"
+    if r >= -8:
+        return "small_loss"
+    return "big_loss"
+
+
 def track_record(hist: pd.DataFrame) -> dict:
     d = closed_samples(hist)
     out = {"n_open": int((hist.status == "open").sum()), "n_closed": int(len(d))}
@@ -257,6 +288,9 @@ def track_record(hist: pd.DataFrame) -> dict:
                 if g.excess_pct.notna().any() else None}
 
     out["overall"] = agg(d)
+    d["outcome"] = [outcome(st, r) for st, r in zip(d.status, d.return_pct)]
+    out["outcomes"] = {k: int(v) for k, v in d["outcome"].value_counts().items()}
+    out["outcomes_by_tab"] = {t: {k: int(v) for k, v in g["outcome"].value_counts().items()} for t, g in d.groupby("tab")}
     for key in ("strategy", "tab", "regime", "cause_label"):
         sub = d[d[key].notna()] if key in d else d.iloc[0:0]
         out[f"by_{key}"] = {str(k): agg(g) for k, g in sub.groupby(key)}

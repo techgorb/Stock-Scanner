@@ -8,7 +8,7 @@ from .config import MAX_PAIR_CORR, MAX_PER_SECTOR
 
 
 def select(ranked: pd.DataFrame, close: pd.DataFrame, n: int, max_per_sector: int = MAX_PER_SECTOR,
-           max_corr: float = MAX_PAIR_CORR, sector_col: str = "sector") -> pd.DataFrame:
+           max_corr: float = MAX_PAIR_CORR, sector_col: str = "sector", overlap=None) -> pd.DataFrame:
     """Greedy pick in score order honouring sector caps and pairwise correlation."""
     rets = close.pct_change(fill_method=None).iloc[-60:]
     chosen: list[str] = []
@@ -23,6 +23,8 @@ def select(ranked: pd.DataFrame, close: pd.DataFrame, n: int, max_per_sector: in
             c = rets[chosen].corrwith(rets[sym]).abs()
             if (c > max_corr).any():
                 continue
+        if overlap and any(overlap(sym, o) > 0.5 for o in chosen):    # ETFs owning mostly the same stocks
+            continue
         chosen.append(sym)
         per_sector[sec] = per_sector.get(sec, 0) + 1
     return ranked.loc[chosen]

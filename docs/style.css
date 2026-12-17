@@ -99,3 +99,40 @@ footer{max-width:1180px;margin:0 auto;padding:0 16px 30px}
   table.hold td:first-child{grid-column:1/-1}
   table.hold td:last-child{grid-column:1/-1}
 }
+.etfbox{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;font-size:13.5px}
+.etfbox span{color:var(--muted);font-size:11.5px;display:block}
+.hchips{display:flex;flex-wrap:wrap;gap:4px}
+.hchip{background:var(--chip);border-radius:6px;padding:2px 7px;font-size:12px;font-weight:600}.hchip i{font-style:normal;font-weight:400;color:var(--muted)}
+.filters{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end;margin:10px 0 4px}
+.filters label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
+.filters label.chk{flex-direction:row;align-items:center;gap:6px;color:var(--ink);font-size:13px;padding-bottom:6px}
+.filters input:not([type=checkbox]),.filters select{font:inherit;font-size:13.5px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:110px}
+.filters input[type=search]{width:160px}.filters select{width:auto}
+table.picks td{vertical-align:middle}
+table.picks tr.prow{cursor:pointer}
+table.picks tr.prow:hover{background:color-mix(in srgb,var(--accent) 5%,transparent)}
+table.picks td .nm{font-size:11.5px}
+table.picks td.stock{max-width:220px;white-space:normal}
+tr.pdetail td{background:color-mix(in srgb,var(--chip) 50%,transparent);white-space:normal;text-align:left;font-size:13.5px}
+.badge.bad{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
+@media (max-width:640px){
+  .filters input:not([type=checkbox]){width:90px}.filters input[type=search]{width:140px}
+  table.picks thead{display:none}
+  table.picks tr.prow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;padding:12px;border-bottom:1px solid var(--line)}
+  table.picks tr.prow td{border:0;padding:0;text-align:left;white-space:normal}
+  table.picks tr.prow td[data-l]::before{content:attr(data-l);display:block;font-size:11px;color:var(--muted)}
+  table.picks tr.prow td.stock{grid-column:1/3;grid-row:1;max-width:none}
+  table.picks tr.prow td:first-child{grid-column:3;grid-row:1;text-align:right}
+  table.picks tr.prow td.act{grid-column:1/-1}
+  table.picks tr.pdetail{display:block}table.picks tr.pdetail td{display:block}
+}
+details.more-f{flex-basis:100%}
+details.more-f>summary{cursor:pointer;font-size:13px;color:var(--accent);padding:2px 0}
+details.more-f .filters{margin-top:6px}
+.filters input[type=checkbox]{width:auto}
+.card.summary .big{font-size:16px;margin:0 0 10px}
+.ostats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:6px}
+.ostats .o{background:var(--chip);border-radius:10px;padding:8px 10px}
+.ostats .o b{display:block;font-size:20px}.ostats .o span{font-size:12px;color:var(--muted)}
+.ostats .o.good b{color:var(--good)}.ostats .o.warn b{color:var(--warn)}.ostats .o.bad b{color:var(--bad)}
+@media (max-width:640px){.ostats{grid-template-columns:repeat(2,minmax(0,1fr))}}

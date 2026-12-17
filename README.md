@@ -104,7 +104,8 @@ You can also trade without the page: open `https://github.com/techgorb/Stock-Sca
 | Tab | What it shows |
 |---|---|
 | **Today** | Plain-English summary of each daily check: market moves, gains and losses, trades, alerts |
-| **Picks** | The scanner's ideas, with the date each was picked. Filter buttons: Short term, Medium term, Long term, ETFs, Speculative (penny stocks), Dip & Reversal. Tap **Details** for the reasons and numbers, **+ Add to my portfolio** to track one |
+| **Picks** | A sortable, filterable table of every pick still running (from all scans): date picked, price then, price now, % since picked, target, stop, confidence, end of holding period. Lists: Short, Medium, Long, ETFs (with what each fund holds), Speculative, Dip & Reversal. Tap a row for details, **+ Add** to track it |
+| **Finished Picks** | Picks that reached their target, hit their stop or ran out of time, with a plain summary (e.g. "10 finished: 7 did what we hoped, 2 barely moved, 1 big loss") per period and per list |
 | **My Portfolio** | Only the stocks **you** add (pretend money, real prices, in C$) |
 | **App's Test Portfolio** | The app's own pretend trades: it buys C$5,000 of its top picks after each scan to test itself honestly. Not your money or your choices |
 | **Market** | Risk score, trend, world markets, currencies, commodities, rates, sector ranking, upcoming events, data-source status |

@@ -11,12 +11,12 @@ from zoneinfo import ZoneInfo
 import numpy as np
 import pandas as pd
 
-from . import backtest, breadth, dip, events, fundamentals, learning, macro, portfolio
+from . import backtest, breadth, dip, etf, events, fundamentals, learning, macro, portfolio
 from .config import (ALPHAVANTAGE_KEY, DATA_DIR, DISCLAIMER, FINNHUB_KEY, FMP_KEY, FRED_KEY, MIN_DOLLAR_VOL,
                      MIN_DOLLAR_VOL_CA, MIN_DOLLAR_VOL_ETF, MIN_DOLLAR_VOL_PENNY, MIN_DOLLAR_VOL_PENNY_CA, MIN_HISTORY_DAYS, MIN_PRICE_PENNY,
                      PASS2_CANDIDATES, PENNY_PRICE, SEC_USER_AGENT, TOP_N)
 from .indicators import compute_frames, snapshot
-from .levels import compute_levels
+from .levels import REWARD_R as REWARD_R_DEF, compute_levels
 from .prices import load_prices, to_panel
 from .strategies import STRATEGIES, factor_scores, reasons, strategy_signals
 from .universe import load_universe
@@ -169,7 +169,8 @@ def _adjust(feat: pd.DataFrame, horizon: str, mac: dict, earn: dict) -> tuple[pd
     return mult, tighten, flags
 
 
-def score_tab(feat, sig, fsc, tab, horizon, strategies, weights, regime, mac, earn, model, close, n=TOP_N, sector_cap=3):
+def score_tab(feat, sig, fsc, tab, horizon, strategies, weights, regime, mac, earn, model, close, n=TOP_N, sector_cap=3,
+              etf_info=None):
     wts = weights["strategy"].get(regime, {})
     fw = weights["factor"].get(tab, weights["factor"].get(horizon, {}))
     strat_mat = pd.DataFrame({s: sig[s] * wts.get(s, 1.0) for s in strategies})
@@ -179,7 +180,20 @@ def score_tab(feat, sig, fsc, tab, horizon, strategies, weights, regime, mac, ea
     comp = 0.55 * strat_part + 0.45 * fac_part
     mult, tighten, flags = _adjust(feat, horizon, mac, earn)
     comp = comp * mult * (strat_part > 0.05)
+    if tab == "etf" and etf_info:
+        # what the fund holds matters as much as its chart: fees, size, concentration and the health of its holdings
+        q = pd.Series({k: v.get("quality", 0.5) for k, v in etf_info.items()}).reindex(comp.index).fillna(0.45)
+        comp = comp * (0.4 + 1.2 * q)
+        lev = [k for k, v in etf_info.items() if v.get("leveraged")]
+        comp[comp.index.isin(lev)] = 0
     ranked = feat.assign(score=comp, strategy=best, warn_flags=flags, tighten=tighten).sort_values("score", ascending=False)
+    # learned success model re-ranks candidates (only as far as it has proven better than chance out of sample)
+    if model and model.get("auc", 0.5) >= 0.55 and len(ranked):
+        top = ranked.head(n * 8)
+        mfe = top.assign(risk_reward=REWARD_R_DEF.get(horizon, 2.0), upside=0.1, horizon=horizon, strategy=top.strategy, regime=regime)
+        p = learning.predict(model, mfe)
+        ranked.loc[top.index, "score"] = top.score * (0.7 + 0.6 * p.fillna(model.get("base_rate", 0.5)))
+        ranked = ranked.sort_values("score", ascending=False)
     ranked = ranked[ranked.score > 0.15]
     if tab != "etf" and "quote_type" in ranked:
         ranked = ranked[ranked.quote_type.isna() | (ranked.quote_type == "EQUITY")]
@@ -188,12 +202,13 @@ def score_tab(feat, sig, fsc, tab, horizon, strategies, weights, regime, mac, ea
     else:
         ranked = ranked[ranked.vol60 >= 0.10]
     ranked = ranked[[portfolio.liquidity_ok(r, tab == "speculative") for _, r in ranked.iterrows()]]
+    ov = (lambda a, b: etf.overlap(etf_info.get(a, {}), etf_info.get(b, {}))) if (tab == "etf" and etf_info) else None
     chosen = portfolio.select(ranked.head(n * 6), close, n, sector_cap,
-                              max_corr=0.95 if tab == "etf" else 0.85, sector_col="sector")
+                              max_corr=0.95 if tab == "etf" else 0.85, sector_col="sector", overlap=ov)
     rows = []
     for sym, r in chosen.iterrows():
         lv = compute_levels(r.close, r.atr, horizon, r.support20, r.resist60, r.get("target_mean"), r.vol60,
-                            stop_tighten=float(r.tighten))
+                            stop_tighten=float(r.tighten), reward_r=weights.get("reward_r", {}).get(tab))
         if not lv or lv["upside_pct"] < MIN_UPSIDE[horizon] * (0.6 if tab == "etf" else 1):
             continue
         rows.append((sym, r, lv))
@@ -215,13 +230,15 @@ def score_tab(feat, sig, fsc, tab, horizon, strategies, weights, regime, mac, ea
             "symbol": sym, "name": _s(r.get("name")) or _s(r.get("uname")), "exchange": r.get("exchange"), "country": r.get("country"),
             "sector": r.get("sector"), "price": round(float(r.close), 4), **lv,
             "confidence": conf, "score": round(float(r.score) * 100, 1), "strategy": r.strategy,
-            "strategy_label": STRATEGIES[r.strategy]["label"], "reason": reasons(r, r.strategy),
+            "strategy_label": STRATEGIES[r.strategy]["label"],
+            "reason": ((etf.describe(etf_info[sym]) + " ") if (etf_info and sym in etf_info) else "") + reasons(r, r.strategy),
             "warnings": list(r.warn_flags), "position_size_pct": portfolio.position_size(lv["entry"], lv["stop"], mac["risk_score"], spec),
             "factor_scores": {g: round(float(fsc.at[sym, g]) * 100) for g in fsc.columns},
             "pe": r.get("pe"), "fwd_pe": r.get("fwd_pe"), "piotroski": r.get("piotroski"), "altman_z": r.get("altman_z"),
             "rsi14": round(float(r.rsi14), 1) if pd.notna(r.rsi14) else None, "ret_3m_pct": round(float(r.ret63) * 100, 1) if pd.notna(r.ret63) else None,
             "dollar_volume_m": round(float(r.dollar_vol) / 1e6, 1), "next_earnings": earn.get(sym) or r.get("next_earnings"),
             "beta_mkt": r.get("beta_mkt"), "beta_china": r.get("beta_china"),
+            "etf": etf_info.get(sym) if etf_info else None,
             "_ml": {k: (None if pd.isna(v) else float(v)) for k, v in mdf.loc[sym].items() if k in learning.ML_FEATURES},
         })
     return out
@@ -268,7 +285,7 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
     cand = list(pre.loc[main.index].nlargest(PASS2_CANDIDATES - 60).index)
     cand += [s for s in dipc.sort_values("drop_atr", ascending=False).index[:60] if s not in cand]
     spec_c = list(pre.loc[snap.index[snap.bucket == "speculative"]].nlargest(40).index)
-    etf_c = list(pre.loc[snap.index[snap.bucket == "etf"]].nlargest(40).index)
+    etf_c = list(pre.loc[snap.index[snap.bucket == "etf"]].nlargest(60).index)
     pass2 = cand + spec_c
     log.info("Pass 2: %d stock candidates (+%d ETFs)", len(pass2), len(etf_c))
 
@@ -324,9 +341,11 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
     etfs = feat.loc[etf_c]
     fav = set(rot["favored"])
     sig_e = sig.loc[etf_c].copy()
+    profs = etf.fetch_profiles(etf_c)
+    etf_info = {s: etf.analyze(s, _s(feat.at[s, "uname"]) or s, profs.get(s) or {}, snap, fs1["technical"]) for s in etf_c}
     out_tabs["etf"] = score_tab(etfs, sig_e, fsc.loc[etf_c], "etf", "medium",
                                 ["momentum_12_1", "low_vol_defensive", "momentum_breakout"], weights, regime, mac, earn, model, close,
-                                sector_cap=TOP_N)
+                                sector_cap=TOP_N, etf_info=etf_info)
     spec = feat.loc[spec_c]
     spec = spec[(spec.get("altman_z", pd.Series(np.nan, index=spec.index)).fillna(2) >= 1.1)
                 & (spec.get("dilution_1y", pd.Series(np.nan, index=spec.index)).fillna(0) < 0.25)
@@ -426,6 +445,7 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
             blob = learning.load_model()
             if not blob or (date.today() - date.fromisoformat(blob.get("trained", "2000-01-01"))).days >= 7:
                 learning.train_model(bt, live_s)
+    weights = learning.load_weights()          # show the weights as updated by this run's learning step
     tr = learning.track_record(hist)
     hist_view = hist.sort_values("date", ascending=False).head(400)
     hist_view = hist_view.drop(columns=["features"]).replace({np.nan: None}).to_dict(orient="records")

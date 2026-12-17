@@ -24,15 +24,15 @@
     short: ["Short term", "Ideas for up to about a month: breakouts, post-earnings moves and bounces in healthy uptrends."],
     medium: ["Medium term", "Ideas for 1-6 months: momentum leaders and companies with rising estimates or insider buying."],
     long: ["Long term", "Ideas for 6+ months: quality companies at fair prices and steady defensive names."],
-    etf: ["ETFs", "Funds with the best trend and risk profile. Leveraged, inverse and cash-like funds are left out."],
+    etf: ["ETFs", "Funds ranked on their trend AND on what they hold: the markets and sectors you get, fees, size, concentration and how healthy the stocks inside are. Similar funds are not picked twice. Leveraged, inverse and cash-like funds are left out."],
     speculative: ["Speculative", "Penny stocks (under $5) that passed extra safety checks. High risk: small amounts only."],
     dip: ["Dip & Reversal", "Good stocks that fell hard, mostly because of the market rather than the company. Only act at the 'Buy signal' stage."],
   };
   const PAGES = [
-    ["today", "Today"], ["picks", "Picks"], ["mine", "My Portfolio"], ["app", "App's Test Portfolio"], ["market", "Market"], ["track", "Track Record"],
+    ["today", "Today"], ["picks", "Picks"], ["done", "Finished Picks"], ["mine", "My Portfolio"], ["app", "App's Test Portfolio"], ["market", "Market"], ["track", "Track Record"],
   ];
-  let DATA = null, TRACK = null, PF = null, REPORTS = null;
-  let page = "today", pickTab = "short";
+  let DATA = null, TRACK = null, PF = null, REPORTS = null, WATCH = null;
+  let page = "today";
   const ROWS = {};   // rows by key for buttons
 
   // ------------------------------------------------------------------ trading buttons (GitHub workflow)
@@ -144,15 +144,40 @@
       </div>
       <div class="meta"><span title="Estimated chance of reaching the target before the stop">Confidence <b>${r.confidence}%</b></span>
         <span>Hold <b>${esc(r.hold || "")}</b></span>${r.sector && r.sector !== "Unknown" && r.sector !== "ETF" ? `<span>${esc(r.sector)}</span>` : ""}</div>
+      ${r.etf ? etfSummary(r.etf) : ""}
       ${warns.length ? `<div class="warn-t">⚠ ${esc(warns[0])}${warns.length > 1 ? ` <span class="muted">+${warns.length - 1} more</span>` : ""}</div>` : ""}
       <div class="acts"><button class="btn sm" data-buy="${key}">+ Add to my portfolio</button><button class="btn sm ghost" data-more="${key}">Details</button></div>
       <div class="more" id="more-${key.replace(":", "-")}" hidden>${details(r, dip)}</div>
     </article>`;
   }
 
+  function etfSummary(x) {
+    const mk = (x.markets || []).slice(0, 3).map((m) => esc(m.name) + (m.weight < 100 ? " " + m.weight + "%" : "")).join(" · ");
+    const top = (x.top_holdings || []).slice(0, 4).map((h) => `<span class="hchip">${esc(h.symbol)} <i>${num(h.weight, 1)}%</i></span>`).join("");
+    const lt = x.lookthrough;
+    return `<div class="etfbox"><div><span>Gives you</span><b>${mk || "–"}</b>${(x.sectors || []).length ? ` <span class="muted small">· mostly ${esc(x.sectors[0].name)} ${num(x.sectors[0].weight, 0)}%</span>` : ""}</div>
+      ${top ? `<div class="hchips">${top}</div>` : `<div class="muted small">Holdings list not available for this fund.</div>`}
+      <div class="small muted">${isNum(x.expense_ratio) ? "Fee " + num(x.expense_ratio * 100, 2) + "%/yr" : ""}${isNum(x.net_assets) ? " · size " + bigMoney(x.net_assets) : ""}${lt ? ` · <b class="${lt.uptrend_pct >= 60 ? "up" : lt.uptrend_pct < 40 ? "down" : ""}">${lt.uptrend_pct}%</b> of holdings in uptrend` : ""}</div></div>`;
+  }
+  function bigMoney(v) { return v >= 1e9 ? "$" + num(v / 1e9, 1) + "B" : v >= 1e6 ? "$" + num(v / 1e6, 0) + "M" : "$" + num(v, 0); }
+
+  function etfDetails(x) {
+    let h = "";
+    if ((x.top_holdings || []).length) h += `<p class="small"><b>Top holdings</b>${isNum(x.top10_weight) ? ` <span class="muted">(top 10 = ${num(x.top10_weight, 0)}% of the fund)</span>` : ""}</p>
+      <table class="mini">${x.top_holdings.map((h) => `<tr><td class="l">${esc(h.symbol)}</td><td class="l wrap muted">${esc(h.name)}</td><td>${num(h.weight, 1)}%</td></tr>`).join("")}</table>`;
+    if ((x.sectors || []).length) h += `<p class="small"><b>Sectors</b></p><div class="bars">${x.sectors.map((s) => `<div><span>${esc(s.name)} ${num(s.weight, 0)}%</span><div class="bar"><i style="width:${s.weight}%"></i></div></div>`).join("")}</div>`;
+    const ac = x.asset_classes || {};
+    if (Object.keys(ac).length) h += `<p class="small"><b>Asset mix:</b> ${Object.entries(ac).map(([k, v]) => esc(k) + " " + num(v, 0) + "%").join(" · ")}</p>`;
+    const lt = x.lookthrough;
+    if (lt) h += `<p class="small"><b>Health of what's inside</b> (${lt.coverage_pct}% of the fund checked by the scanner): ${lt.uptrend_pct}% in uptrends, ${pct(lt.rs_3m_pct)} vs market over 3 months.</p>`;
+    if (x.family) h += `<p class="small muted">${esc(x.family)}${x.category ? " · " + esc(x.category) : ""}</p>`;
+    return h;
+  }
+
   function details(r, dip) {
     const kv = (k, v) => (v === null || v === undefined || v === "" || v === "–" ? "" : `<div><span>${k}</span>${v}</div>`);
     let h = `<p class="reason">${esc(r.reason || "")}</p>`;
+    if (r.etf) h += etfDetails(r.etf);
     if ((r.warnings || []).length > 1) h += `<ul class="warns">${r.warnings.map((w) => `<li>⚠ ${esc(w)}</li>`).join("")}</ul>`;
     if (dip) {
       h += decompBar(r) + `<div class="kv">` + kv("2nd target", cur(r) + price(r.target2)) + kv("RSI", num(r.rsi14, 0)) + `</div>`;
@@ -176,12 +201,165 @@
       <div class="legend">${parts.map((p) => `<b style="background:${p[2]}"></b>${p[0]} ${pct(p[1])}`).join("")}</div>`;
   }
 
+  // Picks: one table of every pick still running (all scans) + this scan's dip watch-list,
+  // with sorting and filters. Current prices come from the latest daily check.
+  const F_DEFAULT = { list: "all", sort: "new", q: "", pmin: "", pmax: "", cmin: "", umin: "", done: false };
+  let F = { ...F_DEFAULT };
+
+  function allPicks() {
+    const latest = {};
+    for (const [tab, rows] of Object.entries(DATA.tabs || {})) for (const r of rows) latest[tab + "|" + r.symbol] = r;
+    const quotes = (WATCH && WATCH.quotes) || {};
+    const out = [], seen = new Set();
+    for (const p of (TRACK && TRACK.picks) || []) {
+      const k = p.tab + "|" + p.symbol;
+      if (seen.has(k + "|" + p.date)) continue;
+      seen.add(k + "|" + p.date);
+      const L = latest[k] && pickedOn(latest[k]) === p.date ? latest[k] : (p.status === "open" ? latest[k] : null);
+      const q = quotes[p.symbol] || {};
+      const open = p.status === "open";
+      const now = open ? (isNum(q.price) ? q.price : p.last_price) : p.exit_price;
+      out.push({ ...(L || {}), symbol: p.symbol, name: (L && L.name) || p.name, tab: p.tab, picked: p.date, entry: p.entry, target: p.target,
+        stop: p.stop, confidence: isNum(p.confidence) ? p.confidence : L && L.confidence, strategy: p.strategy, status: p.status,
+        now, nowTime: open ? q.time || p.last_checked : p.exit_date, session: open ? q.session : "",
+        chg: isNum(now) && p.entry ? (now / p.entry - 1) * 100 : null, excess: p.excess_pct,
+        upside: p.entry ? (p.target / p.entry - 1) * 100 : null, downside: p.entry ? (p.stop / p.entry - 1) * 100 : null,
+        until: holdUntil(p.date, p.hold_days), progress: isNum(now) && p.target > p.stop ? (100 * (now - p.stop)) / (p.target - p.stop) : null,
+        reason: (L && L.reason) || "", inLatest: !!L });
+      if (L) L._listed = true;
+    }
+    for (const [tab, rows] of Object.entries(DATA.tabs || {})) for (const r of rows) {
+      if (r._listed) continue;                 // e.g. dip candidates still at Watch / Setting up
+      const q = quotes[r.symbol] || {};
+      const now = isNum(q.price) ? q.price : r.price;
+      out.push({ ...r, tab, picked: pickedOn(r), status: tab === "dip" ? (r.stage || "watch") : "open", now, nowTime: q.time, session: q.session,
+        chg: isNum(now) && r.entry ? (now / r.entry - 1) * 100 : null, upside: r.upside_pct, downside: r.entry ? (r.stop / r.entry - 1) * 100 : null,
+        until: holdUntil(pickedOn(r), r.hold_days), progress: isNum(now) && r.target > r.stop ? (100 * (now - r.stop)) / (r.target - r.stop) : null, inLatest: true });
+    }
+    return out;
+  }
+  function holdUntil(d, days) {
+    if (!d || !isNum(days)) return "";
+    const t = new Date(String(d).slice(0, 10) + "T12:00:00");
+    t.setDate(t.getDate() + Math.round(days * 1.45));
+    return t.toISOString().slice(0, 10);
+  }
+
+  const SORTS = { new: ["Newest first", (a, b) => (b.picked || "").localeCompare(a.picked || "") || (b.confidence || 0) - (a.confidence || 0)],
+    old: ["Oldest first", (a, b) => (a.picked || "").localeCompare(b.picked || "")],
+    conf: ["Highest confidence", (a, b) => (b.confidence || 0) - (a.confidence || 0)],
+    up: ["Biggest upside to target", (a, b) => (b.upside || 0) - (a.upside || 0)],
+    best: ["Best since picked", (a, b) => (b.chg ?? -1e9) - (a.chg ?? -1e9)],
+    worst: ["Worst since picked", (a, b) => (a.chg ?? 1e9) - (b.chg ?? 1e9)],
+    plo: ["Price: low to high", (a, b) => (a.now || 0) - (b.now || 0)],
+    phi: ["Price: high to low", (a, b) => (b.now || 0) - (a.now || 0)] };
+
+  function filtered() {
+    const n = (v) => (v === "" || v === null ? null : Number(v));
+    return allPicks().filter((r) => {
+      if (F.list !== "all" && r.tab !== F.list) return false;
+      if (!(r.status === "open" || r.tab === "dip")) return false;
+      if (F.q && !(r.symbol + " " + (r.name || "")).toLowerCase().includes(F.q.toLowerCase())) return false;
+      if (n(F.pmin) !== null && !(r.now >= n(F.pmin))) return false;
+      if (n(F.pmax) !== null && !(r.now <= n(F.pmax))) return false;
+      if (n(F.cmin) !== null && !(r.confidence >= n(F.cmin))) return false;
+      if (n(F.umin) !== null && !(r.upside >= n(F.umin))) return false;
+      return true;
+    }).sort(SORTS[F.sort][1]);
+  }
+
+  function statusCell(r) {
+    if (r.tab === "dip" && r.status !== "open" && !["target", "stop", "expired"].includes(r.status)) return `<span class="badge ${r.status === "Buy signal" ? "good" : r.status === "Setting up" ? "warn" : ""}">${esc(r.status)}</span>`;
+    if (r.status === "target") return `<span class="badge good">✅ target hit</span>`;
+    if (r.status === "stop") return `<span class="badge bad">❌ stopped</span>`;
+    if (r.status === "expired") return `<span class="badge">⏱ time up</span>`;
+    return isNum(r.progress) ? `<div class="bar" title="${num(r.progress, 0)}% of the way from stop to target"><i style="width:${Math.max(0, Math.min(100, r.progress))}%"></i></div><div class="nm">until ${esc(fmtDate(r.until))}</div>` : "";
+  }
+
   function picksPage() {
-    const chips = Object.entries(PICK_TABS).map(([k, v]) => `<button class="chip" data-pt="${k}" aria-pressed="${k === pickTab}">${v[0]} <span>${(DATA.tabs[k] || []).length}</span></button>`).join("");
-    const rows = DATA.tabs[pickTab] || [];
-    let h = `<div class="chips">${chips}</div><p class="intro">${esc(PICK_TABS[pickTab][1])} From the full scan on <b>${esc(fmtDate(DATA.generated_et))}</b>.</p>`;
-    h += rows.length ? `<div class="cards">${rows.map((r, i) => pickCard(r, pickTab, i)).join("")}</div>`
-      : `<div class="card muted">No picks passed all the checks this time. That is normal in weak or risky markets.</div>`;
+    const all = allPicks();
+    const count = (k) => all.filter((r) => (k === "all" || r.tab === k) && (r.status === "open" || r.tab === "dip")).length;
+    const chips = [["all", "All"], ...Object.entries(PICK_TABS).map(([k, v]) => [k, v[0]])].map(([k, l]) => `<button class="chip" data-pt="${k}" aria-pressed="${k === F.list}">${l} <span>${count(k)}</span></button>`).join("");
+    const rows = filtered();
+    let h = `<div class="chips">${chips}</div>
+      <div class="filters">
+        <label>Sort<select id="f-sort">${Object.entries(SORTS).map(([k, v]) => `<option value="${k}" ${k === F.sort ? "selected" : ""}>${v[0]}</option>`).join("")}</select></label>
+        <label>Search<input id="f-q" type="search" placeholder="Ticker or name" value="${esc(F.q)}"></label>
+        <details class="more-f" ${F.pmin || F.pmax || F.cmin || F.umin ? "open" : ""}><summary>More filters${[F.pmin, F.pmax, F.cmin, F.umin].filter((x) => x !== "").length ? " •" : ""}</summary><div class="filters">
+        <label>Price from<input id="f-pmin" type="number" min="0" step="any" value="${esc(F.pmin)}"></label>
+        <label>to<input id="f-pmax" type="number" min="0" step="any" value="${esc(F.pmax)}"></label>
+        <label>Min confidence %<input id="f-cmin" type="number" min="0" max="100" value="${esc(F.cmin)}"></label>
+        <label>Min upside %<input id="f-umin" type="number" step="any" value="${esc(F.umin)}"></label>
+        <button class="btn sm ghost" id="f-reset">Reset</button></div></details>
+      </div>
+      <p class="intro">${F.list === "all" ? "Every pick that is still running (target, stop and holding period not reached yet), from all scans. Finished picks move to the Finished Picks tab." : esc(PICK_TABS[F.list][1])} Latest scan: <b>${esc(fmtDate(DATA.generated_et))}</b>. Prices now: ${esc(WATCH && WATCH.as_of ? fmtDate(WATCH.as_of) + " " + WATCH.as_of.slice(11) : "latest close")}. Tap a row for details.</p>`;
+    if (!rows.length) return h + `<div class="card muted">No picks match these filters.</div>`;
+    h += `<div class="tbl"><table class="picks"><thead><tr><th class="l">Picked</th><th class="l">Stock</th><th>Price then</th><th>Price now</th><th>Since picked</th><th>Target</th><th>Stop</th><th>Confidence</th><th class="l">Status</th><th></th></tr></thead><tbody>`;
+    rows.forEach((r, i) => {
+      const key = "p:" + i, c = cur(r);
+      ROWS[key] = r;
+      h += `<tr class="prow" data-row="${key}">
+        <td class="l" data-l="Picked">${esc(fmtDate(r.picked))}<div class="nm">${esc((PICK_TABS[r.tab] || [r.tab])[0])}</div></td>
+        <td class="l stock"><a class="sym" href="${yahoo(r.symbol)}" target="_blank" rel="noopener">${esc(r.symbol)}</a><div class="nm">${esc(r.name || "")}</div></td>
+        <td data-l="Price then">${c}${price(r.entry)}</td>
+        <td data-l="Price now">${c}${price(r.now)}<div class="nm">${esc(r.session && r.session !== "regular" ? r.session : "")}</div></td>
+        <td data-l="Since picked" class="${cls(r.chg)}"><b>${pct(r.chg)}</b>${isNum(r.excess) ? `<div class="nm">${pct(r.excess)} vs mkt</div>` : ""}</td>
+        <td data-l="Target" class="up">${c}${price(r.target)}<div class="nm up">${pct(r.upside, 0)}</div></td>
+        <td data-l="Stop" class="down">${c}${price(r.stop)}<div class="nm down">${pct(r.downside, 0)}</div></td>
+        <td data-l="Confidence">${isNum(r.confidence) ? r.confidence + "%" : "–"}</td>
+        <td class="l" data-l="Status">${statusCell(r)}</td>
+        <td class="act">${r.status === "open" || r.tab === "dip" ? `<button class="btn sm" data-buy="${key}">+ Add</button>` : ""}</td></tr>
+        <tr class="pdetail" id="d-${i}" hidden><td colspan="10">${details(r, r.tab === "dip")}</td></tr>`;
+    });
+    return h + `</tbody></table></div><p class="muted small">${rows.length} picks shown.</p>`;
+  }
+
+  // ------------------------------------------------------------------ finished picks
+  const OUTCOMES = {
+    hit_target: ["✅", "Hit target", "good"], gained: ["📈", "Gained (time ran out)", "good"], flat: ["➖", "No real movement", ""],
+    small_loss: ["📉", "Small loss", "warn"], big_loss: ["❌", "Big loss", "bad"] };
+  const outcomeOf = (p) => (p.status === "target" ? "hit_target" : !isNum(p.return_pct) ? "flat" : p.return_pct > 2 ? "gained" : p.return_pct >= -2 ? "flat" : p.return_pct >= -8 ? "small_loss" : "big_loss");
+  let DF = { list: "all", sort: "new", period: "all" };
+
+  function summarySentence(c, total) {
+    if (!total) return "";
+    const good = (c.hit_target || 0) + (c.gained || 0);
+    const parts = [`<b>${good}</b> did what we hoped (${c.hit_target || 0} hit target, ${c.gained || 0} gained)`];
+    if (c.flat) parts.push(`<b>${c.flat}</b> barely moved`);
+    if (c.small_loss) parts.push(`<b>${c.small_loss}</b> small loss`);
+    if (c.big_loss) parts.push(`<b>${c.big_loss}</b> big loss`);
+    return `<b>${total}</b> picks finished: ` + parts.join(", ") + ".";
+  }
+
+  function donePage() {
+    const days = { week: 7, month: 31, quarter: 92, all: 1e5 }[DF.period];
+    const cutoff = new Date(Date.now() - days * 864e5).toISOString().slice(0, 10);
+    const fin = ((TRACK && TRACK.picks) || []).filter((p) => ["target", "stop", "expired"].includes(p.status) && (p.exit_date || p.date) >= cutoff);
+    const counts = (rows) => rows.reduce((a, p) => ((a[outcomeOf(p)] = (a[outcomeOf(p)] || 0) + 1), a), {});
+    const per = [["week", "Last 7 days"], ["month", "Last month"], ["quarter", "Last 3 months"], ["all", "All time"]];
+    let h = `<p class="intro">Picks that are done: they reached their target, hit their stop or ran out of time. This is the honest scorecard the app learns from.</p>
+      <div class="chips">${per.map(([k, l]) => `<button class="chip" data-per="${k}" aria-pressed="${k === DF.period}">${l}</button>`).join("")}</div>`;
+    if (!fin.length) return h + `<div class="card muted">No picks have finished ${DF.period === "all" ? "yet" : "in this period"}. Short-term picks usually finish within 1-4 weeks of being picked; the first ones are due around mid-January.</div>`;
+    const c = counts(fin);
+    h += `<div class="card summary"><p class="big">${summarySentence(c, fin.length)}</p>
+      <div class="ostats">${Object.entries(OUTCOMES).map(([k, [ic, l, cl]]) => `<div class="o ${cl}"><b>${c[k] || 0}</b><span>${ic} ${l}</span></div>`).join("")}</div>
+      <p class="small muted">Average return ${pct(fin.reduce((a, p) => a + (p.return_pct || 0), 0) / fin.length)} per pick; ${pct(fin.filter((p) => isNum(p.excess_pct)).reduce((a, p) => a + p.excess_pct, 0) / Math.max(1, fin.filter((p) => isNum(p.excess_pct)).length))} vs the market over the same days.</p></div>`;
+    const byTab = {};
+    fin.forEach((p) => (byTab[p.tab] = byTab[p.tab] || []).push(p));
+    h += `<div class="grid">${Object.entries(byTab).map(([t, rows]) => `<div class="card"><h3>${esc((PICK_TABS[t] || [t])[0])}</h3><p class="small">${summarySentence(counts(rows), rows.length)}</p></div>`).join("")}</div>`;
+    const listed = fin.filter((p) => DF.list === "all" || p.tab === DF.list).sort(DF.sort === "new" ? (a, b) => (b.exit_date || "").localeCompare(a.exit_date || "")
+      : DF.sort === "best" ? (a, b) => (b.return_pct || 0) - (a.return_pct || 0) : (a, b) => (a.return_pct || 0) - (b.return_pct || 0));
+    h += `<div class="filters"><label>Show<select id="df-list"><option value="all">All lists</option>${Object.entries(PICK_TABS).map(([k, v]) => `<option value="${k}" ${k === DF.list ? "selected" : ""}>${v[0]}</option>`).join("")}</select></label>
+      <label>Sort<select id="df-sort">${[["new", "Most recently finished"], ["best", "Best return"], ["worst", "Worst return"]].map(([k, l]) => `<option value="${k}" ${k === DF.sort ? "selected" : ""}>${l}</option>`).join("")}</select></label></div>`;
+    h += `<div class="tbl"><table class="picks"><thead><tr><th class="l">Picked</th><th class="l">Stock</th><th>Price then</th><th>Exit price</th><th>Return</th><th>vs market</th><th class="l">Finished</th><th class="l">Result</th></tr></thead><tbody>${listed.map((p) => {
+      const o = OUTCOMES[outcomeOf(p)];
+      return `<tr class="prow"><td class="l" data-l="Picked">${esc(fmtDate(p.date))}<div class="nm">${esc((PICK_TABS[p.tab] || [p.tab])[0])}</div></td>
+        <td class="l stock"><a class="sym" href="${yahoo(p.symbol)}" target="_blank" rel="noopener">${esc(p.symbol)}</a><div class="nm">${esc(p.name || "")}</div></td>
+        <td data-l="Price then">${price(p.entry)}</td><td data-l="Exit price">${price(p.exit_price)}</td>
+        <td data-l="Return" class="${cls(p.return_pct)}"><b>${pct(p.return_pct)}</b></td><td data-l="vs market" class="${cls(p.excess_pct)}">${pct(p.excess_pct)}</td>
+        <td class="l" data-l="Finished">${esc(fmtDate(p.exit_date))}<div class="nm">${p.days_held ? p.days_held + " trading days" : ""}</div></td>
+        <td class="l" data-l="Result"><span class="badge ${o[2]}">${o[0]} ${o[1]}</span></td></tr>`;
+    }).join("")}</tbody></table></div>`;
     return h;
   }
 
@@ -317,6 +495,20 @@
       <div class="stat"><div class="l">Beat the market</div><div class="v ${cls(o.avg_excess)}">${isNum(o.avg_excess) ? pct(o.avg_excess) : "–"}</div><div class="l">average, finished picks</div></div></div>`;
     if (!s.n_closed) h += `<div class="card muted">No picks have finished yet. Short-term picks usually finish within 1-4 weeks.</div>`;
     h += `<div class="grid">${statTable("By strategy", s.by_strategy)}${statTable("By list", s.by_tab)}${statTable("By market mood", s.by_regime)}</div>`;
+    const L = DATA.learning || {};
+    const w = L.weights || {}, reg = (DATA.market || {}).regime;
+    if (w.strategy && w.strategy[reg]) {
+      const sw = Object.entries(w.strategy[reg]).sort((a, b) => b[1] - a[1]);
+      const hr = (w.hit_rate || {})[reg] || {};
+      h += `<h2>What the app has learned</h2><div class="grid"><div class="card"><h3>Trust in each strategy right now</h3><p class="small muted">Market mood: <b>${esc(String(reg).replace("_", " / "))} volatility</b>. 1.0 = neutral; higher = picked more often.</p>
+        <table class="mini">${sw.map(([k, v]) => `<tr><td class="l">${esc(k.replace(/_/g, " "))}</td><td><div class="bar" style="min-width:90px"><i style="width:${Math.min(100, (v / 1.8) * 100)}%"></i></div></td><td>${num(v, 2)}</td><td class="muted">${isNum(hr[k]) ? pct(hr[k] * 100, 0, false) + " success" : ""}</td></tr>`).join("")}</table></div>
+        <div class="card"><h3>How it learns</h3><ul class="small">
+          <li>Every finished pick updates how much each strategy is trusted, separately for each market mood (rising, falling or sideways; calm or volatile). Recent results count more.</li>
+          <li>A success model (${L.model ? `trained on ${L.model.n} examples, accuracy score ${num(L.model.auc, 2)} where 0.5 = guessing` : "not trained yet"}) re-ranks candidates once it proves better than guessing.</li>
+          <li>Targets adjust themselves per list: closer if picks keep running out of time, further if they hit easily.${Object.keys(w.reward_r || {}).length ? " Current target distances (× the risk): " + Object.entries(w.reward_r).map(([k, v]) => esc((PICK_TABS[k] || [k])[0]) + " " + num(v, 2)).join(", ") + "." : ""}</li>
+          <li>It started from a ${L.backtest ? L.backtest.years + "-year" : ""} historical test so it did not begin from guesses.</li></ul>
+          ${w.updated ? `<p class="small muted">Last updated ${esc(fmtDate(w.updated))}.</p>` : ""}</div></div>`;
+    }
     const picks = (TRACK && TRACK.picks) || [];
     if (picks.length) h += `<h2>All picks</h2><div class="tbl"><table><thead><tr><th class="l">Picked</th><th class="l">Stock</th><th class="l">List</th><th>Entry</th><th>Now / exit</th><th>Return</th><th>vs market</th><th class="l">Status</th></tr></thead><tbody>${picks.slice(0, 300).map((p) => `<tr><td class="l">${esc(fmtDate(p.date))}</td><td class="l"><a href="${yahoo(p.symbol)}" target="_blank" rel="noopener">${esc(p.symbol)}</a></td><td class="l">${esc((PICK_TABS[p.tab] || [p.tab])[0])}</td><td>${price(p.entry)}</td><td>${price(p.last_price)}</td><td class="${cls(p.return_pct)}">${pct(p.return_pct)}</td><td class="${cls(p.excess_pct)}">${pct(p.excess_pct)}</td><td class="l">${p.status === "target" ? "✅ target" : p.status === "stop" ? "❌ stopped" : p.status === "expired" ? "⏱ time up" : "open"}</td></tr>`).join("")}</tbody></table></div>`;
     const bt = DATA.learning && DATA.learning.backtest;
@@ -326,16 +518,27 @@
 
   // ------------------------------------------------------------------ shell
   function render() {
-    const fn = { today: todayPage, picks: picksPage, mine: minePage, app: appPage, market: marketPage, track: trackPage }[page];
+    const fn = { today: todayPage, picks: picksPage, done: donePage, mine: minePage, app: appPage, market: marketPage, track: trackPage }[page];
     $("#main").innerHTML = fn();
     $$("#tabs button").forEach((b) => {
       b.setAttribute("aria-selected", b.dataset.p === page ? "true" : "false");
       if (b.dataset.p === page && b.scrollIntoView) b.scrollIntoView({ block: "nearest", inline: "center" });
     });
     $$("[data-pt]").forEach((b) => {
-      b.onclick = () => { pickTab = b.dataset.pt; save(); render(); };
-      if (b.dataset.pt === pickTab && page === "picks" && b.scrollIntoView) b.scrollIntoView({ block: "nearest", inline: "center" });
+      b.onclick = () => { F.list = b.dataset.pt; save(); render(); };
+      if (b.dataset.pt === F.list && page === "picks" && b.scrollIntoView) b.scrollIntoView({ block: "nearest", inline: "center" });
     });
+    const bind = (id, key, ev = "change") => { const el = $(id); if (el) el.addEventListener(ev, () => { F[key] = el.type === "checkbox" ? el.checked : el.value; save(); render(); const again = $(id); if (again && ev === "input") { again.focus(); again.setSelectionRange && again.type === "search" && again.setSelectionRange(again.value.length, again.value.length); } }); };
+    bind("#f-sort", "sort"); bind("#f-q", "q", "input"); bind("#f-pmin", "pmin"); bind("#f-pmax", "pmax"); bind("#f-cmin", "cmin"); bind("#f-umin", "umin"); bind("#f-done", "done");
+    $$("[data-per]").forEach((b) => (b.onclick = () => { DF.period = b.dataset.per; render(); }));
+    const dl = $("#df-list"); if (dl) dl.onchange = () => { DF.list = dl.value; render(); };
+    const ds = $("#df-sort"); if (ds) ds.onchange = () => { DF.sort = ds.value; render(); };
+    const rs = $("#f-reset"); if (rs) rs.onclick = () => { F = { ...F_DEFAULT }; save(); render(); };
+    $$("tr.prow").forEach((tr) => (tr.onclick = (e) => {
+      if (e.target.closest("a") || e.target.closest("button")) return;
+      const d = $("#d-" + tr.dataset.row.split(":")[1]);
+      if (d) d.hidden = !d.hidden;
+    }));
     $$("[data-buy]").forEach((b) => (b.onclick = () => tradeDialog("buy", ROWS[b.dataset.buy])));
     $$("[data-more]").forEach((b) => (b.onclick = () => {
       const d = $("#more-" + b.dataset.more.replace(":", "-"));
@@ -350,7 +553,7 @@
     const a = $("#addany"); if (a) a.onclick = () => tradeDialog("buy", {});
     const t = $("#tsetup"); if (t) t.onclick = () => setupDialog();
   }
-  function save() { try { localStorage.setItem("page", page); localStorage.setItem("pickTab", pickTab); } catch (e) { /* ignore */ } }
+  function save() { try { localStorage.setItem("page", page); localStorage.setItem("pickFilters", JSON.stringify(F)); } catch (e) { /* ignore */ } }
 
   function header() {
     const m = DATA.market || {};
@@ -367,19 +570,20 @@
   async function load() {
     try {
       const bust = "?t=" + Date.now();
-      const res = await Promise.all(["latest", "track_record", "portfolio", "daily_reports"].map((f) => fetch(`data/${f}.json` + bust)));
+      const res = await Promise.all(["latest", "track_record", "portfolio", "daily_reports", "watch"].map((f) => fetch(`data/${f}.json` + bust)));
       if (!res[0].ok) throw new Error("latest.json " + res[0].status);
       DATA = await res[0].json();
-      [TRACK, PF, REPORTS] = await Promise.all(res.slice(1).map((r) => (r.ok ? r.json() : null)));
+      [TRACK, PF, REPORTS, WATCH] = await Promise.all(res.slice(1).map((r) => (r.ok ? r.json().catch(() => null) : null)));
     } catch (e) {
       $("#main").innerHTML = `<div class="card">No results yet. They appear after the first scan runs.<br><span class="muted small">${esc(e.message)}</span></div>`;
       $("#meta").textContent = "";
       return;
     }
     try {
-      const p = localStorage.getItem("page"), t = localStorage.getItem("pickTab");
+      const p = localStorage.getItem("page");
       if (p && PAGES.some(([k]) => k === p)) page = p;
-      if (t && PICK_TABS[t]) pickTab = t;
+      const f = JSON.parse(localStorage.getItem("pickFilters") || "null");
+      if (f && typeof f === "object") F = { ...F_DEFAULT, ...f };
     } catch (e) { /* ignore */ }
     header();
     render();

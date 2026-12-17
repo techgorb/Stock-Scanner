@@ -11,7 +11,7 @@ HOLD_DAYS = {"short": 20, "medium": 90, "long": 250}
 
 def compute_levels(close: float, atr: float, horizon: str, support: float | None = None,
                    resist: float | None = None, analyst_target: float | None = None, vol: float | None = None,
-                   stop_tighten: float = 1.0) -> dict:
+                   stop_tighten: float = 1.0, reward_r: float | None = None) -> dict:
     """Return entry, stop, target, upside, risk/reward.
 
     stop = k*ATR below entry (k by horizon), moved up to just under nearby support for short trades;
@@ -26,7 +26,7 @@ def compute_levels(close: float, atr: float, horizon: str, support: float | None
         stop = max(stop, support * 0.99)
     stop = max(stop, entry * (0.5 if horizon == "long" else 0.7))
     risk = entry - stop
-    target = entry + REWARD_R[horizon] * risk
+    target = entry + (reward_r or REWARD_R[horizon]) * risk     # reward_r is learned from past outcomes
     if vol and not np.isnan(vol) and vol > 0:
         cap = entry * (1 + 1.6 * vol * np.sqrt(HOLD_DAYS[horizon] / 252))
         target = min(target, cap)

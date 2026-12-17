@@ -85,3 +85,17 @@ def test_pick_tracking(tmp_path, monkeypatch):
     assert h.loc[h.id == "b", "last_price"].notna().all()
     tr = learning.track_record(h)
     assert tr["n_closed"] == 1 and tr["open_now"]["n"] == 1
+
+
+def test_learning_updates(tmp_path, monkeypatch):
+    from scanner import learning
+    monkeypatch.setattr(learning, "WEIGHTS_FILE", tmp_path / "w.json")
+    rng = np.random.default_rng(0)
+    n = 60
+    live = pd.DataFrame({"date": ["2026-12-01"] * n, "tab": ["short"] * n, "strategy": ["momentum_breakout"] * n,
+                         "regime": ["bull_low"] * n, "status": rng.choice(["expired", "stop"], n),
+                         "return_pct": rng.normal(0, 1, n), "technical": rng.random(n)})
+    live["success"] = (live.status == "target").astype(float)
+    w = learning.update_weights(live, None)
+    assert w["strategy"]["bull_low"]["momentum_breakout"] < 1.0      # a failing strategy is trusted less
+    assert w["reward_r"]["short"] < 2.0                              # targets come closer when never reached
