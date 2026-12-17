@@ -103,16 +103,12 @@ You can also trade without the page: open `https://github.com/techgorb/Stock-Sca
 
 | Tab | What it shows |
 |---|---|
-| **Today** | Plain-English summary of each daily check: market moves, portfolio change, gainers, losers, paper trades, picks that hit target/stop, alerts (big pre/after-hours moves, near stop, regime change) |
-| **Paper portfolio** | Pretend-money portfolio in C$ at real prices: holdings, today's and pre/after-hours moves, gain/loss, vs index, trade log, value chart |
-| **Short term** | Up to ~1 month: breakouts, post-earnings drift, oversold bounces inside uptrends |
-| **Medium term** | 1-6 months: 12-month momentum leaders, rising analyst estimates, insider buying |
-| **Long term** | 6+ months: quality companies at fair prices, low-volatility defensive names |
-| **ETFs** | Best-trending ETFs (leveraged/inverse and cash-like funds excluded) |
-| **Speculative** | Penny stocks (under $5) that pass strict safety checks. High risk – small positions only |
-| **Dip & Reversal** | Good stocks that fell hard. Shows how much of the drop came from the market, the sector, global factors (China, oil, dollar, rates, copper) and the company itself. Buy only at **Buy signal** stage |
-| **Market Risk** | Risk score, regime, VIX, credit spreads, Asia/Europe overnight, currencies, commodities, breadth, sector rotation, upcoming Fed/CPI/jobs dates |
-| **Track Record** | Every past pick and its outcome, hit rates by strategy / tab / market regime, and the backtest |
+| **Today** | Plain-English summary of each daily check: market moves, gains and losses, trades, alerts |
+| **Picks** | The scanner's ideas, with the date each was picked. Filter buttons: Short term, Medium term, Long term, ETFs, Speculative (penny stocks), Dip & Reversal. Tap **Details** for the reasons and numbers, **+ Add to my portfolio** to track one |
+| **My Portfolio** | Only the stocks **you** add (pretend money, real prices, in C$) |
+| **App's Test Portfolio** | The app's own pretend trades: it buys C$5,000 of its top picks after each scan to test itself honestly. Not your money or your choices |
+| **Market** | Risk score, trend, world markets, currencies, commodities, rates, sector ranking, upcoming events, data-source status |
+| **Track Record** | Every pick followed to its target, stop or time limit, compared with the market |
 
 * **Entry** – the price the idea is based on (last close). If the price has moved a lot since, re-check.
 * **Target** – where to consider taking profit. **Stop** – where to exit if wrong.

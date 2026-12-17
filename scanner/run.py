@@ -400,6 +400,11 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
                         "score": r["score"], "confidence": r["confidence"], "features": json.dumps(_clean(fs)),
                         "cause_label": r.get("cause_label")})
     hist = learning.record_picks(new)
+    # date each pick was first made (a pick can stay on the list across several scans)
+    first = hist[hist.status == "open"].groupby(["symbol", "tab"])["date"].min().to_dict()
+    for tab, rows in out_tabs.items():
+        for r in rows:
+            r["picked_on"] = first.get((r["symbol"], tab), today)
     live = learning.closed_samples(hist)
     if len(live):
         live["source"] = "live"

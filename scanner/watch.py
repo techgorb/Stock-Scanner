@@ -138,10 +138,17 @@ def build_report(pf_sum: dict, prev: dict | None, quotes: dict, hist: pd.DataFra
                 lines["alerts"].append(f"Market regime changed from {prev_mac['regime']} to {mac['regime']}.")
         for k, v in (mac.get("shocks") or {}).items():
             lines["alerts"].append(f"Overnight shock: {k} {_f(v * 100 if k != 'rates' else v, 1)}{'%' if k != 'rates' else ' pt'}.")
-    # portfolio
+    # portfolio: yours (stocks you added) and the app's own test trades, reported separately
     tot = pf_sum["total_cad"]
-    lines["portfolio"].append(f"Paper portfolio worth C${tot:,.0f} ({_f(pf_sum['total_return_pct'], 2)}% since start), "
-                              f"cash C${pf_sum['cash_cad']:,.0f}, {len(pf_sum['holdings'])} holdings.")
+    for label, grp in (("Your portfolio", [h for h in pf_sum["holdings"] if h.get("source") != "auto"]),
+                       ("App's test portfolio", [h for h in pf_sum["holdings"] if h.get("source") == "auto"])):
+        if not grp:
+            continue
+        cost = sum(h["cost_cad"] for h in grp)
+        val = sum(h["value_cad"] for h in grp)
+        day = sum(h["value_cad"] * (h["day_change_pct"] or 0) / (100 + (h["day_change_pct"] or 0)) for h in grp)
+        lines["portfolio"].append(f"{label}: {len(grp)} holding(s) worth C${val:,.0f}; {'+' if val >= cost else '-'}C${abs(val - cost):,.0f} "
+                                  f"({_f((val / cost - 1) * 100 if cost else 0, 1)}%) since bought; today {'+' if day >= 0 else '-'}C${abs(day):,.0f}.")
     if prev and prev.get("portfolio_total"):
         d = tot - prev["portfolio_total"]
         lines["portfolio"].append(f"Change since last check ({prev.get('time')}): {'+' if d >= 0 else '-'}C${abs(d):,.0f} "
@@ -153,7 +160,7 @@ def build_report(pf_sum: dict, prev: dict | None, quotes: dict, hist: pd.DataFra
         since = ""
         if prev_px.get(h["symbol"]) and h.get("price"):
             since = f", {_f((h['price'] / prev_px[h['symbol']] - 1) * 100, 1)}% since last check"
-        txt = (f"{h['symbol']}: {_f(h['day_change_pct'], 1)}% today ({h.get('session')}){since}; "
+        txt = (f"{h['symbol']}{' (app test)' if h.get('source') == 'auto' else ''}: {_f(h['day_change_pct'], 1)}% today ({h.get('session')}){since}; "
                f"position {_f(h['pnl_pct'], 1)}% / {'+' if h['pnl_cad'] >= 0 else '-'}C${abs(h['pnl_cad']):,.0f} since bought.")
         (lines["gainers"] if h["day_change_pct"] >= 0 else lines["losers"]).append(txt)
         if h.get("ext_move_pct") is not None and abs(h["ext_move_pct"]) >= 3:
@@ -168,7 +175,8 @@ def build_report(pf_sum: dict, prev: dict | None, quotes: dict, hist: pd.DataFra
     if len(op):
         lines["picks"].append(f"{len(op)} open picks: average {_f(op.return_pct.mean(), 1)}% since picked, "
                               f"{_f(op.excess_pct.mean(), 1)}% vs market; {int((op.return_pct > 0).sum())} in profit.")
-        best, worst = op.nlargest(3, "return_pct"), op.nsmallest(3, "return_pct")
+        uniq = op.drop_duplicates("symbol")
+        best, worst = uniq.nlargest(3, "return_pct"), uniq.nsmallest(3, "return_pct")
         lines["picks"].append("Best open picks: " + ", ".join(f"{r.symbol} {_f(r.return_pct, 1)}%" for r in best.itertuples()) + ".")
         lines["picks"].append("Weakest open picks: " + ", ".join(f"{r.symbol} {_f(r.return_pct, 1)}%" for r in worst.itertuples()) + ".")
     # big extended-hours moves among open picks
