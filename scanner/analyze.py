@@ -55,10 +55,17 @@ def resolve(sym: str) -> tuple[str, pd.DataFrame]:
 
 
 def verdict(best: float, warnings: list[str], trend_up: bool) -> tuple[str, str]:
-    bad = sum(1 for w in warnings if any(k in w for k in ("distress", "manipulation", "company-specific")))
-    if best >= 0.45 and bad == 0 and trend_up:
-        return "Buy candidate", "Strong setup on our checks for at least one time horizon."
-    if best >= 0.32 and bad == 0:
+    flags = [w for w in warnings if any(k in w for k in ("distress", "manipulation", "company-specific"))]
+    if flags:
+        why = "; ".join(flags)
+        if best >= 0.45:
+            return "Avoid for now", f"The price setup scores well, but a red flag keeps it off the buy list: {why}."
+        return "Avoid for now", f"Weak setup and a red flag: {why}."
+    if best >= 0.45 and trend_up:
+        return "Buy candidate", "Strong setup on our checks for at least one time horizon, in a rising trend."
+    if best >= 0.45:
+        return "Watch", "The setup scores well but the stock is still in a downtrend (below its 200-day average). Wait for the trend to turn."
+    if best >= 0.32:
         return "Watch", "Some positives, but not strong enough yet. Worth watching for a better entry or confirmation."
     return "Avoid for now", "The checks do not support buying at the moment."
 
