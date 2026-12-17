@@ -805,5 +805,90 @@
 "Pick WNTR moved -5.7% in pre-market trading."
 ]
 }
+},
+{
+"time": "2026-12-17 10:27 ET",
+"session": "regular",
+"portfolio_total": 100903.81,
+"holdings": [
+{
+"symbol": "AAPL",
+"price": 327.25
+},
+{
+"symbol": "LSCC",
+"price": 181.0
+},
+{
+"symbol": "SILC",
+"price": 45.76
+},
+{
+"symbol": "SN",
+"price": 245.54
+},
+{
+"symbol": "CPX.TO",
+"price": 82.69
+},
+{
+"symbol": "SLDE",
+"price": 25.94
+},
+{
+"symbol": "IBEX",
+"price": 61.83
+},
+{
+"symbol": "ZUT.TO",
+"price": 32.95
+},
+{
+"symbol": "XUT.TO",
+"price": 39.75
+}
+],
+"risk_score": 33.5,
+"regime": "sideways_low",
+"sections": {
+"headline": [
+"Thu Dec 17, 10:27 AM ET (regular). US market +2.3%. Portfolio up C$410 since last check. 2 alert(s)."
+],
+"market": [
+"S&P 500 (SPY): +2.3% vs previous close (712.37).",
+"TSX 60 (XIU): +0.7% vs previous close (51.55).",
+"Nasdaq 100 (QQQ): +3.2% vs previous close (659.29).",
+"VIX fear index: -10.6% vs previous close (21.26).",
+"Risk score 34/100 (normal), regime sideways / low vol."
+],
+"portfolio": [
+"Your portfolio: 1 holding(s) worth C$4,974; -C$26 (-0.5%) since bought; today +C$10.",
+"App's test portfolio: 8 holding(s) worth C$40,929; +C$929 (+2.3%) since bought; today +C$756.",
+"Change since last check (2026-12-17 08:40 ET): +C$410 (+0.41%)."
+],
+"gainers": [
+"LSCC (app test): +6.2% today (regular), +3.7% since last check; position +14.0% / +C$702 since bought.",
+"SILC (app test): +5.9% today (regular), +2.3% since last check; position +2.5% / +C$122 since bought.",
+"IBEX (app test): +1.6% today (regular), +1.6% since last check; position +2.4% / +C$121 since bought.",
+"SN (app test): +1.2% today (regular), +0.2% since last check; position +0.5% / +C$23 since bought.",
+"AAPL: +0.2% today (regular), -0.1% since last check; position -0.5% / -C$26 since bought.",
+"ZUT.TO (app test): +0.1% today (regular), +0.2% since last check; position -1.0% / -C$48 since bought.",
+"XUT.TO (app test): +0.1% today (regular), +0.1% since last check; position -1.1% / -C$56 since bought."
+],
+"losers": [
+"CPX.TO (app test): -0.0% today (regular), -0.0% since last check; position +0.0% / +C$1 since bought.",
+"SLDE (app test): -0.2% today (regular), -0.4% since last check; position +1.3% / +C$65 since bought."
+],
+"picks": [
+"49 open picks: average +1.3% since picked, +0.4% vs market; 23 in profit.",
+"Best open picks: LSCC +10.9%, NTSK +8.8%, FIAT +7.2%.",
+"Weakest open picks: APLE -4.7%, SPG -3.2%, H.TO -2.7%."
+],
+"trades": [],
+"alerts": [
+"Market regime changed from sideways_high to sideways_low.",
+"Overnight shock: copper +4.5%."
+]
+}
 }
 ]
