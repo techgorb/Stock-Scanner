@@ -136,3 +136,10 @@ details.more-f .filters{margin-top:6px}
 .ostats .o b{display:block;font-size:20px}.ostats .o span{font-size:12px;color:var(--muted)}
 .ostats .o.good b{color:var(--good)}.ostats .o.warn b{color:var(--warn)}.ostats .o.bad b{color:var(--bad)}
 @media (max-width:640px){.ostats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.runbtns{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center}
+.daygrid{display:flex;flex-wrap:wrap;gap:6px 16px}
+label.chk{display:flex;align-items:center;gap:8px;font-size:14px;margin:4px 0}
+label.chk.big{font-size:15px}
+dl.find{margin:0}dl.find dt{font-weight:600;font-size:13px;margin-top:8px}dl.find dd{margin:2px 0 0;font-size:13.5px;color:var(--ink)}
+.btn[disabled]{opacity:.6;cursor:wait}
+@media (max-width:640px){.runbtns{grid-template-columns:1fr}.runbtns .small{margin:-4px 0 6px}}

@@ -2,10 +2,12 @@ name: Full market scan
 
 on:
   schedule:
-    # Monday and Thursday after the close (~5:15 PM ET). Two UTC times cover summer/winter time;
-    # the guard step lets exactly one through.
-    - cron: "15 21,22 * * 1,4"
-    - cron: "45 23 * * 1,4"     # extra attempt in case GitHub skips the earlier ones
+    # Several UTC times so both pre-market and after-close work in summer and winter time and a
+    # skipped run gets another chance. The guard reads config/settings.json (Admin panel) and lets
+    # exactly one scan through on each chosen day.
+    - cron: "45 11,12 * * 1-5"
+    - cron: "15 21,22 * * 1-5"
+    - cron: "45 23 * * 1-5"
   workflow_dispatch:
     inputs:
       force_backtest:
@@ -41,7 +43,7 @@ jobs:
 
       - name: Should we scan now?
         id: guard
-        run: python -m scanner.guard
+        run: python -m scanner.guard --scan
 
       - name: Restore data cache (prices, fundamentals, model)
         if: steps.guard.outputs.run == 'true'

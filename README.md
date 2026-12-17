@@ -86,7 +86,8 @@ with no automatic sell.
 1. On github.com click your photo (top right) → **Settings** → **Developer settings** (bottom of the left menu)
    → **Personal access tokens** → **Fine-grained tokens** → **Generate new token**.
 2. Name it `stock scanner buttons`, expiration 1 year, **Repository access: Only select repositories → Stock-Scanner**.
-3. **Permissions → Repository permissions → Actions: Read and write**. Nothing else. Click **Generate token** and copy it.
+3. **Permissions → Repository permissions → Actions: Read and write** and **Contents: Read and write**
+   (Contents is only used by the Admin schedule settings). Nothing else. Click **Generate token** and copy it.
 4. On the dashboard, open **Paper portfolio → Trading setup**, paste the token, click **Save & test**.
 
 Then use **+ Add** next to any pick (or **+ Add any stock**) and **Sell** next to a holding. You can set the C$
@@ -108,8 +109,10 @@ You can also trade without the page: open `https://github.com/techgorb/Stock-Sca
 | **Finished Picks** | Picks that reached their target, hit their stop or ran out of time, with a plain summary (e.g. "10 finished: 7 did what we hoped, 2 barely moved, 1 big loss") per period and per list |
 | **My Portfolio** | Only the stocks **you** add (pretend money, real prices, in C$) |
 | **App's Test Portfolio** | The app's own pretend trades: it buys C$5,000 of its top picks after each scan to test itself honestly. Not your money or your choices |
+| **Analyze a Stock** | Type any ticker (e.g. IONQ, SHOP.TO, QQQ): the app runs its full analysis and gives a verdict (Buy candidate / Watch / Avoid), a plan per time horizon with entry, target and stop, and plain-English findings. Takes 2-4 minutes |
 | **Market** | Risk score, trend, world markets, currencies, commodities, rates, sector ranking, upcoming events, data-source status |
-| **Track Record** | Every pick followed to its target, stop or time limit, compared with the market |
+| **Track Record** | Every pick followed to its target, stop or time limit, compared with the market; what the app has learned |
+| **⚙ Admin** | Run a full scan or price check now, choose the scan days and time, switch daily checks on/off, pause everything, see recent runs. API keys are NOT managed here; they stay in GitHub Secrets |
 
 * **Entry** – the price the idea is based on (last close). If the price has moved a lot since, re-check.
 * **Target** – where to consider taking profit. **Stop** – where to exit if wrong.

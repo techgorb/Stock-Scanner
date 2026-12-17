@@ -25,6 +25,8 @@ jobs:
   watch:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      ran: ${{ steps.guard.outputs.run }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -32,11 +34,16 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
+      - name: Is this check switched on? (Admin panel settings)
+        id: guard
+        run: python -m scanner.guard --watch
       - name: Watch prices, evaluate picks and portfolio, write daily summary
+        if: steps.guard.outputs.run == 'true'
         env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
         run: python -m scanner.watch
       - name: Commit results
+        if: steps.guard.outputs.run == 'true'
         run: bash .github/commit-data.sh "Daily watch"
       # Backup: GitHub occasionally skips scheduled runs. On Mondays/Thursdays after the close,
       # start the full market scan if it has not run yet today.
@@ -50,4 +57,5 @@ jobs:
 
   publish:
     needs: watch
+    if: needs.watch.outputs.ran == 'true'
     uses: ./.github/workflows/deploy.yml

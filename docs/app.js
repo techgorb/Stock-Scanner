@@ -29,7 +29,7 @@
     dip: ["Dip & Reversal", "Good stocks that fell hard, mostly because of the market rather than the company. Only act at the 'Buy signal' stage."],
   };
   const PAGES = [
-    ["today", "Today"], ["picks", "Picks"], ["done", "Finished Picks"], ["mine", "My Portfolio"], ["app", "App's Test Portfolio"], ["market", "Market"], ["track", "Track Record"],
+    ["today", "Today"], ["picks", "Picks"], ["done", "Finished Picks"], ["mine", "My Portfolio"], ["app", "App's Test Portfolio"], ["analyze", "Analyze a Stock"], ["market", "Market"], ["track", "Track Record"], ["admin", "⚙ Admin"],
   ];
   let DATA = null, TRACK = null, PF = null, REPORTS = null, WATCH = null;
   let page = "today";
@@ -56,14 +56,16 @@
 
   function setupDialog(after) {
     const has = !!getToken();
-    const m = modal(`<h3>Connect the Add / Sell buttons</h3>
-      <p class="small">The buttons record pretend trades in your GitHub repository. They need a GitHub token that can only start
-      workflows in <b>${esc(REPO)}</b>. It is saved only in this browser. Do this once on each device.</p>
+    const m = modal(`<h3>Connect the page to your GitHub</h3>
+      <p class="small">The Add / Sell buttons, "Analyze a stock" and the Admin panel work by starting jobs in your GitHub repository
+      <b>${esc(REPO)}</b>. For that the page needs a GitHub token limited to this one repository. It is saved only in this browser
+      (do this once on each device). Your API keys are never shown or sent by this page.</p>
       <ol class="small"><li>On github.com: your photo (top right) → <b>Settings</b> → <b>Developer settings</b> (bottom left).</li>
       <li><b>Personal access tokens</b> → <b>Fine-grained tokens</b> → <b>Generate new token</b>.</li>
       <li>Name: <i>stock scanner buttons</i>. Expiration: 1 year.</li>
       <li>Repository access: <b>Only select repositories</b> → <b>${esc(REPO.split("/")[1])}</b>.</li>
-      <li>Permissions → Repository permissions → <b>Actions: Read and write</b>. Nothing else.</li>
+      <li>Permissions → Repository permissions → <b>Actions: Read and write</b> and <b>Contents: Read and write</b>. Nothing else.
+        <span class="muted">(Contents is only needed for the Admin schedule settings.)</span></li>
       <li><b>Generate token</b>, copy it and paste it here:</li></ol>
       <input id="tok" type="password" placeholder="github_pat_..." autocomplete="off" value="${has ? "••••••••" : ""}">
       <div class="mbtns"><button class="btn" id="tsave">Save &amp; test</button>${has ? '<button class="btn ghost" id="tdel">Remove</button>' : ""}<button class="btn ghost" data-close>Close</button></div>
@@ -122,6 +124,170 @@
         auto_exit: $("#f_ae", m).checked ? "true" : "false", note: (r.strategy_label ? r.strategy_label + " pick" : "added by you").slice(0, 80) });
       dispatchTrade(inputs, $("#f_msg", m));
     };
+  }
+
+  async function gh(path, opts = {}) {
+    const headers = { Accept: "application/vnd.github+json", ...(opts.body ? { "Content-Type": "application/json" } : {}) };
+    if (getToken()) headers.Authorization = "Bearer " + getToken();
+    const r = await fetch(`https://api.github.com/repos/${REPO}${path}`, { ...opts, headers });
+    if (!r.ok && r.status !== 204) throw new Error("GitHub said " + r.status + (r.status === 403 || r.status === 404 ? " (check the token's permissions)" : ""));
+    return r.status === 204 ? null : r.json();
+  }
+  const runWorkflow = (file, inputs = {}) => gh(`/actions/workflows/${file}/dispatches`, { method: "POST", body: JSON.stringify({ ref: "main", inputs }) });
+
+  // ------------------------------------------------------------------ analyze a stock
+  let AN = { list: null, cur: null, data: null, waiting: null, msg: "" };
+
+  async function loadAnalysisIndex() {
+    try { const r = await fetch("data/analysis/index.json?t=" + Date.now()); AN.list = r.ok ? await r.json() : []; } catch (e) { AN.list = []; }
+  }
+  async function openAnalysis(sym) {
+    AN.cur = sym; AN.data = null; render();
+    try { const r = await fetch(`data/analysis/${encodeURIComponent(sym)}.json?t=` + Date.now()); AN.data = r.ok ? await r.json() : { ok: false, error: "Not found." }; }
+    catch (e) { AN.data = { ok: false, error: e.message }; }
+    if (page === "analyze") render();
+  }
+  async function startAnalysis(raw) {
+    const sym = raw.trim().toUpperCase();
+    if (!/^[A-Z0-9.\-^=]{1,15}$/.test(sym)) { AN.msg = "Please type a valid ticker, e.g. IONQ, SHOP.TO or QQQ."; render(); return; }
+    if (!getToken()) { setupDialog(() => startAnalysis(raw)); return; }
+    try { await runWorkflow("analyze.yml", { symbol: sym }); } catch (e) { AN.msg = "✗ " + e.message; render(); return; }
+    const started = new Date();
+    AN.waiting = sym; AN.msg = ""; render();
+    for (let i = 0; i < 30 && AN.waiting === sym; i++) {          // poll ~7 minutes
+      await new Promise((ok) => setTimeout(ok, 15000));
+      await loadAnalysisIndex();
+      const hit = (AN.list || []).find((x) => (x.symbol === sym || x.symbol.startsWith(sym + ".") || x.symbol === sym.replace(".", "-")) &&
+        new Date(x.generated_et.replace(" ET", "").replace(" ", "T") + "-05:00") >= new Date(started.getTime() - 120000));
+      if (hit) { AN.waiting = null; openAnalysis(hit.symbol); return; }
+      if (page === "analyze") render();
+    }
+    if (AN.waiting === sym) { AN.waiting = null; AN.msg = "Still working or it failed. Check ⚙ Admin → Recent runs, then reload this page."; render(); }
+  }
+
+  function sparkSvg(ch) {
+    const v = (ch && ch.close) || [];
+    if (v.length < 2) return "";
+    const w = 600, ht = 110, mn = Math.min(...v), mx = Math.max(...v), rg = mx - mn || 1;
+    const pts = v.map((y, i) => `${((i / (v.length - 1)) * w).toFixed(1)},${(ht - 6 - ((y - mn) / rg) * (ht - 12)).toFixed(1)}`).join(" ");
+    const col = v[v.length - 1] >= v[0] ? "var(--good)" : "var(--bad)";
+    return `<svg viewBox="0 0 ${w} ${ht}" width="100%" height="${ht}" preserveAspectRatio="none" role="img" aria-label="price over the last 6 months"><polyline fill="none" stroke="${col}" stroke-width="2" points="${pts}"/></svg>
+      <div class="legend">${esc(fmtDate(ch.dates[0]))} → ${esc(fmtDate(ch.dates[ch.dates.length - 1]))} · low ${price(mn)} · high ${price(mx)}</div>`;
+  }
+
+  function analysisView(a) {
+    if (!a) return `<div class="card muted">Loading…</div>`;
+    if (!a.ok) return `<div class="card">${esc(a.error || "No result.")}</div>`;
+    const c = a.currency === "CAD" ? "C$" : "US$";
+    const vc = a.verdict === "Buy candidate" ? "good" : a.verdict === "Watch" ? "warn" : "bad";
+    const HZ = { short: "Short term (up to ~1 month)", medium: "Medium term (1-6 months)", long: "Long term (6+ months)" };
+    let h = `<div class="card"><div class="ph"><div><a class="sym" href="${yahoo(a.symbol)}" target="_blank" rel="noopener">${esc(a.symbol)}</a> <span class="badge ${vc}">${esc(a.verdict)}</span>
+      <div class="nm">${esc(a.name || "")}${a.sector ? " · " + esc(a.sector) : ""}${a.is_etf ? " · ETF" : ""}</div></div>
+      <div class="when">Price<br><b>${c}${price(a.price)}</b><br><span class="muted">${esc(a.generated_et)}</span></div></div>
+      <p>${esc(a.verdict_text)} ${a.best_reason ? esc(a.best_reason) : ""}</p>${sparkSvg(a.chart)}
+      ${(a.warnings || []).length ? `<ul class="warns">${a.warnings.map((w) => `<li>⚠ ${esc(w)}</li>`).join("")}</ul>` : ""}
+      <div class="acts"><button class="btn sm" id="an-add">+ Add to my portfolio</button></div></div>`;
+    if (a.etf) h += `<div class="card"><h3>What this fund holds</h3>${etfSummary(a.etf)}${etfDetails(a.etf)}</div>`;
+    h += `<h2>Plan by time horizon</h2><div class="tbl"><table><thead><tr><th class="l">Horizon</th><th class="l">Best fitting strategy</th><th class="l">Fit</th><th>Entry</th><th>Target</th><th>Stop</th><th>Confidence</th></tr></thead><tbody>${(a.plans || []).map((p) => `<tr>
+      <td class="l">${esc(HZ[p.horizon])}</td><td class="l">${esc(p.strategy_label)}</td>
+      <td class="l"><span class="badge ${p.fit === "good" ? "good" : p.fit === "ok" ? "warn" : ""}">${p.fit === "good" ? "good setup" : p.fit === "ok" ? "possible" : "weak"}</span></td>
+      <td>${c}${price(p.entry)}</td><td class="up">${c}${price(p.target)} <span class="nm">${pct(p.upside_pct, 0)}</span></td><td class="down">${c}${price(p.stop)} <span class="nm">${pct(p.downside_pct, 0)}</span></td><td>${p.confidence}%</td></tr>`).join("")}</tbody></table></div>`;
+    h += `<div class="grid"><div class="card"><h3>What we found</h3><dl class="find">${(a.findings || []).map((f) => `<dt>${esc(f.title)}</dt><dd>${esc(f.text)}</dd>`).join("")}</dl></div>
+      <div class="card"><h3>Scores</h3><div class="bars">${Object.entries(a.factor_scores || {}).map(([k, v]) => `<div><span>${esc(k.replace("_", " "))} ${v}</span><div class="bar"><i style="width:${v}%"></i></div></div>`).join("")}</div>
+      ${a.dip ? `<h3>Dip check</h3><p class="small">Fell ${pct(a.dip.drop_pct)}; about ${a.dip.external_share}% explained by the market/sector/global moves. ${esc(a.dip.cause_label)}. Stage: <b>${esc(a.dip.stage)}</b>.</p>` : ""}
+      ${(a.headlines || []).length ? `<h3>Recent news</h3><ul class="small">${a.headlines.map((n) => `<li>${n.url ? `<a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.title)}</a>` : esc(n.title)}</li>`).join("")}</ul>` : ""}</div></div>
+`;
+    return h;
+  }
+
+  function analyzePage() {
+    if (AN.list === null) { loadAnalysisIndex().then(() => { if (page === "analyze") render(); }); }
+    let h = `<p class="intro">Type any US or Canadian ticker (stock or ETF) and the app runs its full analysis on it: trend, valuation, business quality, news, insiders, risks and a plan with entry, target and stop. It takes about 2-4 minutes.</p>
+      <div class="filters"><label>Ticker<input id="an-sym" type="search" placeholder="e.g. IONQ, SHOP.TO, QQQ" autocapitalize="characters"></label>
+      <button class="btn" id="an-go" ${AN.waiting ? "disabled" : ""}>${AN.waiting ? "Analyzing " + esc(AN.waiting) + "…" : "Analyze"}</button></div>`;
+    if (AN.waiting) h += `<p class="small">⏳ Working on <b>${esc(AN.waiting)}</b>. You can stay on this tab; the result opens by itself (usually 2-4 minutes).</p>`;
+    if (AN.msg) h += `<p class="small down">${esc(AN.msg)}</p>`;
+    const list = AN.list || [];
+    if (list.length) h += `<div class="chips" style="margin:10px 0">${list.slice(0, 20).map((x) => `<button class="chip" data-an="${esc(x.symbol)}" aria-pressed="${x.symbol === AN.cur}">${esc(x.symbol)} <span>${esc(x.verdict || "")}</span></button>`).join("")}</div>`;
+    if (AN.cur) h += analysisView(AN.data);
+    else if (!list.length) h += `<div class="card muted">No analyses yet. Try one above.</div>`;
+    return h;
+  }
+
+  // ------------------------------------------------------------------ admin
+  let ADM = { settings: null, sha: null, runs: null, msg: "", loading: false };
+  const DAY_NAMES = [["mon", "Mon"], ["tue", "Tue"], ["wed", "Wed"], ["thu", "Thu"], ["fri", "Fri"]];
+  const WATCH_NAMES = [["pre_market", "Pre-market (~8 AM ET)"], ["midday", "Midday (~12-1 PM)"], ["after_close", "After the close (~4:15-5:15 PM)"], ["after_hours", "After-hours (~6:30-7:30 PM)"]];
+
+  async function adminLoad() {
+    ADM.loading = true;
+    try {
+      if (getToken()) {
+        const f = await gh("/contents/config/settings.json?ref=main");
+        ADM.sha = f.sha;
+        ADM.settings = JSON.parse(decodeURIComponent(escape(atob(f.content.replace(/\n/g, "")))));
+      } else {
+        const r = await fetch("data/settings.json?t=" + Date.now());
+        ADM.settings = r.ok ? await r.json() : null;
+      }
+    } catch (e) { ADM.msg = "Could not read settings: " + e.message; }
+    try { ADM.runs = (await gh("/actions/runs?per_page=15")).workflow_runs; } catch (e) { ADM.runs = []; }
+    ADM.loading = false;
+    if (page === "admin") render();
+  }
+
+  async function adminSave() {
+    const st = {
+      paused: $("#ad-pause").checked,
+      scan_days: DAY_NAMES.map(([k]) => k).filter((k) => $("#ad-d-" + k).checked),
+      scan_session: ($('input[name="ad-sess"]:checked') || {}).value || "after_close",
+      watch_sessions: WATCH_NAMES.map(([k]) => k).filter((k) => $("#ad-w-" + k).checked),
+    };
+    if (!getToken()) { setupDialog(); return; }
+    ADM.msg = "Saving…"; render();
+    try {
+      const body = { message: "Update schedule settings from the dashboard", content: btoa(unescape(encodeURIComponent(JSON.stringify(st, null, 2) + "\n"))), sha: ADM.sha, branch: "main" };
+      const r = await gh("/contents/config/settings.json", { method: "PUT", body: JSON.stringify(body) });
+      ADM.sha = r.content.sha; ADM.settings = st; ADM.msg = "✓ Saved. The new schedule applies from the next scheduled time.";
+    } catch (e) { ADM.msg = "✗ " + e.message + ". The token needs Contents: Read and write (see Connect)."; }
+    render();
+  }
+
+  async function adminRun(file, inputs, label) {
+    if (!getToken()) { setupDialog(); return; }
+    ADM.msg = "Starting " + label + "…"; render();
+    try { await runWorkflow(file, inputs); ADM.msg = "✓ " + label + " started. It appears under Recent runs in a few seconds."; setTimeout(adminLoad, 6000); }
+    catch (e) { ADM.msg = "✗ " + e.message; }
+    render();
+  }
+
+  function adminPage() {
+    if (!ADM.settings && !ADM.loading) adminLoad();
+    const st = ADM.settings || { paused: false, scan_days: ["mon", "thu"], scan_session: "after_close", watch_sessions: WATCH_NAMES.map(([k]) => k) };
+    const icon = (r) => (r.status !== "completed" ? "⏳" : r.conclusion === "success" ? "✅" : r.conclusion === "skipped" ? "➖" : "❌");
+    let h = `<p class="intro">Control the scanner from here. Changes are saved to your GitHub repository. API keys are not managed here: they stay private in GitHub → Settings → Secrets and variables → Actions.</p>
+      <div class="card"><h3>Connection</h3><p class="small">${getToken() ? "✅ This browser is connected to <b>" + esc(REPO) + "</b>." : "❌ Not connected on this device."}
+      <button class="btn sm ghost" id="ad-conn">${getToken() ? "Change token" : "Connect"}</button></p></div>
+      ${ADM.msg ? `<div class="card note">${esc(ADM.msg)}</div>` : ""}
+      <div class="grid"><div class="card"><h3>Run now</h3>
+        <div class="runbtns"><button class="btn" data-run="scan">▶ Full market scan</button><span class="small muted">All ~15,000 stocks and ETFs. About 20-60 minutes.</span>
+        <button class="btn ghost" data-run="watch">▶ Price check now</button><span class="small muted">Updates prices, picks, portfolios and the Today summary. About 3 minutes.</span>
+        <button class="btn ghost" data-run="backtest">▶ Full scan + re-run history test</button><span class="small muted">Rebuilds the 6-year test that the learning starts from.</span>
+        <button class="btn ghost" data-run="publish">▶ Republish the page</button><span class="small muted">Only if the page looks out of date.</span></div></div>
+      <div class="card"><h3>Schedule</h3>
+        <label class="chk big"><input type="checkbox" id="ad-pause" ${st.paused ? "checked" : ""}> <b>Pause all automatic runs</b></label>
+        <p class="small"><b>Full market scan on:</b></p><div class="daygrid">${DAY_NAMES.map(([k, l]) => `<label class="chk"><input type="checkbox" id="ad-d-${k}" ${st.scan_days.includes(k) ? "checked" : ""}> ${l}</label>`).join("")}</div>
+        <p class="small"><b>Scan time:</b></p><div class="radios"><label class="chk"><input type="radio" name="ad-sess" value="pre_market" ${st.scan_session === "pre_market" ? "checked" : ""}> Before the open (~7:45-8:45 AM ET)</label>
+        <label class="chk"><input type="radio" name="ad-sess" value="after_close" ${st.scan_session !== "pre_market" ? "checked" : ""}> After the close (~5:15 PM ET)</label></div>
+        <p class="small"><b>Daily price checks (Mon-Fri):</b></p>${WATCH_NAMES.map(([k, l]) => `<label class="chk"><input type="checkbox" id="ad-w-${k}" ${st.watch_sessions.includes(k) ? "checked" : ""}> ${l}</label>`).join("")}
+        <div class="mbtns"><button class="btn" id="ad-save">Save schedule</button></div>
+        <p class="small muted">GitHub can start scheduled runs up to ~30-60 minutes late when it is busy.</p></div></div>
+      <h2>Recent runs</h2>`;
+    const runs = ADM.runs;
+    if (runs === null) h += `<div class="card muted">Loading…</div>`;
+    else h += `<div class="tbl"><table><thead><tr><th class="l">Job</th><th class="l">Started</th><th class="l">How</th><th class="l">Result</th><th></th></tr></thead><tbody>${runs.filter((r) => r.name !== "Tests").map((r) => `<tr><td class="l">${esc(r.name)}</td><td class="l">${esc(new Date(r.created_at).toLocaleString())}</td><td class="l">${r.event === "schedule" ? "scheduled" : r.event === "workflow_dispatch" ? "manual" : esc(r.event)}</td><td class="l">${icon(r)} ${esc(r.status === "completed" ? r.conclusion : r.status)}</td><td><a href="${esc(r.html_url)}" target="_blank" rel="noopener">log</a></td></tr>`).join("")}</tbody></table></div>
+      <button class="btn sm ghost" id="ad-refresh">Refresh</button>`;
+    return h;
   }
 
   // ------------------------------------------------------------------ picks
@@ -518,7 +684,7 @@
 
   // ------------------------------------------------------------------ shell
   function render() {
-    const fn = { today: todayPage, picks: picksPage, done: donePage, mine: minePage, app: appPage, market: marketPage, track: trackPage }[page];
+    const fn = { analyze: analyzePage, admin: adminPage, today: todayPage, picks: picksPage, done: donePage, mine: minePage, app: appPage, market: marketPage, track: trackPage }[page];
     $("#main").innerHTML = fn();
     $$("#tabs button").forEach((b) => {
       b.setAttribute("aria-selected", b.dataset.p === page ? "true" : "false");
@@ -551,6 +717,20 @@
       $("#c_go", m).onclick = () => dispatchTrade({ action: "cancel", symbol: b.dataset.cancel }, $("#c_msg", m));
     }));
     const a = $("#addany"); if (a) a.onclick = () => tradeDialog("buy", {});
+    const ango = $("#an-go"), ansym = $("#an-sym");
+    if (ango) { ango.onclick = () => startAnalysis(ansym.value); ansym.onkeydown = (e) => { if (e.key === "Enter") startAnalysis(ansym.value); }; }
+    $$("[data-an]").forEach((b) => (b.onclick = () => openAnalysis(b.dataset.an)));
+    const anadd = $("#an-add"); if (anadd && AN.data) anadd.onclick = () => { const p = (AN.data.plans || [])[0] || {}; tradeDialog("buy", { symbol: AN.data.symbol, name: AN.data.name, currency: AN.data.currency, entry: AN.data.price, target: p.target, stop: p.stop }); };
+    const adc = $("#ad-conn"); if (adc) adc.onclick = () => setupDialog(() => { ADM.settings = null; render(); });
+    const ads = $("#ad-save"); if (ads) ads.onclick = adminSave;
+    const adr = $("#ad-refresh"); if (adr) adr.onclick = () => { ADM.runs = null; render(); adminLoad(); };
+    $$("[data-run]").forEach((b) => (b.onclick = () => {
+      const k = b.dataset.run;
+      if (k === "scan") adminRun("scan.yml", { force_backtest: "false" }, "Full market scan");
+      if (k === "backtest") adminRun("scan.yml", { force_backtest: "true" }, "Full scan + history test");
+      if (k === "watch") adminRun("watch.yml", {}, "Price check");
+      if (k === "publish") adminRun("deploy.yml", {}, "Republish");
+    }));
     const t = $("#tsetup"); if (t) t.onclick = () => setupDialog();
   }
   function save() { try { localStorage.setItem("page", page); localStorage.setItem("pickFilters", JSON.stringify(F)); } catch (e) { /* ignore */ } }
