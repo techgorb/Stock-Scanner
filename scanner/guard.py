@@ -18,6 +18,19 @@ SCAN_DAYS = {0, 3}          # Monday=0 ... Sunday=6
 WINDOWS = {"after close": ((16, 30), (20, 30))}
 
 
+def scan_due() -> bool:
+    """Backup trigger used by the Daily watch: a scan day, after the close, and no scan saved yet today.
+    (GitHub sometimes skips scheduled runs, so the watch starts the scan if it did not happen.)"""
+    now = datetime.now(ZoneInfo("America/New_York"))
+    if now.weekday() not in SCAN_DAYS or (now.hour, now.minute) < (16, 25):
+        return False
+    try:
+        last = json.loads((DATA_DIR / "latest.json").read_text())
+        return last.get("generated_et", "")[:10] != now.strftime("%Y-%m-%d")
+    except (OSError, ValueError):
+        return True
+
+
 def decide() -> bool:
     if os.environ.get("GITHUB_EVENT_NAME", "schedule") != "schedule":
         return True
@@ -38,7 +51,7 @@ def decide() -> bool:
 
 
 if __name__ == "__main__":
-    ok = decide()
+    ok = scan_due() if "--scan-due" in sys.argv else decide()
     print("run" if ok else "skip")
     out = os.environ.get("GITHUB_OUTPUT")
     if out:

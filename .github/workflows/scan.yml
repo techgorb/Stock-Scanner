@@ -5,6 +5,7 @@ on:
     # Monday and Thursday after the close (~5:15 PM ET). Two UTC times cover summer/winter time;
     # the guard step lets exactly one through.
     - cron: "15 21,22 * * 1,4"
+    - cron: "45 23 * * 1,4"     # extra attempt in case GitHub skips the earlier ones
   workflow_dispatch:
     inputs:
       force_backtest:
