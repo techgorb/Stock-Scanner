@@ -1445,5 +1445,145 @@
 "LSCC moved -3.3% in after-hours trading."
 ]
 }
+},
+{
+"time": "2026-12-17 17:15 ET",
+"session": "after-hours",
+"portfolio_total": 100908.75,
+"holdings": [
+{
+"symbol": "AAPL",
+"price": 329.0
+},
+{
+"symbol": "LSCC",
+"price": 176.14
+},
+{
+"symbol": "SILC",
+"price": 48.3
+},
+{
+"symbol": "SN",
+"price": 248.44
+},
+{
+"symbol": "CPX.TO",
+"price": 82.61
+},
+{
+"symbol": "SLDE",
+"price": 25.52
+},
+{
+"symbol": "IBEX",
+"price": 62.83
+},
+{
+"symbol": "ZUT.TO",
+"price": 32.84
+},
+{
+"symbol": "XUT.TO",
+"price": 39.66
+},
+{
+"symbol": "WOR",
+"price": 65.98
+},
+{
+"symbol": "NAVN",
+"price": 31.3947
+},
+{
+"symbol": "IRDM",
+"price": 48.556
+},
+{
+"symbol": "S",
+"price": 31.71
+},
+{
+"symbol": "H.TO",
+"price": 56.86
+},
+{
+"symbol": "CHP-UN.TO",
+"price": 16.11
+},
+{
+"symbol": "XHAK.TO",
+"price": 87.25
+},
+{
+"symbol": "HACK",
+"price": 142.35
+},
+{
+"symbol": "FLYW",
+"price": 21.9
+},
+{
+"symbol": "CMBT",
+"price": 18.75
+}
+],
+"risk_score": 31.7,
+"regime": "sideways_low",
+"sections": {
+"headline": [
+"Thu Dec 17, 05:15 PM ET (after-hours). US market +3.1%. Portfolio down C$184 since last check. 5 paper trade(s). 1 alert(s)."
+],
+"market": [
+"S&P 500 (SPY): +3.1% vs previous close (717.79, after-hours move -0.2%).",
+"TSX 60 (XIU): +0.8% vs previous close (51.62).",
+"Nasdaq 100 (QQQ): +4.0% vs previous close (664.30, after-hours move -0.5%).",
+"VIX fear index: -14.3% vs previous close (20.38, after-hours move -0.0%).",
+"Risk score 32/100 (normal), regime sideways / low vol."
+],
+"portfolio": [
+"Your portfolio: 1 holding(s) worth C$4,996; -C$4 (-0.1%) since bought; today +C$37.",
+"App's test portfolio: 18 holding(s) worth C$90,913; +C$913 (+1.0%) since bought; today +C$1,056.",
+"Change since last check (2026-12-17 16:45 ET): -C$184 (-0.18%)."
+],
+"gainers": [
+"SILC (app test): +11.8% today (after-hours), -2.7% since last check; position +8.0% / +C$401 since bought.",
+"CMBT (app test): +3.8% today (after-hours), +0.0% since last check; position -0.7% / -C$36 since bought.",
+"LSCC (app test): +3.3% today (after-hours), +0.4% since last check; position +10.9% / +C$543 since bought.",
+"IBEX (app test): +3.2% today (after-hours), +0.0% since last check; position +4.0% / +C$199 since bought.",
+"HACK (app test): +2.4% today (after-hours), +0.0% since last check; position +0.8% / +C$39 since bought.",
+"SN (app test): +2.4% today (after-hours), +0.0% since last check; position +1.5% / +C$77 since bought.",
+"WOR (app test): +1.6% today (after-hours), +0.0% since last check; position +0.1% / +C$5 since bought.",
+"XHAK.TO (app test): +1.2% today (regular), +0.0% since last check; position +0.7% / +C$34 since bought.",
+"CHP-UN.TO (app test): +0.8% today (after-hours), +0.0% since last check; position +0.1% / +C$3 since bought.",
+"AAPL: +0.7% today (after-hours), +0.2% since last check; position -0.1% / -C$4 since bought.",
+"IRDM (app test): +0.2% today (after-hours), +0.0% since last check; position +0.8% / +C$41 since bought."
+],
+"losers": [
+"CPX.TO (app test): -0.1% today (after-hours), +0.0% since last check; position -0.1% / -C$4 since bought.",
+"XUT.TO (app test): -0.1% today (regular), +0.0% since last check; position -1.3% / -C$67 since bought.",
+"ZUT.TO (app test): -0.2% today (regular), +0.0% since last check; position -1.3% / -C$65 since bought.",
+"S (app test): -0.4% today (after-hours), -0.8% since last check; position -0.7% / -C$37 since bought.",
+"H.TO (app test): -1.1% today (after-hours), +0.0% since last check; position -0.3% / -C$15 since bought.",
+"SLDE (app test): -1.9% today (after-hours), +0.0% since last check; position -0.5% / -C$22 since bought.",
+"FLYW (app test): -2.3% today (after-hours), +0.0% since last check; position -1.7% / -C$86 since bought.",
+"NAVN (app test): -3.0% today (after-hours), -0.7% since last check; position -1.9% / -C$98 since bought."
+],
+"picks": [
+"48 open picks: average +3.0% since picked, -0.7% vs market; 27 in profit.",
+"Best open picks: LSCC +18.0%, SILC +14.3%, LGD.TO +12.6%.",
+"Weakest open picks: WNTR -2.3%, APLE -2.0%, FTS.TO -2.0%."
+],
+"trades": [
+"Paper cash is used up; no new buys until positions are sold.",
+"Paper cash is used up; no new buys until positions are sold.",
+"Paper cash is used up; no new buys until positions are sold.",
+"Paper cash is used up; no new buys until positions are sold.",
+"Paper cash is used up; no new buys until positions are sold."
+],
+"alerts": [
+"Overnight shock: copper +5.1%."
+]
+}
 }
 ]
