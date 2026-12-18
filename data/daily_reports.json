@@ -2266,5 +2266,155 @@
 "LSCC is close to its target (197.4672)."
 ]
 }
+},
+{
+"time": "2026-12-18 14:17 ET",
+"session": "regular",
+"portfolio_total": 103336.16,
+"holdings": [
+{
+"symbol": "AAPL",
+"price": 337.725
+},
+{
+"symbol": "LSCC",
+"price": 187.16
+},
+{
+"symbol": "SILC",
+"price": 51.375
+},
+{
+"symbol": "SN",
+"price": 251.9575
+},
+{
+"symbol": "CPX.TO",
+"price": 82.76
+},
+{
+"symbol": "SLDE",
+"price": 26.48
+},
+{
+"symbol": "IBEX",
+"price": 62.62
+},
+{
+"symbol": "ZUT.TO",
+"price": 33.0
+},
+{
+"symbol": "XUT.TO",
+"price": 39.88
+},
+{
+"symbol": "WOR",
+"price": 66.56
+},
+{
+"symbol": "NAVN",
+"price": 33.46
+},
+{
+"symbol": "IRDM",
+"price": 48.12
+},
+{
+"symbol": "S",
+"price": 33.895
+},
+{
+"symbol": "H.TO",
+"price": 57.03
+},
+{
+"symbol": "CHP-UN.TO",
+"price": 16.21
+},
+{
+"symbol": "XHAK.TO",
+"price": 91.37
+},
+{
+"symbol": "HACK",
+"price": 148.7799
+},
+{
+"symbol": "FLYW",
+"price": 22.23
+},
+{
+"symbol": "FEIM",
+"price": 101.89
+},
+{
+"symbol": "TLS",
+"price": 11.53
+},
+{
+"symbol": "HNGE",
+"price": 129.83
+}
+],
+"risk_score": 25.7,
+"regime": "sideways_low",
+"sections": {
+"headline": [
+"Fri Dec 18, 02:17 PM ET (regular). US market +1.0%. Portfolio down C$296 since last check. 7 paper trade(s)."
+],
+"market": [
+"S&P 500 (SPY): +1.0% vs previous close (726.06).",
+"TSX 60 (XIU): +1.1% vs previous close (52.16).",
+"Nasdaq 100 (QQQ): +1.3% vs previous close (675.92).",
+"VIX fear index: -12.6% vs previous close (17.81).",
+"Risk score 26/100 (normal), regime sideways / low vol."
+],
+"portfolio": [
+"Your portfolio: 1 holding(s) worth C$116; +C$3 (+2.4%) since bought; today +C$3.",
+"App's test portfolio: 20 holding(s) worth C$103,098; +C$3,098 (+3.1%) since bought; today +C$2,503.",
+"Change since last check (2026-12-18 12:26 ET): -C$296 (-0.29%)."
+],
+"gainers": [
+"FEIM (app test): +6.5% today (regular); position -0.0% / +C$0 since bought.",
+"TLS (app test): +6.1% today (regular); position -0.0% / +C$0 since bought.",
+"S (app test): +5.7% today (regular), -1.1% since last check; position +5.9% / +C$297 since bought.",
+"NAVN (app test): +5.6% today (regular), +2.6% since last check; position +4.3% / +C$217 since bought.",
+"XHAK.TO (app test): +4.7% today (regular), -1.0% since last check; position +5.4% / +C$272 since bought.",
+"HACK (app test): +4.5% today (regular), -1.0% since last check; position +5.2% / +C$258 since bought.",
+"SLDE (app test): +3.8% today (regular), +0.5% since last check; position +3.1% / +C$157 since bought.",
+"SILC (app test): +3.5% today (regular), -2.3% since last check; position +14.7% / +C$736 since bought.",
+"LSCC (app test): +3.2% today (regular), -0.6% since last check; position +17.6% / +C$881 since bought.",
+"AAPL: +2.7% today (regular), -0.1% since last check; position +2.4% / +C$3 since bought.",
+"FLYW (app test): +1.5% today (regular), -0.8% since last check; position -0.4% / -C$20 since bought.",
+"HNGE (app test): +1.5% today (regular); position +0.0% / +C$0 since bought.",
+"SN (app test): +1.4% today (regular), -0.2% since last check; position +2.8% / +C$140 since bought.",
+"WOR (app test): +0.9% today (regular), -0.4% since last check; position +0.8% / +C$41 since bought.",
+"CHP-UN.TO (app test): +0.6% today (regular), -0.1% since last check; position +0.7% / +C$34 since bought.",
+"XUT.TO (app test): +0.6% today (regular), -0.1% since last check; position -0.8% / -C$40 since bought.",
+"ZUT.TO (app test): +0.5% today (regular), -0.3% since last check; position -0.8% / -C$41 since bought.",
+"H.TO (app test): +0.3% today (regular), -0.4% since last check; position +0.0% / +C$0 since bought.",
+"CPX.TO (app test): +0.2% today (regular), +0.1% since last check; position +0.1% / +C$5 since bought."
+],
+"losers": [
+"IBEX (app test): -0.3% today (regular), -0.3% since last check; position +3.5% / +C$173 since bought.",
+"IRDM (app test): -0.7% today (after-hours), +0.0% since last check; position -0.2% / -C$12 since bought."
+],
+"picks": [
+"48 open picks: average +3.0% since picked, -0.7% vs market; 27 in profit.",
+"Best open picks: LSCC +18.0%, SILC +14.3%, LGD.TO +12.6%.",
+"Weakest open picks: WNTR -2.3%, APLE -2.0%, FTS.TO -2.0%."
+],
+"trades": [
+"BOUGHT FEIM (C$5,000, short pick, Post-earnings drift) at 101.89 USD; target 117.4726, stop 84.7687.",
+"BOUGHT TLS (C$5,000, short pick, Momentum breakout) at 11.53 USD; target 13.5034, stop 9.5533.",
+"BOUGHT HNGE (C$5,000, medium pick, 12-1 month momentum) at 129.83 USD; target 164.2174, stop 113.373.",
+"Paper cash is used up; no new buys until positions are sold.",
+"Paper cash is used up; no new buys until positions are sold.",
+"Paper cash is used up; no new buys until positions are sold.",
+"Paper cash is used up; no new buys until positions are sold."
+],
+"alerts": []
+}
 }
 ]
