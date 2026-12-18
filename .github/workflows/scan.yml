@@ -14,6 +14,10 @@ on:
         description: "Re-run the historical backtest now"
         type: boolean
         default: false
+      reason:
+        description: "manual (always runs) or backup (only if no scan finished today)"
+        required: false
+        default: "manual"
 
 permissions:
   contents: write
@@ -43,6 +47,8 @@ jobs:
 
       - name: Should we scan now?
         id: guard
+        env:
+          SCAN_REASON: ${{ github.event.inputs.reason }}
         run: python -m scanner.guard --scan
 
       - name: Restore data cache (prices, fundamentals, model)

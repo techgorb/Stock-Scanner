@@ -34,32 +34,37 @@ def _now():
     return datetime.now(ZoneInfo("America/New_York"))
 
 
-def _ran_today(now, session: str) -> bool:
+def _ran_today(now, session: str | None = None) -> bool:
+    """True if a full scan already finished today (at any time of day: a manual scan counts too)."""
     try:
         last = json.loads((DATA_DIR / "latest.json").read_text())
     except (OSError, ValueError):
         return False
-    return last.get("generated_et", "")[:10] == now.strftime("%Y-%m-%d") and last.get("session") == SESSION_LABEL[session]
+    return last.get("generated_et", "")[:10] == now.strftime("%Y-%m-%d")
 
 
 def scan_now() -> bool:
     """Scheduled full scan: a chosen day, inside the chosen window, not yet run today."""
-    if os.environ.get("GITHUB_EVENT_NAME", "schedule") != "schedule":
-        return True
+    event = os.environ.get("GITHUB_EVENT_NAME", "schedule")
+    if event != "schedule":
+        # a person pressed "Run" -> always scan; the Daily watch's backup trigger -> only if still needed
+        return os.environ.get("SCAN_REASON", "manual") != "backup" or not _ran_today(_now())
     s, now = settings(), _now()
     if s["paused"] or DAYS[now.weekday()] not in s["scan_days"]:
         return False
     a, b = SCAN_WINDOWS[s["scan_session"]]
-    return a <= (now.hour, now.minute) <= b and not _ran_today(now, s["scan_session"])
+    return a <= (now.hour, now.minute) <= b and not _ran_today(now)
 
 
 def scan_due() -> bool:
-    """Backup used by the Daily watch: the chosen window has started today but no scan ran yet."""
+    """Backup used by the Daily watch: well past the start of the chosen window and no scan finished today.
+    (The 90-minute margin avoids starting a second scan while the scheduled one is still running.)"""
     s, now = settings(), _now()
     if s["paused"] or DAYS[now.weekday()] not in s["scan_days"]:
         return False
     a, _ = SCAN_WINDOWS[s["scan_session"]]
-    return (now.hour, now.minute) >= a and not _ran_today(now, s["scan_session"])
+    start = a[0] * 60 + a[1] + 90
+    return now.hour * 60 + now.minute >= start and not _ran_today(now)
 
 
 def watch_session(now=None) -> str:

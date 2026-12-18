@@ -53,7 +53,7 @@ jobs:
       - if: steps.due.outputs.run == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run scan.yml --ref main
+        run: gh workflow run scan.yml --ref main -f reason=backup
 
   publish:
     needs: watch
