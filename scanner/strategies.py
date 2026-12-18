@@ -49,8 +49,12 @@ def strategy_signals(df: pd.DataFrame) -> pd.DataFrame:
     gap = col(df, "gap10", 0)
     held = col(df, "gap_held", 0)
     surprise = col(df, "last_surprise")
+    # a real post-earnings move needs an earnings report: full credit when one is confirmed in the last
+    # ~3 weeks, half credit when we know there was none, 0.7 when unknown (e.g. no data for Canada)
+    rep = col(df, "reported_recently")
+    earn_ok = rep.map(lambda x: 1.0 if x == 1 else (0.5 if x == 0 else 0.7))
     s["post_earnings_drift"] = ((gap > 0.04) * held * (0.5 + 0.25 * lin(gap, 0.04, 0.15) + 0.25 * lin(surprise, 0, 0.15))
-                                * (col(df, "dist_sma50") > -0.02))
+                                * (col(df, "dist_sma50") > -0.02) * earn_ok)
 
     # 3. Oversold quality bounce (short): pullback inside long-term uptrend
     oversold = np.maximum(lin(35 - rsi, 0, 15), lin(10 - col(df, "rsi2"), 0, 8))
@@ -112,7 +116,8 @@ def reasons(row: pd.Series, strategy: str) -> str:
     if strategy == "momentum_breakout":
         out.append(f"Breaking out to a {'55' if g('breakout55') else '20'}-day high on {g('vol_surge') or 0:.1f}x normal volume")
     elif strategy == "post_earnings_drift":
-        out.append(f"Gapped up {100 * (g('gap10') or 0):.0f}% on heavy volume recently and is holding the gain")
+        out.append(f"Gapped up {100 * (g('gap10') or 0):.0f}% on heavy volume recently and is holding the gain"
+                   + (" after its earnings report" if g("reported_recently") == 1 else " (no earnings report confirmed: news-driven jump)" if g("reported_recently") == 0 else ""))
         if g("last_surprise"):
             out.append(f"last earnings surprise {100 * g('last_surprise'):+.0f}%")
     elif strategy == "oversold_bounce":

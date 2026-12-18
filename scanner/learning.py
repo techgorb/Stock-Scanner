@@ -92,10 +92,17 @@ def update_weights(samples: pd.DataFrame, prior: pd.DataFrame | None = None, pri
     bt = stats(prior, False)
     glob_bt = prior.groupby("strategy")["success"].mean().to_dict() if prior is not None and len(prior) else {}
     glob_live = samples.groupby("strategy")["success"].mean().to_dict() if samples is not None and len(samples) else {}
+    # "neutral" = the average success rate across tested strategies, so untested strategies are not favoured
+    neutral = float(np.mean(list(glob_bt.values()))) if glob_bt else 0.45
+    w["neutral_rate"] = round(neutral, 4)
     counts = {}
     for r in REGIMES:
         for s in STRATEGIES:
-            base = glob_live.get(s, glob_bt.get(s, 0.45))
+            # shrink toward the long-run (backtest) rate; live results only move the anchor once there are many
+            n_live_s = int((samples["strategy"] == s).sum()) if samples is not None and len(samples) else 0
+            base = glob_bt.get(s, neutral)
+            if n_live_s >= 30:
+                base = 0.5 * base + 0.5 * glob_live.get(s, base)
             a, n = 0.0, 0.0
             b_row = bt[(bt.strategy == s) & (bt.regime == r)]
             if len(b_row):   # backtest prior, capped at prior_strength effective samples
@@ -107,11 +114,11 @@ def update_weights(samples: pd.DataFrame, prior: pd.DataFrame | None = None, pri
             if len(l_row):
                 a += float(l_row.a.iloc[0])
                 n += float(l_row.n.iloc[0])
-            k = 8.0   # shrink toward the strategy's global hit rate
+            k = 25.0  # strong shrinkage: it takes dozens of results, not one lucky pick, to change trust
             p = (a + k * base) / (n + k)
             w["hit_rate"][r][s] = round(p, 4)
-            # weight multiplier: 1.0 at a 45% success rate (break-even-ish for 2R targets), bounded
-            w["strategy"][r][s] = round(float(np.clip(0.3 + (p / 0.45) * 0.7, 0.3, 1.8)), 3)
+            # weight multiplier: 1.0 = as good as the average strategy, bounded
+            w["strategy"][r][s] = round(float(np.clip(0.3 + (p / max(neutral, 0.05)) * 0.7, 0.3, 1.8)), 3)
             counts[f"{r}|{s}"] = round(n, 1)
     w["counts"] = counts
     # factor group weights per horizon: correlation of group score with success (live first, else prior)

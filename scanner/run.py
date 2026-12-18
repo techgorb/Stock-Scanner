@@ -203,8 +203,9 @@ def score_tab(feat, sig, fsc, tab, horizon, strategies, weights, regime, mac, ea
         ranked = ranked[ranked.vol60 >= 0.10]
     ranked = ranked[[portfolio.liquidity_ok(r, tab == "speculative") for _, r in ranked.iterrows()]]
     ov = (lambda a, b: etf.overlap(etf_info.get(a, {}), etf_info.get(b, {}))) if (tab == "etf" and etf_info) else None
-    chosen = portfolio.select(ranked.head(n * 6), close, n, sector_cap,
-                              max_corr=0.95 if tab == "etf" else 0.85, sector_col="sector", overlap=ov)
+    chosen = portfolio.select(ranked.head(n * 8), close, n, sector_cap,
+                              max_corr=0.92 if tab == "etf" else 0.85, sector_col="sector", overlap=ov,
+                              max_per_strategy=max(3, int(n * 0.6)))
     rows = []
     for sym, r in chosen.iterrows():
         lv = compute_levels(r.close, r.atr, horizon, r.support20, r.resist60, r.get("target_mean"), r.vol60,
@@ -221,7 +222,7 @@ def score_tab(feat, sig, fsc, tab, horizon, strategies, weights, regime, mac, ea
     pm = learning.predict(model, mdf)
     out = []
     for i, (sym, r, lv) in enumerate(rows):
-        hr = weights["hit_rate"].get(regime, {}).get(r.strategy) or 0.45
+        hr = weights["hit_rate"].get(regime, {}).get(r.strategy) or weights.get("neutral_rate", 0.45)
         p = (0.6 * pm[sym] + 0.4 * hr) if pd.notna(pm[sym]) else hr
         p *= 0.9 + 0.2 * (1 - i / max(len(rows), 1))
         conf = int(np.clip(round(p * 100), 5, 95))
@@ -292,6 +293,7 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
     # ---------------- pass 2: fundamentals, events, smart money
     fund = fundamentals.fetch_many(pass2, snap.close.to_dict())
     earn = events.earnings_calendar()
+    reported = events.recent_reporters()
     ev = events.gather(pass2, with_options=cand[:40])
     shortvol = events.finra_short_volume()
     efund = fundamentals.fetch_many(etf_c, snap.close.to_dict(), fmp_budget=0)
@@ -306,6 +308,8 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
     if not shortvol.empty:
         feat = feat.join(shortvol, how="left")
     feat["etf_flow"] = pd.Series(flows, dtype=float).reindex(feat.index)
+    if reported:
+        feat["reported_recently"] = [1.0 if s in reported else (0.0 if not s.endswith((".TO", ".V")) else np.nan) for s in feat.index]
     for c in ("sector", "name", "pe", "target_mean", "next_earnings", "inst_pct"):
         if c not in feat:
             feat[c] = np.nan
@@ -313,7 +317,7 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
         feat["sector"] = [s if isinstance(s, str) and s else (breadth.normalize_sector(i) if isinstance(i, str) and i else None)
                           for s, i in zip(feat.sector, feat.industry)]
     feat["sector"] = [breadth.normalize_sector(s) if isinstance(s, str) and s else
-                      ("ETF" if e else (g if isinstance(g, str) and gc > 0.35 else "Unknown"))
+                      ("ETF" if e else (g if isinstance(g, str) and gc > 0.2 else "Unknown"))
                       for s, e, g, gc in zip(feat.sector, feat.etf, feat.sector_guess, feat.sector_corr.fillna(0))]
     feat.loc[feat.etf == True, "sector"] = "ETF"  # noqa: E712
     pe = pd.to_numeric(feat.pe, errors="coerce").where(lambda x: x > 0)

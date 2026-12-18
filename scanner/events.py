@@ -45,6 +45,23 @@ def earnings_calendar(days: int = 60) -> dict[str, str]:
     return out
 
 
+def recent_reporters(days: int = 21) -> dict[str, str]:
+    """symbol -> date of an earnings report in the last `days` days (one bulk call)."""
+    out: dict[str, str] = {}
+    if not FINNHUB_KEY:
+        return out
+    today = date.today()
+    js = http.get("https://finnhub.io/api/v1/calendar/earnings",
+                  {"from": (today - timedelta(days=days)).isoformat(), "to": today.isoformat(), "token": FINNHUB_KEY},
+                  ttl=12 * 3600, timeout=60)
+    for e in (js or {}).get("earningsCalendar", []):
+        s = (e.get("symbol") or "").replace(".", "-")
+        if s and e.get("date"):
+            out[s] = max(out.get(s, ""), e["date"])
+    log.info("Recent earnings reports: %d companies in the last %d days", len(out), days)
+    return out
+
+
 # --------------------------------------------------------------------------- news
 POS = set("beat beats beating surge surges soar soars record upgrade upgraded raises raised outperform strong growth "
           "profit wins win approval approved partnership buyback expands expansion bullish rally jumps gains tops "
