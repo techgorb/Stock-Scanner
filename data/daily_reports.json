@@ -1998,5 +1998,141 @@
 "Pick WNTR moved +4.2% in pre-market trading."
 ]
 }
+},
+{
+"time": "2026-12-18 08:34 ET",
+"session": "pre-market",
+"portfolio_total": 101397.11,
+"holdings": [
+{
+"symbol": "AAPL",
+"price": 329.2743
+},
+{
+"symbol": "LSCC",
+"price": 178.5
+},
+{
+"symbol": "SILC",
+"price": 50.0
+},
+{
+"symbol": "SN",
+"price": 246.0
+},
+{
+"symbol": "CPX.TO",
+"price": 82.61
+},
+{
+"symbol": "SLDE",
+"price": 25.59
+},
+{
+"symbol": "IBEX",
+"price": 62.83
+},
+{
+"symbol": "ZUT.TO",
+"price": 32.84
+},
+{
+"symbol": "XUT.TO",
+"price": 39.66
+},
+{
+"symbol": "WOR",
+"price": 66.3
+},
+{
+"symbol": "NAVN",
+"price": 31.85
+},
+{
+"symbol": "IRDM",
+"price": 48.556
+},
+{
+"symbol": "S",
+"price": 32.465
+},
+{
+"symbol": "H.TO",
+"price": 56.86
+},
+{
+"symbol": "CHP-UN.TO",
+"price": 16.11
+},
+{
+"symbol": "XHAK.TO",
+"price": 87.25
+},
+{
+"symbol": "HACK",
+"price": 144.5
+},
+{
+"symbol": "FLYW",
+"price": 21.72
+},
+{
+"symbol": "CMBT",
+"price": 18.88
+}
+],
+"risk_score": 33.6,
+"regime": "sideways_low",
+"sections": {
+"headline": [
+"Fri Dec 18, 08:34 AM ET (pre-market). US market -0.7%. Portfolio down C$221 since last check. 3 alert(s)."
+],
+"market": [
+"S&P 500 (SPY): -0.7% vs previous close (714.44, pre-market move -0.7%).",
+"TSX 60 (XIU): +0.0% vs previous close (51.62).",
+"Nasdaq 100 (QQQ): -0.7% vs previous close (662.89, pre-market move -0.7%).",
+"VIX fear index: +2.2% vs previous close (20.82, pre-market move +2.2%).",
+"Risk score 34/100 (normal), regime sideways / low vol."
+],
+"portfolio": [
+"Your portfolio: 1 holding(s) worth C$4,998; -C$2 (-0.0%) since bought; today +C$8.",
+"App's test portfolio: 18 holding(s) worth C$91,399; +C$1,399 (+1.6%) since bought; today +C$108.",
+"Change since last check (2026-12-18 07:34 ET): -C$221 (-0.22%)."
+],
+"gainers": [
+"HACK (app test): +1.5% today (pre-market), +0.4% since last check; position +2.2% / +C$113 since bought.",
+"S (app test): +1.3% today (pre-market), -0.7% since last check; position +1.6% / +C$79 since bought.",
+"SILC (app test): +0.8% today (pre-market), +0.5% since last check; position +11.8% / +C$589 since bought.",
+"CMBT (app test): +0.7% today (pre-market), +0.0% since last check; position -0.1% / -C$3 since bought.",
+"NAVN (app test): +0.5% today (pre-market), +0.0% since last check; position -0.6% / -C$29 since bought.",
+"WOR (app test): +0.5% today (pre-market), +0.0% since last check; position +0.6% / +C$27 since bought.",
+"SLDE (app test): +0.3% today (pre-market), +0.0% since last check; position -0.2% / -C$11 since bought.",
+"IRDM (app test): +0.2% today (after-hours), +0.0% since last check; position +0.8% / +C$39 since bought.",
+"AAPL: +0.2% today (pre-market), -0.1% since last check; position -0.0% / -C$2 since bought.",
+"CPX.TO (app test): +0.0% today (after-hours), +0.0% since last check; position -0.1% / -C$4 since bought.",
+"IBEX (app test): -0.0% today (after-hours), +0.0% since last check; position +3.9% / +C$196 since bought.",
+"ZUT.TO (app test): +0.0% today (regular), +0.0% since last check; position -1.3% / -C$65 since bought.",
+"XUT.TO (app test): +0.0% today (regular), +0.0% since last check; position -1.3% / -C$67 since bought.",
+"H.TO (app test): +0.0% today (after-hours), +0.0% since last check; position -0.3% / -C$15 since bought.",
+"CHP-UN.TO (app test): +0.0% today (after-hours), +0.0% since last check; position +0.1% / +C$3 since bought.",
+"XHAK.TO (app test): +0.0% today (regular), +0.0% since last check; position +0.7% / +C$34 since bought."
+],
+"losers": [
+"FLYW (app test): -0.8% today (pre-market), +0.0% since last check; position -2.6% / -C$128 since bought.",
+"SN (app test): -1.0% today (pre-market), -2.6% since last check; position +0.5% / +C$25 since bought.",
+"LSCC (app test): -1.6% today (pre-market), -0.9% since last check; position +12.3% / +C$615 since bought."
+],
+"picks": [
+"48 open picks: average +3.0% since picked, -0.7% vs market; 27 in profit.",
+"Best open picks: LSCC +18.0%, SILC +14.3%, LGD.TO +12.6%.",
+"Weakest open picks: WNTR -2.3%, APLE -2.0%, FTS.TO -2.0%."
+],
+"trades": [],
+"alerts": [
+"FLYW is close to its stop-loss (21.3803).",
+"Pick WNTR moved +4.5% in pre-market trading.",
+"Pick BITI moved +4.9% in pre-market trading."
+]
+}
 }
 ]
