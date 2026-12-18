@@ -1,5 +1,12 @@
 [
 {
+"symbol": "VDY.TO",
+"name": "Vanguard FTSE Canadian High Dividend Yield Index ETF",
+"verdict": "Avoid for now",
+"generated_et": "2026-12-18 13:45 ET",
+"requested": null
+},
+{
 "symbol": "TSLL",
 "name": "Direxion Daily TSLA Bull 2X Shares",
 "verdict": "Avoid for now",
