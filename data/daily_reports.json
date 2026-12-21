@@ -3847,5 +3847,147 @@
 ],
 "alerts": []
 }
+},
+{
+"time": "2026-12-21 14:53 ET",
+"session": "regular",
+"portfolio_total": 203362.87,
+"holdings": [
+{
+"symbol": "LSCC",
+"price": 186.605
+},
+{
+"symbol": "SILC",
+"price": 52.275
+},
+{
+"symbol": "SN",
+"price": 255.255
+},
+{
+"symbol": "CPX.TO",
+"price": 82.8
+},
+{
+"symbol": "SLDE",
+"price": 26.01
+},
+{
+"symbol": "IBEX",
+"price": 62.11
+},
+{
+"symbol": "ZUT.TO",
+"price": 33.12
+},
+{
+"symbol": "XUT.TO",
+"price": 39.92
+},
+{
+"symbol": "WOR",
+"price": 66.91
+},
+{
+"symbol": "NAVN",
+"price": 31.555
+},
+{
+"symbol": "IRDM",
+"price": 48.12
+},
+{
+"symbol": "S",
+"price": 34.065
+},
+{
+"symbol": "H.TO",
+"price": 57.15
+},
+{
+"symbol": "CHP-UN.TO",
+"price": 16.09
+},
+{
+"symbol": "XHAK.TO",
+"price": 92.02
+},
+{
+"symbol": "HACK",
+"price": 150.37
+},
+{
+"symbol": "FLYW",
+"price": 22.17
+},
+{
+"symbol": "FEIM",
+"price": 106.59
+},
+{
+"symbol": "TLS",
+"price": 11.65
+},
+{
+"symbol": "HNGE",
+"price": 132.27
+}
+],
+"risk_score": 22.7,
+"regime": "sideways_low",
+"sections": {
+"headline": [
+"Mon Dec 21, 02:53 PM ET (regular). US market +0.4%. Portfolio up C$16 since last check. 4 paper trade(s)."
+],
+"market": [
+"S&P 500 (SPY): +0.4% vs previous close (730.42).",
+"TSX 60 (XIU): +0.3% vs previous close (52.17).",
+"Nasdaq 100 (QQQ): -0.3% vs previous close (675.89).",
+"VIX fear index: -1.6% vs previous close (17.11).",
+"Risk score 23/100 (normal), regime sideways / low vol.",
+"Fear vs greed: 59/100 (Greed)."
+],
+"portfolio": [
+"App's test portfolio: 20 holding(s) worth C$103,123; +C$3,123 (+3.1%) since bought; today -C$223.",
+"Change since last check (2026-12-21 14:31 ET): +C$16 (+0.01%)."
+],
+"gainers": [
+"FEIM (app test): +3.7% today (regular), +0.8% since last check; position +4.3% / +C$216 since bought.",
+"SN (app test): +0.9% today (regular), +0.5% since last check; position +3.9% / +C$193 since bought.",
+"HNGE (app test): +0.8% today (regular), -0.1% since last check; position +1.6% / +C$80 since bought.",
+"LSCC (app test): +0.8% today (regular), -0.7% since last check; position +16.9% / +C$847 since bought.",
+"TLS (app test): +0.8% today (regular), +0.7% since last check; position +0.8% / +C$38 since bought.",
+"HACK (app test): +0.7% today (regular), -0.1% since last check; position +6.0% / +C$299 since bought.",
+"FLYW (app test): +0.6% today (regular), -0.0% since last check; position -0.9% / -C$47 since bought.",
+"H.TO (app test): +0.6% today (regular), +0.1% since last check; position +0.2% / +C$11 since bought.",
+"CPX.TO (app test): +0.3% today (regular), -0.0% since last check; position +0.1% / +C$7 since bought.",
+"ZUT.TO (app test): +0.3% today (regular), +0.3% since last check; position -0.5% / -C$23 since bought.",
+"S (app test): +0.2% today (regular), -0.3% since last check; position +6.2% / +C$309 since bought.",
+"XUT.TO (app test): +0.1% today (regular), +0.1% since last check; position -0.7% / -C$35 since bought.",
+"WOR (app test): +0.1% today (regular), +0.2% since last check; position +1.1% / +C$54 since bought."
+],
+"losers": [
+"XHAK.TO (app test): -0.1% today (regular), +0.4% since last check; position +6.2% / +C$309 since bought.",
+"CHP-UN.TO (app test): -0.4% today (regular), +0.1% since last check; position -0.1% / -C$3 since bought.",
+"IBEX (app test): -0.7% today (regular), -0.6% since last check; position +2.3% / +C$117 since bought.",
+"IRDM (app test): -0.7% today (after-hours), +0.0% since last check; position -0.5% / -C$26 since bought.",
+"SILC (app test): -1.9% today (regular), +0.3% since last check; position +16.4% / +C$820 since bought.",
+"SLDE (app test): -2.5% today (regular), +0.0% since last check; position +1.0% / +C$51 since bought.",
+"NAVN (app test): -7.3% today (regular), -0.7% since last check; position -1.9% / -C$94 since bought."
+],
+"picks": [
+"100 open picks: average +3.2% since picked, +0.1% vs market; 63 in profit.",
+"Best open picks: JLHL +32.3%, SILC +22.8%, LSCC +20.4%.",
+"Weakest open picks: SKIL -10.0%, XENE -7.2%, GRGD.TO -3.4%."
+],
+"trades": [
+"App's test portfolio is full (20 positions); new picks are bought only after others are sold.",
+"App's test portfolio is full (20 positions); new picks are bought only after others are sold.",
+"App's test portfolio is full (20 positions); new picks are bought only after others are sold.",
+"App's test portfolio is full (20 positions); new picks are bought only after others are sold."
+],
+"alerts": []
+}
 }
 ]
