@@ -1,5 +1,12 @@
 [
 {
+"symbol": "BTAI",
+"name": null,
+"verdict": null,
+"generated_et": "2026-12-21 10:43 ET",
+"requested": null
+},
+{
 "symbol": "VDY.TO",
 "name": "Vanguard FTSE Canadian High Dividend Yield Index ETF",
 "verdict": "Avoid for now",
