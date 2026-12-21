@@ -1,5 +1,5 @@
 {
-"checked": "2026-12-21 15:28 ET",
+"checked": "2026-12-21 15:34 ET",
 "counts": {
 "ok": 50,
 "warn": 3,
@@ -94,7 +94,7 @@
 "area": "Global risk",
 "check": "Risk score & market mood",
 "status": "ok",
-"detail": "risk 22.4, mood sideways_low, 7 components"
+"detail": "risk 22.5, mood sideways_low, 7 components"
 },
 {
 "area": "Global risk",
@@ -112,7 +112,7 @@
 "area": "Global risk",
 "check": "Market refreshed today",
 "status": "ok",
-"detail": "last refresh 2026-12-21 15:27 ET"
+"detail": "last refresh 2026-12-21 15:30 ET"
 },
 {
 "area": "Sentiment",
@@ -250,7 +250,7 @@
 "area": "Theme radar",
 "check": "Themes tracked",
 "status": "ok",
-"detail": "27 themes, updated 2026-12-21 20:22"
+"detail": "27 themes, updated 2026-12-21 20:34"
 },
 {
 "area": "Theme radar",
@@ -280,13 +280,13 @@
 "area": "Daily tracking",
 "check": "Live prices (incl. pre/after-hours)",
 "status": "ok",
-"detail": "151 live quotes at 2026-12-21 15:28 ET"
+"detail": "151 live quotes at 2026-12-21 15:34 ET"
 },
 {
 "area": "Daily tracking",
 "check": "Daily summary written",
 "status": "ok",
-"detail": "last summary 2026-12-21 15:28 ET"
+"detail": "last summary 2026-12-21 15:34 ET"
 },
 {
 "area": "Stock pages",
@@ -298,7 +298,7 @@
 "area": "Portfolios",
 "check": "Portfolios revalued today",
 "status": "ok",
-"detail": "last valued 2026-12-21 15:27 ET"
+"detail": "last valued 2026-12-21 15:30 ET"
 },
 {
 "area": "Portfolios",

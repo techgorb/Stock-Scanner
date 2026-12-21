@@ -1,5 +1,6 @@
 {
- "updated": "2026-12-21 20:25",
+ "updated": "2026-12-21 20:34",
+ "version": 2,
  "themes": [
   {
    "theme": "Cybersecurity",
@@ -9,9 +10,11 @@
    "breadth_pct": 100,
    "speeding_up": true,
    "buzz": {
-    "recent_14d": 128,
-    "before_42d": 49,
-    "ratio": 7.09,
+    "recent_14d": 120,
+    "before_42d": 144,
+    "per_week_recent": 60.0,
+    "per_week_before": 62.5,
+    "ratio": 0.96,
     "examples": [
      {
       "title": "As AI creates a cybersecurity nightmare for companies, these stocks could make a fortune: BofA",
@@ -29,9 +32,9 @@
       "date": "2026-12-21"
      }
     ],
-    "level": "surging"
+    "level": "steady"
    },
-   "attention": true,
+   "attention": false,
    "market_headlines": 8,
    "since": {
     "date": "2026-11-30",
@@ -72,7 +75,7 @@
    ],
    "hot_weeks": 119,
    "hot_avg_next20_vs_spy_pct": 1.9,
-   "note": "Cybersecurity is one of the market's leading themes (+16.3% vs S&P 500 over 3 months; 100% of its stocks in uptrends). News about it is surging (128 theme headlines in 2 weeks vs 49 in the 6 weeks before)."
+   "note": "Cybersecurity is one of the market's leading themes (+16.3% vs S&P 500 over 3 months; 100% of its stocks in uptrends)."
   },
   {
    "theme": "Biotech",
@@ -82,9 +85,11 @@
    "breadth_pct": 60,
    "speeding_up": true,
    "buzz": {
-    "recent_14d": 22,
-    "before_42d": 112,
-    "ratio": 0.61,
+    "recent_14d": 20,
+    "before_42d": 115,
+    "per_week_recent": 10.0,
+    "per_week_before": 19.2,
+    "ratio": 0.55,
     "examples": [
      {
       "title": "XBI: Assessing Biotech Apocalypse Risks As Anthropic Focuses On Biology",
@@ -150,9 +155,11 @@
    "breadth_pct": 83,
    "speeding_up": false,
    "buzz": {
-    "recent_14d": 78,
-    "before_42d": 98,
-    "ratio": 2.31,
+    "recent_14d": 76,
+    "before_42d": 128,
+    "per_week_recent": 38.0,
+    "per_week_before": 27.4,
+    "ratio": 1.37,
     "examples": [
      {
       "title": "When Congress Cut Defense, Lockheed Returned 92%",
@@ -170,7 +177,7 @@
       "date": "2026-12-20"
      }
     ],
-    "level": "surging"
+    "level": "rising"
    },
    "attention": true,
    "market_headlines": 5,
@@ -213,19 +220,341 @@
    ],
    "hot_weeks": 63,
    "hot_avg_next20_vs_spy_pct": -0.0,
-   "note": "Defence is one of the market's leading themes (+9.9% vs S&P 500 over 3 months; 83% of its stocks in uptrends). News about it is surging (78 theme headlines in 2 weeks vs 98 in the 6 weeks before)."
+   "note": "Defence is one of the market's leading themes (+9.9% vs S&P 500 over 3 months; 83% of its stocks in uptrends). News about it is rising (about 38 theme headlines a week lately vs 27 before)."
+  },
+  {
+   "theme": "Quantum computing",
+   "status": "Rebounding",
+   "rs_1m_pct": 46.0,
+   "rs_3m_pct": -19.9,
+   "breadth_pct": 100,
+   "speeding_up": true,
+   "buzz": {
+    "recent_14d": 101,
+    "before_42d": 247,
+    "per_week_recent": 50.5,
+    "per_week_before": 50.0,
+    "ratio": 1.01,
+    "examples": [
+     {
+      "title": "IQM Quantum (IQMX) Suddenly Surged 54%. Here\u2019s What Happened",
+      "url": "https://finnhub.io/api/news?id=3b914d387321f9bb8e97422220be28e0976e0612002ac1873162a2955ea409d6",
+      "date": "2026-12-19"
+     },
+     {
+      "title": "Opinion: \u201cThe Quantum Computing Emperor Has No Clothes.\u201d So Where Does That Leave IonQ and Rigetti?",
+      "url": "https://finnhub.io/api/news?id=1e144e102e1782d4896b657983175a0017ed3d77f60dd232a899ef89a58a9a71",
+      "date": "2026-12-19"
+     },
+     {
+      "title": "Rigetti and Other Quantum Stocks Suddenly Rebounded After a Rough Patch",
+      "url": "https://finnhub.io/api/news?id=b46e2e6cf52ac43069f62375d9c348cbff2fb76b924d3311992c6fd75d456d9b",
+      "date": "2026-12-18"
+     }
+    ],
+    "level": "steady"
+   },
+   "attention": false,
+   "market_headlines": 1,
+   "since": null,
+   "members": [
+    {
+     "symbol": "IONQ",
+     "ret_1m_pct": 56.4,
+     "ret_3m_pct": -9.4
+    },
+    {
+     "symbol": "RGTI",
+     "ret_1m_pct": 58.6,
+     "ret_3m_pct": -20.1
+    },
+    {
+     "symbol": "QBTS",
+     "ret_1m_pct": 35.5,
+     "ret_3m_pct": -41.1
+    },
+    {
+     "symbol": "QUBT",
+     "ret_1m_pct": 21.2,
+     "ret_3m_pct": -31.0
+    }
+   ],
+   "hot_weeks": 62,
+   "hot_avg_next20_vs_spy_pct": 27.8,
+   "note": "Quantum computing jumped in the last month (+46.0% vs S&P 500) but is still down over 3 months (-19.9%): a bounce inside a downtrend until it holds."
+  },
+  {
+   "theme": "Memory & storage",
+   "status": "Rebounding",
+   "rs_1m_pct": 16.7,
+   "rs_3m_pct": -20.7,
+   "breadth_pct": 75,
+   "speeding_up": true,
+   "buzz": {
+    "recent_14d": 119,
+    "before_42d": 124,
+    "per_week_recent": 118.1,
+    "per_week_before": 91.9,
+    "ratio": 1.28,
+    "examples": [
+     {
+      "title": "Wells Fargo's $100 Target Keeps Weighing on Sandisk Stock as NAND Prices Slide",
+      "url": "https://finnhub.io/api/news?id=7780c360df6f6706e10966a141fbb5e87fb9a298a7aeb91c1b61a535abb32e76",
+      "date": "2026-12-21"
+     },
+     {
+      "title": "Micron\u2019s Phone and PC Memory Now Earns a 90% Gross Margin, Matching Data Center. Consumers Are Paying AI\u2019s Prices",
+      "url": "https://finnhub.io/api/news?id=d0b3b2ee994df185baa32bfbe18c1999085dabca2aaf4d37faec4c5c24c4a692",
+      "date": "2026-12-21"
+     },
+     {
+      "title": "\u2018Guilty Until Proven Innocent,\u2019 Says Dan Ives of Memory Stocks. SanDisk Is Sliding 4% Today, Denting Its 199% Rally This Year",
+      "url": "https://finnhub.io/api/news?id=b81877263a139c6c6049cd24bdfe9fe3be612b751cbaa45d250bd1e971299604",
+      "date": "2026-12-21"
+     }
+    ],
+    "level": "steady"
+   },
+   "attention": false,
+   "market_headlines": 0,
+   "since": null,
+   "members": [
+    {
+     "symbol": "MU",
+     "ret_1m_pct": 14.3,
+     "ret_3m_pct": -22.7
+    },
+    {
+     "symbol": "WDC",
+     "ret_1m_pct": 26.8,
+     "ret_3m_pct": -18.5
+    },
+    {
+     "symbol": "STX",
+     "ret_1m_pct": 18.9,
+     "ret_3m_pct": -30.0
+    },
+    {
+     "symbol": "SNDK",
+     "ret_1m_pct": -4.9,
+     "ret_3m_pct": -58.2
+    }
+   ],
+   "hot_weeks": 114,
+   "hot_avg_next20_vs_spy_pct": 8.8,
+   "note": "Memory & storage jumped in the last month (+16.7% vs S&P 500) but is still down over 3 months (-20.7%): a bounce inside a downtrend until it holds."
+  },
+  {
+   "theme": "AI data centres",
+   "status": "Rebounding",
+   "rs_1m_pct": 10.1,
+   "rs_3m_pct": -23.6,
+   "breadth_pct": 33,
+   "speeding_up": true,
+   "buzz": {
+    "recent_14d": 70,
+    "before_42d": 105,
+    "per_week_recent": 35.0,
+    "per_week_before": 29.8,
+    "ratio": 1.17,
+    "examples": [
+     {
+      "title": "Grieve Says \u201c95% of Sales Engineers\u201d at Trane Skip Data Centers. An AI Pullback Would Hit It Less Than Vertiv",
+      "url": "https://finnhub.io/api/news?id=4bfe564ac8cdd7e336c1aa8d903b4752e0857a6eb983c0276833a6b08b066c73",
+      "date": "2026-12-21"
+     },
+     {
+      "title": "APAC Data Center Power Market Forecast to Reach 8,343 MW of Installed Capacity by 2031, Profiling ABB, Schneider Electric, Vertiv & Other Key Players",
+      "url": "https://finnhub.io/api/news?id=1125f19450f825d43bec03e7bae937c24b935405b6fdde1ebb605a9593cf7912",
+      "date": "2026-12-21"
+     },
+     {
+      "title": "Didn't Get Anthropic Shares at $74? 3 Industrial Stocks That Get Paid Every Time It Spends a Dollar on Data Centers.",
+      "url": "https://finnhub.io/api/news?id=f0aa186c93f51ca289f62f447990f34a071d043ecbe32e58c4bdce724e7e6af8",
+      "date": "2026-12-20"
+     }
+    ],
+    "level": "steady"
+   },
+   "attention": false,
+   "market_headlines": 2,
+   "since": null,
+   "members": [
+    {
+     "symbol": "VRT",
+     "ret_1m_pct": -1.3,
+     "ret_3m_pct": -23.5
+    },
+    {
+     "symbol": "ETN",
+     "ret_1m_pct": -0.9,
+     "ret_3m_pct": -22.7
+    },
+    {
+     "symbol": "ANET",
+     "ret_1m_pct": 16.6,
+     "ret_3m_pct": 10.1
+    },
+    {
+     "symbol": "DELL",
+     "ret_1m_pct": 13.1,
+     "ret_3m_pct": -38.3
+    },
+    {
+     "symbol": "SMCI",
+     "ret_1m_pct": 6.9,
+     "ret_3m_pct": -36.7
+    },
+    {
+     "symbol": "CRWV",
+     "ret_1m_pct": 16.1,
+     "ret_3m_pct": -35.0
+    }
+   ],
+   "hot_weeks": 130,
+   "hot_avg_next20_vs_spy_pct": 1.8,
+   "note": "AI data centres jumped in the last month (+10.1% vs S&P 500) but is still down over 3 months (-23.6%): a bounce inside a downtrend until it holds."
+  },
+  {
+   "theme": "Space & drones",
+   "status": "Rebounding",
+   "rs_1m_pct": 7.0,
+   "rs_3m_pct": -35.4,
+   "breadth_pct": 40,
+   "speeding_up": true,
+   "buzz": {
+    "recent_14d": 214,
+    "before_42d": 420,
+    "per_week_recent": 107.0,
+    "per_week_before": 102.2,
+    "ratio": 1.05,
+    "examples": [
+     {
+      "title": "AST SpaceMobile Stock Jumps 26% After AT&T, Verizon and T-Mobile Pick It as Their Satellite Partner",
+      "url": "https://finnhub.io/api/news?id=d07c3b5b7d49893131b7ed121e23f6d1c670ee1e8a822b375c05f5ce7a54df2a",
+      "date": "2026-12-21"
+     },
+     {
+      "title": "What Could Rocket Lab (RKLB) LOXSAT Mission Mean For Its Space Infrastructure Role?",
+      "url": "https://finnhub.io/api/news?id=141a3a4aabd5a7d7d64827c2a13c57395842987316cd68e14b95558efda15404",
+      "date": "2026-12-21"
+     },
+     {
+      "title": "Jim Cramer Called This $26 AST SpaceMobile \u201cVery Hard to Own\u201d\u2014Then It Dropped a FirstNet Breakthrough",
+      "url": "https://finnhub.io/api/news?id=c387ee289fa8ae7a26008717ec02eb4f4bbca9e7c326381ead9a0d9f0e04972b",
+      "date": "2026-12-21"
+     }
+    ],
+    "level": "steady"
+   },
+   "attention": false,
+   "market_headlines": 5,
+   "since": null,
+   "members": [
+    {
+     "symbol": "RKLB",
+     "ret_1m_pct": 12.9,
+     "ret_3m_pct": -14.3
+    },
+    {
+     "symbol": "ASTS",
+     "ret_1m_pct": 10.3,
+     "ret_3m_pct": -54.6
+    },
+    {
+     "symbol": "LUNR",
+     "ret_1m_pct": 6.9,
+     "ret_3m_pct": -31.2
+    },
+    {
+     "symbol": "JOBY",
+     "ret_1m_pct": -9.8,
+     "ret_3m_pct": -41.0
+    },
+    {
+     "symbol": "ACHR",
+     "ret_1m_pct": -8.0,
+     "ret_3m_pct": -45.3
+    }
+   ],
+   "hot_weeks": 60,
+   "hot_avg_next20_vs_spy_pct": 3.0,
+   "note": "Space & drones jumped in the last month (+7.0% vs S&P 500) but is still down over 3 months (-35.4%): a bounce inside a downtrend until it holds."
+  },
+  {
+   "theme": "Weight-loss drugs (GLP-1)",
+   "status": "Cooling",
+   "rs_1m_pct": -3.6,
+   "rs_3m_pct": 10.5,
+   "breadth_pct": 25,
+   "speeding_up": false,
+   "buzz": {
+    "recent_14d": 85,
+    "before_42d": 161,
+    "per_week_recent": 42.5,
+    "per_week_before": 46.6,
+    "ratio": 0.91,
+    "examples": [
+     {
+      "title": "Viking Therapeutics stock plummets as AbbVie signs deal for Chinese obesity drug",
+      "url": "https://finnhub.io/api/news?id=3b2242f2fcf46bfe55f7a535f2e2d971e5c567f12b3df2e4600f95475eaff490",
+      "date": "2026-12-21"
+     },
+     {
+      "title": "AbbVie licenses China\u2019s Raynovent obesity assets in $2.2bn deal",
+      "url": "https://finnhub.io/api/news?id=4f396eef67224854e982ee5382ae8692e111747dcee7f0915cfafb3b9b330af3",
+      "date": "2026-12-21"
+     },
+     {
+      "title": "Eli Lilly (LLY) Is Under Fresh Obesity Drug Price Pressure",
+      "url": "https://finnhub.io/api/news?id=472a48bc0b638a876206b9a5727dfe330b694fa2489554d07ead52b1b47a04da",
+      "date": "2026-12-21"
+     }
+    ],
+    "level": "steady"
+   },
+   "attention": false,
+   "market_headlines": 0,
+   "since": null,
+   "members": [
+    {
+     "symbol": "LLY",
+     "ret_1m_pct": -4.9,
+     "ret_3m_pct": 13.0
+    },
+    {
+     "symbol": "NVO",
+     "ret_1m_pct": -2.4,
+     "ret_3m_pct": -3.3
+    },
+    {
+     "symbol": "VKTX",
+     "ret_1m_pct": 48.2,
+     "ret_3m_pct": 28.8
+    },
+    {
+     "symbol": "HIMS",
+     "ret_1m_pct": -21.9,
+     "ret_3m_pct": -54.7
+    }
+   ],
+   "hot_weeks": 74,
+   "hot_avg_next20_vs_spy_pct": 6.7,
+   "note": "Weight-loss drugs (GLP-1) led over 3 months but has lagged in the last month (-3.6%): leadership may be fading."
   },
   {
    "theme": "EVs & self-driving",
-   "status": "Emerging",
+   "status": "Quiet",
    "rs_1m_pct": 4.3,
    "rs_3m_pct": -11.2,
    "breadth_pct": 75,
    "speeding_up": true,
    "buzz": {
-    "recent_14d": 97,
-    "before_42d": 39,
-    "ratio": 6.6,
+    "recent_14d": 95,
+    "before_42d": 92,
+    "per_week_recent": 74.2,
+    "per_week_before": 49.1,
+    "ratio": 1.5,
     "examples": [
      {
       "title": "Tesla Stock Is Back Near $400. Can Its Self-Driving Push Keep the Rally Alive?",
@@ -243,15 +572,11 @@
       "date": "2026-12-21"
      }
     ],
-    "level": "surging"
+    "level": "rising"
    },
    "attention": true,
    "market_headlines": 0,
-   "since": {
-    "date": "2026-12-18",
-    "basket_pct": 0.0,
-    "spy_pct": 0.0
-   },
+   "since": null,
    "members": [
     {
      "symbol": "TSLA",
@@ -276,19 +601,21 @@
    ],
    "hot_weeks": 55,
    "hot_avg_next20_vs_spy_pct": 3.5,
-   "note": "EVs & self-driving stocks are starting to beat the market (+4.3% vs S&P 500 in a month) and the move is speeding up, but it is not stretched yet. News about it is surging (97 theme headlines in 2 weeks vs 39 in the 6 weeks before)."
+   "note": "EVs & self-driving is moving roughly with the market. News about it is rising (about 74 theme headlines a week lately vs 49 before)."
   },
   {
    "theme": "AI power & nuclear",
-   "status": "Emerging",
+   "status": "Quiet",
    "rs_1m_pct": 4.2,
    "rs_3m_pct": -21.4,
    "breadth_pct": 43,
    "speeding_up": true,
    "buzz": {
-    "recent_14d": 61,
-    "before_42d": 84,
-    "ratio": 2.1,
+    "recent_14d": 57,
+    "before_42d": 99,
+    "per_week_recent": 28.5,
+    "per_week_before": 16.5,
+    "ratio": 1.69,
     "examples": [
      {
       "title": "Amazon Signs a 20-Year, 1,872 MW Nuclear Deal, Sending Vistra Stock Up 5%",
@@ -306,15 +633,11 @@
       "date": "2026-12-21"
      }
     ],
-    "level": "surging"
+    "level": "rising"
    },
    "attention": true,
    "market_headlines": 0,
-   "since": {
-    "date": "2020-04-09",
-    "basket_pct": 899.6,
-    "spy_pct": 186.8
-   },
+   "since": null,
    "members": [
     {
      "symbol": "VST",
@@ -354,19 +677,21 @@
    ],
    "hot_weeks": 90,
    "hot_avg_next20_vs_spy_pct": 1.3,
-   "note": "AI power & nuclear stocks are starting to beat the market (+4.2% vs S&P 500 in a month) and the move is speeding up, but it is not stretched yet. News about it is surging (61 theme headlines in 2 weeks vs 84 in the 6 weeks before)."
+   "note": "AI power & nuclear is moving roughly with the market. News about it is rising (about 28 theme headlines a week lately vs 16 before)."
   },
   {
    "theme": "AI chips",
-   "status": "Emerging",
+   "status": "Quiet",
    "rs_1m_pct": 2.5,
    "rs_3m_pct": -15.4,
    "breadth_pct": 43,
    "speeding_up": true,
    "buzz": {
     "recent_14d": 372,
-    "before_42d": 0,
-    "ratio": 187.0,
+    "before_42d": 390,
+    "per_week_recent": 506.3,
+    "per_week_before": 711.0,
+    "ratio": 0.71,
     "examples": [
      {
       "title": "Nvidia's $422,000 Tax Bill On A $2.4 Million Sale",
@@ -384,15 +709,11 @@
       "date": "2026-12-21"
      }
     ],
-    "level": "surging"
+    "level": "steady"
    },
-   "attention": true,
+   "attention": false,
    "market_headlines": 9,
-   "since": {
-    "date": "2020-04-06",
-    "basket_pct": 1329.0,
-    "spy_pct": 201.3
-   },
+   "since": null,
    "members": [
     {
      "symbol": "NVDA",
@@ -432,317 +753,7 @@
    ],
    "hot_weeks": 128,
    "hot_avg_next20_vs_spy_pct": 3.0,
-   "note": "AI chips stocks are starting to beat the market (+2.5% vs S&P 500 in a month) and the move is speeding up, but it is not stretched yet. News about it is surging (372 theme headlines in 2 weeks vs 0 in the 6 weeks before)."
-  },
-  {
-   "theme": "Quantum computing",
-   "status": "Rebounding",
-   "rs_1m_pct": 46.0,
-   "rs_3m_pct": -19.9,
-   "breadth_pct": 100,
-   "speeding_up": true,
-   "buzz": {
-    "recent_14d": 123,
-    "before_42d": 161,
-    "ratio": 2.25,
-    "examples": [
-     {
-      "title": "IQM Quantum (IQMX) Suddenly Surged 54%. Here\u2019s What Happened",
-      "url": "https://finnhub.io/api/news?id=3b914d387321f9bb8e97422220be28e0976e0612002ac1873162a2955ea409d6",
-      "date": "2026-12-19"
-     },
-     {
-      "title": "Opinion: \u201cThe Quantum Computing Emperor Has No Clothes.\u201d So Where Does That Leave IonQ and Rigetti?",
-      "url": "https://finnhub.io/api/news?id=1e144e102e1782d4896b657983175a0017ed3d77f60dd232a899ef89a58a9a71",
-      "date": "2026-12-19"
-     },
-     {
-      "title": "Rigetti and Other Quantum Stocks Suddenly Rebounded After a Rough Patch",
-      "url": "https://finnhub.io/api/news?id=b46e2e6cf52ac43069f62375d9c348cbff2fb76b924d3311992c6fd75d456d9b",
-      "date": "2026-12-18"
-     }
-    ],
-    "level": "surging"
-   },
-   "attention": true,
-   "market_headlines": 1,
-   "since": null,
-   "members": [
-    {
-     "symbol": "IONQ",
-     "ret_1m_pct": 56.4,
-     "ret_3m_pct": -9.4
-    },
-    {
-     "symbol": "RGTI",
-     "ret_1m_pct": 58.6,
-     "ret_3m_pct": -20.1
-    },
-    {
-     "symbol": "QBTS",
-     "ret_1m_pct": 35.5,
-     "ret_3m_pct": -41.1
-    },
-    {
-     "symbol": "QUBT",
-     "ret_1m_pct": 21.2,
-     "ret_3m_pct": -31.0
-    }
-   ],
-   "hot_weeks": 62,
-   "hot_avg_next20_vs_spy_pct": 27.8,
-   "note": "Quantum computing jumped in the last month (+46.0% vs S&P 500) but is still down over 3 months (-19.9%): a bounce inside a downtrend until it holds. News about it is surging (123 theme headlines in 2 weeks vs 161 in the 6 weeks before)."
-  },
-  {
-   "theme": "Memory & storage",
-   "status": "Rebounding",
-   "rs_1m_pct": 16.7,
-   "rs_3m_pct": -20.7,
-   "breadth_pct": 75,
-   "speeding_up": true,
-   "buzz": {
-    "recent_14d": 125,
-    "before_42d": 14,
-    "ratio": 19.05,
-    "examples": [
-     {
-      "title": "Wells Fargo's $100 Target Keeps Weighing on Sandisk Stock as NAND Prices Slide",
-      "url": "https://finnhub.io/api/news?id=7780c360df6f6706e10966a141fbb5e87fb9a298a7aeb91c1b61a535abb32e76",
-      "date": "2026-12-21"
-     },
-     {
-      "title": "Micron\u2019s Phone and PC Memory Now Earns a 90% Gross Margin, Matching Data Center. Consumers Are Paying AI\u2019s Prices",
-      "url": "https://finnhub.io/api/news?id=d0b3b2ee994df185baa32bfbe18c1999085dabca2aaf4d37faec4c5c24c4a692",
-      "date": "2026-12-21"
-     },
-     {
-      "title": "\u2018Guilty Until Proven Innocent,\u2019 Says Dan Ives of Memory Stocks. SanDisk Is Sliding 4% Today, Denting Its 199% Rally This Year",
-      "url": "https://finnhub.io/api/news?id=b81877263a139c6c6049cd24bdfe9fe3be612b751cbaa45d250bd1e971299604",
-      "date": "2026-12-21"
-     }
-    ],
-    "level": "surging"
-   },
-   "attention": true,
-   "market_headlines": 0,
-   "since": null,
-   "members": [
-    {
-     "symbol": "MU",
-     "ret_1m_pct": 14.3,
-     "ret_3m_pct": -22.7
-    },
-    {
-     "symbol": "WDC",
-     "ret_1m_pct": 26.8,
-     "ret_3m_pct": -18.5
-    },
-    {
-     "symbol": "STX",
-     "ret_1m_pct": 18.9,
-     "ret_3m_pct": -30.0
-    },
-    {
-     "symbol": "SNDK",
-     "ret_1m_pct": -4.9,
-     "ret_3m_pct": -58.2
-    }
-   ],
-   "hot_weeks": 114,
-   "hot_avg_next20_vs_spy_pct": 8.8,
-   "note": "Memory & storage jumped in the last month (+16.7% vs S&P 500) but is still down over 3 months (-20.7%): a bounce inside a downtrend until it holds. News about it is surging (125 theme headlines in 2 weeks vs 14 in the 6 weeks before)."
-  },
-  {
-   "theme": "AI data centres",
-   "status": "Rebounding",
-   "rs_1m_pct": 10.1,
-   "rs_3m_pct": -23.6,
-   "breadth_pct": 33,
-   "speeding_up": true,
-   "buzz": {
-    "recent_14d": 75,
-    "before_42d": 39,
-    "ratio": 5.13,
-    "examples": [
-     {
-      "title": "Grieve Says \u201c95% of Sales Engineers\u201d at Trane Skip Data Centers. An AI Pullback Would Hit It Less Than Vertiv",
-      "url": "https://finnhub.io/api/news?id=4bfe564ac8cdd7e336c1aa8d903b4752e0857a6eb983c0276833a6b08b066c73",
-      "date": "2026-12-21"
-     },
-     {
-      "title": "APAC Data Center Power Market Forecast to Reach 8,343 MW of Installed Capacity by 2031, Profiling ABB, Schneider Electric, Vertiv & Other Key Players",
-      "url": "https://finnhub.io/api/news?id=1125f19450f825d43bec03e7bae937c24b935405b6fdde1ebb605a9593cf7912",
-      "date": "2026-12-21"
-     },
-     {
-      "title": "Didn't Get Anthropic Shares at $74? 3 Industrial Stocks That Get Paid Every Time It Spends a Dollar on Data Centers.",
-      "url": "https://finnhub.io/api/news?id=f0aa186c93f51ca289f62f447990f34a071d043ecbe32e58c4bdce724e7e6af8",
-      "date": "2026-12-20"
-     }
-    ],
-    "level": "surging"
-   },
-   "attention": true,
-   "market_headlines": 2,
-   "since": null,
-   "members": [
-    {
-     "symbol": "VRT",
-     "ret_1m_pct": -1.3,
-     "ret_3m_pct": -23.5
-    },
-    {
-     "symbol": "ETN",
-     "ret_1m_pct": -0.9,
-     "ret_3m_pct": -22.7
-    },
-    {
-     "symbol": "ANET",
-     "ret_1m_pct": 16.6,
-     "ret_3m_pct": 10.1
-    },
-    {
-     "symbol": "DELL",
-     "ret_1m_pct": 13.1,
-     "ret_3m_pct": -38.3
-    },
-    {
-     "symbol": "SMCI",
-     "ret_1m_pct": 6.9,
-     "ret_3m_pct": -36.7
-    },
-    {
-     "symbol": "CRWV",
-     "ret_1m_pct": 16.1,
-     "ret_3m_pct": -35.0
-    }
-   ],
-   "hot_weeks": 130,
-   "hot_avg_next20_vs_spy_pct": 1.8,
-   "note": "AI data centres jumped in the last month (+10.1% vs S&P 500) but is still down over 3 months (-23.6%): a bounce inside a downtrend until it holds. News about it is surging (75 theme headlines in 2 weeks vs 39 in the 6 weeks before)."
-  },
-  {
-   "theme": "Space & drones",
-   "status": "Rebounding",
-   "rs_1m_pct": 7.0,
-   "rs_3m_pct": -35.4,
-   "breadth_pct": 40,
-   "speeding_up": true,
-   "buzz": {
-    "recent_14d": 228,
-    "before_42d": 236,
-    "ratio": 2.85,
-    "examples": [
-     {
-      "title": "AST SpaceMobile Stock Jumps 26% After AT&T, Verizon and T-Mobile Pick It as Their Satellite Partner",
-      "url": "https://finnhub.io/api/news?id=d07c3b5b7d49893131b7ed121e23f6d1c670ee1e8a822b375c05f5ce7a54df2a",
-      "date": "2026-12-21"
-     },
-     {
-      "title": "What Could Rocket Lab (RKLB) LOXSAT Mission Mean For Its Space Infrastructure Role?",
-      "url": "https://finnhub.io/api/news?id=141a3a4aabd5a7d7d64827c2a13c57395842987316cd68e14b95558efda15404",
-      "date": "2026-12-21"
-     },
-     {
-      "title": "Jim Cramer Called This $26 AST SpaceMobile \u201cVery Hard to Own\u201d\u2014Then It Dropped a FirstNet Breakthrough",
-      "url": "https://finnhub.io/api/news?id=c387ee289fa8ae7a26008717ec02eb4f4bbca9e7c326381ead9a0d9f0e04972b",
-      "date": "2026-12-21"
-     }
-    ],
-    "level": "surging"
-   },
-   "attention": true,
-   "market_headlines": 5,
-   "since": null,
-   "members": [
-    {
-     "symbol": "RKLB",
-     "ret_1m_pct": 12.9,
-     "ret_3m_pct": -14.3
-    },
-    {
-     "symbol": "ASTS",
-     "ret_1m_pct": 10.3,
-     "ret_3m_pct": -54.6
-    },
-    {
-     "symbol": "LUNR",
-     "ret_1m_pct": 6.9,
-     "ret_3m_pct": -31.2
-    },
-    {
-     "symbol": "JOBY",
-     "ret_1m_pct": -9.8,
-     "ret_3m_pct": -41.0
-    },
-    {
-     "symbol": "ACHR",
-     "ret_1m_pct": -8.0,
-     "ret_3m_pct": -45.3
-    }
-   ],
-   "hot_weeks": 60,
-   "hot_avg_next20_vs_spy_pct": 3.0,
-   "note": "Space & drones jumped in the last month (+7.0% vs S&P 500) but is still down over 3 months (-35.4%): a bounce inside a downtrend until it holds. News about it is surging (228 theme headlines in 2 weeks vs 236 in the 6 weeks before)."
-  },
-  {
-   "theme": "Weight-loss drugs (GLP-1)",
-   "status": "Cooling",
-   "rs_1m_pct": -3.6,
-   "rs_3m_pct": 10.5,
-   "breadth_pct": 25,
-   "speeding_up": false,
-   "buzz": {
-    "recent_14d": 93,
-    "before_42d": 75,
-    "ratio": 3.52,
-    "examples": [
-     {
-      "title": "Viking Therapeutics stock plummets as AbbVie signs deal for Chinese obesity drug",
-      "url": "https://finnhub.io/api/news?id=3b2242f2fcf46bfe55f7a535f2e2d971e5c567f12b3df2e4600f95475eaff490",
-      "date": "2026-12-21"
-     },
-     {
-      "title": "AbbVie licenses China\u2019s Raynovent obesity assets in $2.2bn deal",
-      "url": "https://finnhub.io/api/news?id=4f396eef67224854e982ee5382ae8692e111747dcee7f0915cfafb3b9b330af3",
-      "date": "2026-12-21"
-     },
-     {
-      "title": "Eli Lilly (LLY) Is Under Fresh Obesity Drug Price Pressure",
-      "url": "https://finnhub.io/api/news?id=472a48bc0b638a876206b9a5727dfe330b694fa2489554d07ead52b1b47a04da",
-      "date": "2026-12-21"
-     }
-    ],
-    "level": "surging"
-   },
-   "attention": true,
-   "market_headlines": 0,
-   "since": null,
-   "members": [
-    {
-     "symbol": "LLY",
-     "ret_1m_pct": -4.9,
-     "ret_3m_pct": 13.0
-    },
-    {
-     "symbol": "NVO",
-     "ret_1m_pct": -2.4,
-     "ret_3m_pct": -3.3
-    },
-    {
-     "symbol": "VKTX",
-     "ret_1m_pct": 48.2,
-     "ret_3m_pct": 28.8
-    },
-    {
-     "symbol": "HIMS",
-     "ret_1m_pct": -21.9,
-     "ret_3m_pct": -54.7
-    }
-   ],
-   "hot_weeks": 74,
-   "hot_avg_next20_vs_spy_pct": 6.7,
-   "note": "Weight-loss drugs (GLP-1) led over 3 months but has lagged in the last month (-3.6%): leadership may be fading. News about it is surging (93 theme headlines in 2 weeks vs 75 in the 6 weeks before)."
+   "note": "AI chips is moving roughly with the market."
   },
   {
    "theme": "Gold & silver",
@@ -752,9 +763,11 @@
    "breadth_pct": 17,
    "speeding_up": true,
    "buzz": {
-    "recent_14d": 90,
-    "before_42d": 187,
-    "ratio": 1.43,
+    "recent_14d": 86,
+    "before_42d": 195,
+    "per_week_recent": 43.0,
+    "per_week_before": 32.5,
+    "ratio": 1.31,
     "examples": [
      {
       "title": "Silver And Gold May Have Much Further To Fall In 2027",
@@ -811,7 +824,7 @@
    ],
    "hot_weeks": 97,
    "hot_avg_next20_vs_spy_pct": 1.0,
-   "note": "Gold & silver is moving roughly with the market. News about it is rising (90 theme headlines in 2 weeks vs 187 in the 6 weeks before)."
+   "note": "Gold & silver is moving roughly with the market. News about it is rising (about 43 theme headlines a week lately vs 32 before)."
   },
   {
    "theme": "Robotics & automation",
@@ -821,9 +834,11 @@
    "breadth_pct": 0,
    "speeding_up": true,
    "buzz": {
-    "recent_14d": 28,
-    "before_42d": 109,
-    "ratio": 0.78,
+    "recent_14d": 23,
+    "before_42d": 112,
+    "per_week_recent": 11.5,
+    "per_week_before": 18.7,
+    "ratio": 0.64,
     "examples": [
      {
       "title": "Robotics Stocks\u2019 Narrow Rebound Faces NVDA Earnings Test and a Quality Check",
@@ -841,7 +856,7 @@
       "date": "2026-12-16"
      }
     ],
-    "level": "steady"
+    "level": "fading"
    },
    "attention": false,
    "market_headlines": 0,
@@ -875,7 +890,7 @@
    ],
    "hot_weeks": 63,
    "hot_avg_next20_vs_spy_pct": 2.5,
-   "note": "Robotics & automation is moving roughly with the market."
+   "note": "Robotics & automation is moving roughly with the market. News attention is fading."
   },
   {
    "theme": "China stocks",
@@ -886,8 +901,10 @@
    "speeding_up": true,
    "buzz": {
     "recent_14d": 39,
-    "before_42d": 77,
-    "ratio": 1.48,
+    "before_42d": 90,
+    "per_week_recent": 19.5,
+    "per_week_before": 24.9,
+    "ratio": 0.79,
     "examples": [
      {
       "title": "Chinese Exports Alone Can't Save Your Portfolio But These ETFs Might",
@@ -905,9 +922,9 @@
       "date": "2026-12-14"
      }
     ],
-    "level": "rising"
+    "level": "steady"
    },
-   "attention": true,
+   "attention": false,
    "market_headlines": 5,
    "since": null,
    "members": [
@@ -939,7 +956,7 @@
    ],
    "hot_weeks": 53,
    "hot_avg_next20_vs_spy_pct": -2.4,
-   "note": "China stocks is moving roughly with the market. News about it is rising (39 theme headlines in 2 weeks vs 77 in the 6 weeks before)."
+   "note": "China stocks is moving roughly with the market."
   },
   {
    "theme": "Travel & airlines",
@@ -949,9 +966,11 @@
    "breadth_pct": 60,
    "speeding_up": false,
    "buzz": {
-    "recent_14d": 71,
-    "before_42d": 147,
-    "ratio": 1.43,
+    "recent_14d": 68,
+    "before_42d": 164,
+    "per_week_recent": 34.0,
+    "per_week_before": 27.3,
+    "ratio": 1.24,
     "examples": [
      {
       "title": "Airline Stocks In 2027: The Lower Oil Price Trade Is Overrated",
@@ -969,9 +988,9 @@
       "date": "2026-12-11"
      }
     ],
-    "level": "rising"
+    "level": "steady"
    },
-   "attention": true,
+   "attention": false,
    "market_headlines": 1,
    "since": null,
    "members": [
@@ -1003,7 +1022,7 @@
    ],
    "hot_weeks": 76,
    "hot_avg_next20_vs_spy_pct": -1.0,
-   "note": "Travel & airlines is moving roughly with the market. News about it is rising (71 theme headlines in 2 weeks vs 147 in the 6 weeks before)."
+   "note": "Travel & airlines is moving roughly with the market."
   },
   {
    "theme": "Shoppers & retail",
@@ -1014,8 +1033,10 @@
    "speeding_up": false,
    "buzz": {
     "recent_14d": 14,
-    "before_42d": 28,
-    "ratio": 1.41,
+    "before_42d": 36,
+    "per_week_recent": 9.7,
+    "per_week_before": 11.4,
+    "ratio": 0.86,
     "examples": [
      {
       "title": "Real Retail Sales Hold At Highs, Industrial Capacity Rises",
@@ -1033,9 +1054,9 @@
       "date": "2026-12-16"
      }
     ],
-    "level": "rising"
+    "level": "steady"
    },
-   "attention": true,
+   "attention": false,
    "market_headlines": 2,
    "since": null,
    "members": [
@@ -1067,7 +1088,7 @@
    ],
    "hot_weeks": 28,
    "hot_avg_next20_vs_spy_pct": 0.0,
-   "note": "Shoppers & retail is moving roughly with the market. News about it is rising (14 theme headlines in 2 weeks vs 28 in the 6 weeks before)."
+   "note": "Shoppers & retail is moving roughly with the market."
   },
   {
    "theme": "Oil & gas",
@@ -1077,9 +1098,11 @@
    "breadth_pct": 0,
    "speeding_up": false,
    "buzz": {
-    "recent_14d": 87,
-    "before_42d": 84,
-    "ratio": 2.97,
+    "recent_14d": 84,
+    "before_42d": 133,
+    "per_week_recent": 42.0,
+    "per_week_before": 34.9,
+    "ratio": 1.2,
     "examples": [
      {
       "title": "Oil Is Above $80, Defense Is Down, Buy Both",
@@ -1097,9 +1120,9 @@
       "date": "2026-12-16"
      }
     ],
-    "level": "surging"
+    "level": "steady"
    },
-   "attention": true,
+   "attention": false,
    "market_headlines": 6,
    "since": null,
    "members": [
@@ -1136,7 +1159,7 @@
    ],
    "hot_weeks": 85,
    "hot_avg_next20_vs_spy_pct": 0.5,
-   "note": "Oil & gas is moving roughly with the market. News about it is surging (87 theme headlines in 2 weeks vs 84 in the 6 weeks before)."
+   "note": "Oil & gas is moving roughly with the market."
   },
   {
    "theme": "Consumer staples (FMCG)",
@@ -1146,9 +1169,11 @@
    "breadth_pct": 50,
    "speeding_up": false,
    "buzz": {
-    "recent_14d": 26,
-    "before_42d": 24,
-    "ratio": 2.8,
+    "recent_14d": 24,
+    "before_42d": 42,
+    "per_week_recent": 12.0,
+    "per_week_before": 11.4,
+    "ratio": 1.05,
     "examples": [
      {
       "title": "IYK: Consumer Staples Dashboard For December",
@@ -1166,9 +1191,9 @@
       "date": "2026-12-18"
      }
     ],
-    "level": "surging"
+    "level": "steady"
    },
-   "attention": true,
+   "attention": false,
    "market_headlines": 0,
    "since": null,
    "members": [
@@ -1205,7 +1230,7 @@
    ],
    "hot_weeks": 33,
    "hot_avg_next20_vs_spy_pct": -1.4,
-   "note": "Consumer staples (FMCG) is moving roughly with the market. News about it is surging (26 theme headlines in 2 weeks vs 24 in the 6 weeks before)."
+   "note": "Consumer staples (FMCG) is moving roughly with the market."
   },
   {
    "theme": "Canadian banks",
@@ -1257,9 +1282,11 @@
    "breadth_pct": 0,
    "speeding_up": false,
    "buzz": {
-    "recent_14d": 47,
-    "before_42d": 54,
-    "ratio": 2.45,
+    "recent_14d": 44,
+    "before_42d": 57,
+    "per_week_recent": 22.0,
+    "per_week_before": 9.5,
+    "ratio": 2.19,
     "examples": [
      {
       "title": "A Frosty Housing Market",
@@ -1311,7 +1338,7 @@
    ],
    "hot_weeks": 89,
    "hot_avg_next20_vs_spy_pct": 0.1,
-   "note": "Housing & homebuilders is moving roughly with the market. News about it is surging (47 theme headlines in 2 weeks vs 54 in the 6 weeks before)."
+   "note": "Housing & homebuilders is moving roughly with the market. News about it is surging (about 22 theme headlines a week lately vs 10 before)."
   },
   {
    "theme": "Solar & clean energy",
@@ -1321,9 +1348,11 @@
    "breadth_pct": 20,
    "speeding_up": true,
    "buzz": {
-    "recent_14d": 24,
-    "before_42d": 116,
-    "ratio": 0.64,
+    "recent_14d": 23,
+    "before_42d": 118,
+    "per_week_recent": 11.5,
+    "per_week_before": 19.7,
+    "ratio": 0.6,
     "examples": [
      {
       "title": "First Solar Is Down 53% From Its June High. Goldman Sachs Still Sees 61% Upside",
@@ -1385,9 +1414,11 @@
    "breadth_pct": 33,
    "speeding_up": false,
    "buzz": {
-    "recent_14d": 204,
-    "before_42d": 66,
-    "ratio": 8.58,
+    "recent_14d": 195,
+    "before_42d": 221,
+    "per_week_recent": 97.5,
+    "per_week_before": 102.8,
+    "ratio": 0.95,
     "examples": [
      {
       "title": "Palantir vs. Snowflake: The Rare Phenomenon That Revenue Trends Reveal to Investors About These AI Data Companies",
@@ -1405,9 +1436,9 @@
       "date": "2026-12-21"
      }
     ],
-    "level": "surging"
+    "level": "steady"
    },
-   "attention": true,
+   "attention": false,
    "market_headlines": 7,
    "since": null,
    "members": [
@@ -1444,7 +1475,7 @@
    ],
    "hot_weeks": 87,
    "hot_avg_next20_vs_spy_pct": 0.3,
-   "note": "AI software is lagging the market (-9.8% vs S&P 500 over 3 months). News about it is surging (204 theme headlines in 2 weeks vs 66 in the 6 weeks before)."
+   "note": "AI software is lagging the market (-9.8% vs S&P 500 over 3 months)."
   },
   {
    "theme": "Rare earths & critical minerals",
@@ -1454,9 +1485,11 @@
    "breadth_pct": 0,
    "speeding_up": true,
    "buzz": {
-    "recent_14d": 68,
-    "before_42d": 174,
-    "ratio": 1.17,
+    "recent_14d": 61,
+    "before_42d": 181,
+    "per_week_recent": 30.5,
+    "per_week_before": 30.2,
+    "ratio": 1.01,
     "examples": [
      {
       "title": "UUUU Secures Monazite Supply: Can It Strengthen Its Rare Earth Business?",
@@ -1514,8 +1547,10 @@
    "speeding_up": false,
    "buzz": {
     "recent_14d": 5,
-    "before_42d": 6,
-    "ratio": 1.75,
+    "before_42d": 19,
+    "per_week_recent": 2.5,
+    "per_week_before": 5.9,
+    "ratio": 0.51,
     "examples": [
      {
       "title": "Goldman Sachs Is Down 10% in 2026 Despite Leading the IPO Boom. January 19 Has to Show the Fees",
@@ -1533,9 +1568,9 @@
       "date": "2026-12-15"
      }
     ],
-    "level": "rising"
+    "level": "fading"
    },
-   "attention": true,
+   "attention": false,
    "market_headlines": 1,
    "since": null,
    "members": [
@@ -1567,7 +1602,7 @@
    ],
    "hot_weeks": 72,
    "hot_avg_next20_vs_spy_pct": -1.0,
-   "note": "Big banks & brokers is lagging the market (-7.5% vs S&P 500 over 3 months). News about it is rising (5 theme headlines in 2 weeks vs 6 in the 6 weeks before)."
+   "note": "Big banks & brokers is lagging the market (-7.5% vs S&P 500 over 3 months). News attention is fading."
   },
   {
    "theme": "Regional banks",
@@ -1579,6 +1614,8 @@
    "buzz": {
     "recent_14d": 5,
     "before_42d": 11,
+    "per_week_recent": 2.5,
+    "per_week_before": 1.8,
     "ratio": 1.24,
     "examples": [
      {
@@ -1643,6 +1680,8 @@
    "buzz": {
     "recent_14d": 9,
     "before_42d": 21,
+    "per_week_recent": 4.5,
+    "per_week_before": 3.5,
     "ratio": 1.22,
     "examples": [
      {
@@ -1695,9 +1734,11 @@
    "breadth_pct": 0,
    "speeding_up": false,
    "buzz": {
-    "recent_14d": 300,
-    "before_42d": 158,
-    "ratio": 5.52,
+    "recent_14d": 283,
+    "before_42d": 392,
+    "per_week_recent": 141.5,
+    "per_week_before": 229.8,
+    "ratio": 0.62,
     "examples": [
      {
       "title": "Coinbase CEO Says Crypto\u2019s Speculative Token Era Is Over, Praises Bitcoin",
@@ -1715,9 +1756,9 @@
       "date": "2026-12-21"
      }
     ],
-    "level": "surging"
+    "level": "fading"
    },
-   "attention": true,
+   "attention": false,
    "market_headlines": 1,
    "since": null,
    "members": [
@@ -1749,7 +1790,7 @@
    ],
    "hot_weeks": 84,
    "hot_avg_next20_vs_spy_pct": 11.9,
-   "note": "Crypto is lagging the market (-47.8% vs S&P 500 over 3 months). News about it is surging (300 theme headlines in 2 weeks vs 158 in the 6 weeks before)."
+   "note": "Crypto is lagging the market (-47.8% vs S&P 500 over 3 months). News attention is fading."
   }
  ],
  "test": {
@@ -1766,10 +1807,10 @@
     "years_better_than_base": "4 of 7"
    },
    "Emerging": {
-    "n": 697,
-    "next20_vs_spy_pct": 1.23,
-    "edge_vs_base_pct": -0.16,
-    "beat_spy_pct": 52,
+    "n": 604,
+    "next20_vs_spy_pct": 1.56,
+    "edge_vs_base_pct": 0.16,
+    "beat_spy_pct": 53,
     "years_better_than_base": "5 of 7"
    },
    "Hot": {
@@ -1780,9 +1821,9 @@
     "years_better_than_base": "6 of 7"
    },
    "Quiet": {
-    "n": 2846,
-    "next20_vs_spy_pct": 0.6,
-    "edge_vs_base_pct": -0.79,
+    "n": 2939,
+    "next20_vs_spy_pct": 0.56,
+    "edge_vs_base_pct": -0.84,
     "beat_spy_pct": 48,
     "years_better_than_base": "2 of 7"
    },
@@ -2228,14 +2269,14 @@
     "Cybersecurity": "Hot",
     "Biotech": "Hot",
     "Defence": "Hot",
-    "EVs & self-driving": "Emerging",
-    "AI power & nuclear": "Emerging",
-    "AI chips": "Emerging",
     "Quantum computing": "Rebounding",
     "Memory & storage": "Rebounding",
     "AI data centres": "Rebounding",
     "Space & drones": "Rebounding",
     "Weight-loss drugs (GLP-1)": "Cooling",
+    "EVs & self-driving": "Quiet",
+    "AI power & nuclear": "Quiet",
+    "AI chips": "Quiet",
     "Gold & silver": "Quiet",
     "Robotics & automation": "Quiet",
     "China stocks": "Quiet",
