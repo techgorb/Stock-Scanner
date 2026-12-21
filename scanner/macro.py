@@ -125,6 +125,43 @@ def _chg(s: pd.Series, n: int) -> float:
     return float(s.iloc[-1] / s.iloc[-1 - n] - 1)
 
 
+def fear_greed(px: pd.DataFrame, breadth: dict | None, vix: float, term: float) -> dict:
+    """Market-wide sentiment 0 (extreme fear) .. 100 (extreme greed) from seven market-based gauges."""
+    comp = {}
+    clip = lambda x: float(np.clip(x, 0, 100))  # noqa: E731
+    spy = px.get("SPY", pd.Series(dtype=float)).dropna()
+    if len(spy) > 130:
+        comp["Stock momentum (S&P 500 vs its 125-day average)"] = clip(50 + (spy.iloc[-1] / spy.tail(125).mean() - 1) * 500)
+    vx = px.get("^VIX", pd.Series(dtype=float)).dropna()
+    if len(vx) > 200 and not np.isnan(vix):
+        med = float(vx.tail(252).median())
+        comp["Volatility (VIX vs its 1-year normal)"] = clip(50 + (med - vix) / med * 150)
+    if not np.isnan(term):
+        comp["Fear of the next weeks (VIX term structure)"] = clip(50 + (0.95 - term) * 400)
+    if breadth:
+        if breadth.get("pct_above_50dma") is not None:
+            comp["Breadth (stocks above their 50-day average)"] = clip(breadth["pct_above_50dma"] * 100)
+        nh, nl = breadth.get("new_highs"), breadth.get("new_lows")
+        if nh is not None and nl is not None and nh + nl > 0:
+            comp["New 52-week highs vs lows"] = clip(nh / (nh + nl) * 100)
+    r20 = lambda s: (px[s].dropna().iloc[-1] / px[s].dropna().iloc[-21] - 1) if s in px and px[s].dropna().size > 21 else None  # noqa: E731
+    hyg, tlt, spy20 = r20("HYG"), r20("TLT"), r20("SPY")
+    if hyg is not None and tlt is not None:
+        comp["Junk-bond demand (HYG vs Treasuries, 1 month)"] = clip(50 + (hyg - tlt) * 1000)
+    if spy20 is not None and tlt is not None:
+        comp["Safe-haven demand (stocks vs Treasuries, 1 month)"] = clip(50 + (spy20 - tlt) * 500)
+    if not comp:
+        return {}
+    score = float(np.mean(list(comp.values())))
+    label = ("Extreme fear" if score < 25 else "Fear" if score < 45 else "Neutral" if score <= 55 else "Greed" if score <= 75 else "Extreme greed")
+    note = {"Extreme fear": "Investors are very scared. Historically good long-term entry points, but expect big swings.",
+            "Fear": "Investors are cautious. Pullback buying tends to work better than chasing breakouts.",
+            "Neutral": "No strong emotion in the market.",
+            "Greed": "Investors are confident. Trends work, but avoid chasing stocks that already ran a lot.",
+            "Extreme greed": "Investors are euphoric. Rallies can continue, but the risk of a sharp pullback is higher: tighter stops."}[label]
+    return {"score": round(score), "label": label, "note": note, "components": {k: round(v) for k, v in comp.items()}}
+
+
 def analyze(breadth: dict | None = None) -> dict:
     """Return regime, risk score, shocks, dashboard rows and the raw macro price frame."""
     px = fetch_series(list(MACRO_SYMBOLS))
@@ -213,6 +250,7 @@ def analyze(breadth: dict | None = None) -> dict:
         peak = vix_s.tail(10).max()
         panic = bool(peak > 30 and vix_s.iloc[-1] < peak * 0.9 and
                      (breadth or {}).get("pct_above_50dma", 1) < 0.25)
+    sentiment = fear_greed(px, breadth, vix, term)
     gpr = gpr_index()
     events = event_calendar()
     near = [e for e in events if (date.fromisoformat(e["date"]) - date.today()).days <= 2]
@@ -233,6 +271,6 @@ def analyze(breadth: dict | None = None) -> dict:
         "regime": regime, "trend": trend, "volatility": vol, "risk_score": round(risk, 1), "risk_level": level,
         "components": {k: round(v, 3) for k, v in comp.items()},
         "vix": None if np.isnan(vix) else round(vix, 2), "vix_term_ratio": None if np.isnan(term) else round(term, 3),
-        "shocks": shocks, "panic_opportunity": panic, "gpr": gpr, "events": events, "events_near": near,
+        "shocks": shocks, "panic_opportunity": panic, "sentiment": sentiment, "gpr": gpr, "events": events, "events_near": near,
         "banner": banner, "rows": rows, "_px": px,
     }

@@ -112,8 +112,7 @@ def build_features(long, meta):
     close = close.loc[:, ~close.columns.duplicated()]
     panel = {k: pd.concat([pp[k] for pp, _ in panels], axis=1).sort_index() for k in ("Open", "High", "Low", "Close", "Volume")}
     panel = {k: v.loc[:, ~v.columns.duplicated()] for k, v in panel.items()}
-    frames_us = panels[0][1] if panels else {}
-    return snap, close, panel, frames_us
+    return snap, close, panel, panels
 
 
 def _adjust(feat: pd.DataFrame, horizon: str, mac: dict, earn: dict) -> tuple[pd.Series, pd.Series, pd.Series]:
@@ -151,6 +150,13 @@ def _adjust(feat: pd.DataFrame, horizon: str, mac: dict, earn: dict) -> tuple[pd
         flag(b("rates") < -0.5, "sensitive to rising yields", 0.85, 0.85)
     if sh.get("copper", 0) < 0:
         flag(b("copper") > 0.2, "sensitive to copper drop", 0.85, 0.85)
+    snt = (mac.get("sentiment") or {}).get("score")
+    if snt is not None and horizon == "short":
+        # contrarian tilt: in extreme greed demand more (chasing is riskier); in extreme fear oversold bounces work better
+        if snt >= 78:
+            mult *= 0.93
+        elif snt <= 22:
+            mult[feat.rsi14 < 35] *= 1.08
     if horizon == "short" and mac.get("events_near"):
         mult *= 0.92
     if horizon == "short" and mac.get("risk_score", 0) >= 60:
@@ -268,7 +274,7 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
     long = long[long.symbol.isin(keep)]
     meta = uni.set_index("symbol").loc[[s for s in uni.symbol if s in keep]].join(meta[["bucket"]], how="left")
     meta["bucket"] = meta["bucket"].fillna("ref")
-    snap, close, panel, frames_us = build_features(long, meta)
+    snap, close, panel, market_panels = build_features(long, meta)
     snap = snap.join(meta[["name", "exchange", "country", "etf", "bucket"]].rename(columns={"name": "uname"}))
 
     # ---------------- layer 1/2: macro, breadth, sectors, betas
@@ -305,6 +311,12 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
     efund = fundamentals.fetch_many(etf_c, snap.close.to_dict(), fmp_budget=0)
     fund.update(efund)
     flows = etf_flows({s: (efund.get(s) or {}).get("total_assets_etf") for s in etf_c}, snap.close.to_dict())
+    try:   # average tone of recent headlines across the candidates = news sentiment of the market
+        tones = [v.get("sentiment") for v in ev.values() if v.get("n_news")]
+        if tones and mac.get("sentiment") is not None:
+            mac["sentiment"]["news_tone"] = round(float(np.mean(tones)), 3)
+    except Exception:
+        pass
     fdf = pd.DataFrame.from_dict(fund, orient="index")
     edf = pd.DataFrame.from_dict(ev, orient="index")
     feat = snap.loc[pass2 + etf_c].copy()
@@ -446,15 +458,34 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
         bsum = backtest.bootstrap(liquid, force=force_backtest)
         if learning.BT_SAMPLES.exists():
             bt = pd.read_parquet(learning.BT_SAMPLES)
-    if bt is not None and not learning.load_model():
-        learning.train_model(bt, live if len(live) else None)
-    if bt is not None or len(live):
-        live_s = live if len(live) else pd.DataFrame()
-        if len(live_s):
-            weights = learning.update_weights(live_s, bt)
-            blob = learning.load_model()
-            if not blob or (date.today() - date.fromisoformat(blob.get("trained", "2000-01-01"))).days >= 7:
-                learning.train_model(bt, live_s)
+    # ---------------- whole-market learning: every liquid stock over the last ~12 months, not only our picks
+    mkt_samples, mkt_info = None, {}
+    try:
+        from . import market_learning as ml
+        us_p, us_f = market_panels[0]
+        main_us = [c for c in us_f["close"].columns if meta.get("bucket", pd.Series()).get(c) == "main"]
+        vix = macro_px["^VIX"] if "^VIX" in macro_px else pd.Series(dtype=float)
+        mkt_samples = ml.build_samples(us_f, us_p, main_us, us_p["Close"]["SPY"], vix)
+        names = meta["name"].to_dict() if "name" in meta else {}
+        missed = {}
+        for pp, ff in market_panels:
+            liq = [c for c in ff["close"].columns if meta.get("bucket", pd.Series()).get(c) == "main"]
+            part = ml.missed_winners(pp["Close"], ff, liq, hist, names)
+            for k, v in part.items():
+                if k not in missed:
+                    missed[k] = v
+                else:
+                    missed[k]["rows"] = sorted(missed[k]["rows"] + v["rows"], key=lambda r: -r["gain_pct"])[:12]
+        for v in missed.values():
+            v["kinds"] = {k: int(n) for k, n in pd.Series([r["kind"] for r in v["rows"]]).value_counts().items()}
+        mkt_info = {"n_samples": int(len(mkt_samples)), "factors": ml.factor_leadership(mkt_samples), "missed": missed}
+    except Exception as e:
+        log.warning("whole-market learning failed: %s", e)
+    live_s = live if len(live) else pd.DataFrame()
+    evidence = ml.strategy_evidence(mkt_samples) if mkt_samples is not None and len(mkt_samples) else None
+    if bt is not None or len(live_s) or evidence is not None:
+        weights = learning.update_weights(live_s, bt, recent=evidence)
+        learning.train_model(bt, live_s if len(live_s) else None, mkt_samples)
     weights = learning.load_weights()          # show the weights as updated by this run's learning step
     tr = learning.track_record(hist)
     hist_view = hist.sort_values("date", ascending=False).head(400)
@@ -504,7 +535,7 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
                      "pass2": int(len(pass2) + len(etf_c))},
         "market": {**mac, "breadth": br, "sectors": rot, "panic_etfs": panic},
         "tabs": out_tabs, "tab_labels": TABS,
-        "learning": {"weights": weights, "model": {k: blob[k] for k in ("auc", "n", "base_rate", "trained")} if blob else None,
+        "learning": {"market": mkt_info, "weights": weights, "model": {k: blob.get(k) for k in ("auc", "n", "n_market", "n_live", "base_rate", "trained")} if blob else None,
                      "backtest": bsum},
         "runtime_sec": round(time.time() - t0),
     }

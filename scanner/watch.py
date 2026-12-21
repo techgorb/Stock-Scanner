@@ -130,6 +130,9 @@ def build_report(pf_sum: dict, prev: dict | None, quotes: dict, hist: pd.DataFra
             lines["market"].append(f"{name}: {_f(q['change_pct'], 1)}% vs previous close ({q['price']:.2f}{ext}).")
     if mac:
         lines["market"].append(f"Risk score {mac['risk_score']:.0f}/100 ({mac['risk_level']}), regime {mac['regime'].replace('_', ' / ')} vol.")
+        sn = mac.get("sentiment") or {}
+        if sn.get("score") is not None:
+            lines["market"].append(f"Fear vs greed: {sn['score']}/100 ({sn['label']}).")
         if prev_mac and prev_mac.get("risk_score") is not None:
             d = mac["risk_score"] - prev_mac["risk_score"]
             if abs(d) >= 3:

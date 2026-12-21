@@ -486,6 +486,7 @@
     small_loss: ["📉", "Small loss", "warn"], big_loss: ["❌", "Big loss", "bad"] };
   const outcomeOf = (p) => (p.status === "target" ? "hit_target" : !isNum(p.return_pct) ? "flat" : p.return_pct > 2 ? "gained" : p.return_pct >= -2 ? "flat" : p.return_pct >= -8 ? "small_loss" : "big_loss");
   let DF = { list: "all", sort: "new", period: "all" };
+  let TR_MISS = "month";
 
   function summarySentence(c, total) {
     if (!total) return "";
@@ -607,7 +608,8 @@
       <div class="stat"><div class="l">My portfolio (gain/loss)</div><div class="v ${cls(mine.val - mine.cost)}">${cadSigned(mine.val - mine.cost)}</div><div class="l">today ${cadSigned(mine.day)}</div></div>
       <div class="stat"><div class="l">App's test portfolio (gain/loss)</div><div class="v ${cls(app.val - app.cost)}">${cadSigned(app.val - app.cost)}</div><div class="l">today ${cadSigned(app.day)}</div></div>
       <div class="stat"><div class="l">S&amp;P 500 today</div><div class="v ${cls(spy && spy.chg_1d)}">${spy ? pct(spy.chg_1d) : "–"}</div></div>
-      <div class="stat"><div class="l">Market risk</div><div class="v">${num(m.risk_score, 0)}<small>/100</small></div><div class="l">${esc(m.risk_level || "")}</div></div></div>`;
+      <div class="stat"><div class="l">Market risk</div><div class="v">${num(m.risk_score, 0)}<small>/100</small></div><div class="l">${esc(m.risk_level || "")}</div></div>
+      ${m.sentiment && isNum(m.sentiment.score) ? `<div class="stat"><div class="l">Fear vs greed</div><div class="v">${m.sentiment.score}<small>/100</small></div><div class="l">${esc(m.sentiment.label)}</div></div>` : ""}</div>`;
     const reps = (REPORTS || []).slice().reverse();
     if (!reps.length) return h + `<div class="card muted">The first daily summary appears after the next check (weekdays: pre-market, midday, after the close and after-hours).</div>`;
     h += `<h2>Latest check</h2>` + report(reps[0], true);
@@ -623,6 +625,15 @@
       <div class="stat"><div class="l">Market trend</div><div class="v">${esc(m.trend || "–")}</div><div class="l">${esc(m.volatility)} volatility</div></div>
       <div class="stat"><div class="l">VIX (fear index)</div><div class="v">${num(m.vix, 1)}</div></div>
       <div class="stat"><div class="l">Stocks in uptrend</div><div class="v">${pct((b.pct_above_50dma || 0) * 100, 0, false)}</div><div class="l">above 50-day average</div></div></div>`;
+    const sn = m.sentiment;
+    if (sn && isNum(sn.score)) {
+      const col = sn.score < 25 ? "var(--bad)" : sn.score < 45 ? "var(--warn)" : sn.score <= 55 ? "var(--muted)" : sn.score <= 75 ? "var(--good)" : "var(--good)";
+      h += `<div class="card"><h3>Market sentiment: fear vs greed</h3>
+        <div class="fg"><div class="fgbar"><i style="left:${sn.score}%;background:${col}"></i></div><div class="fglab"><span>Extreme fear</span><span>Neutral</span><span>Extreme greed</span></div></div>
+        <p><b style="font-size:20px">${sn.score}</b>/100 · <b>${esc(sn.label)}</b>. ${esc(sn.note)}${isNum(sn.news_tone) ? ` News tone across the candidates: ${sn.news_tone > 0.15 ? "positive" : sn.news_tone < -0.15 ? "negative" : "neutral"}.` : ""}</p>
+        <details><summary class="small">What goes into it</summary><table class="mini">${Object.entries(sn.components || {}).map(([k, v]) => `<tr><td class="l">${esc(k)}</td><td><div class="bar" style="min-width:110px"><i style="width:${v}%"></i></div></td><td>${v}</td></tr>`).join("")}</table>
+        <p class="small muted">0 = extreme fear, 100 = extreme greed. Short-term picks are tilted against the crowd at the extremes (more careful in extreme greed, favouring oversold bounces in extreme fear).</p></details></div>`;
+    }
     if (m.banner) h += `<div class="card note">${esc(m.banner)}</div>`;
     if ((m.panic_etfs || []).length) h += `<div class="card note good">Market-wide panic is easing: historically a good time to buy broad ETFs (${m.panic_etfs.map((e) => esc(e.symbol)).join(", ")}).</div>`;
     if ((m.events || []).length) h += `<div class="card"><h3>Coming up</h3><ul>${m.events.map((e) => `<li>${esc(fmtDate(e.date))} — ${esc(e.event)}</li>`).join("")}</ul></div>`;
@@ -670,10 +681,26 @@
         <table class="mini">${sw.map(([k, v]) => `<tr><td class="l">${esc(k.replace(/_/g, " "))}</td><td><div class="bar" style="min-width:90px"><i style="width:${Math.min(100, (v / 1.8) * 100)}%"></i></div></td><td>${num(v, 2)}</td><td class="muted">${isNum(hr[k]) ? pct(hr[k] * 100, 0, false) + " success" : ""}</td></tr>`).join("")}</table></div>
         <div class="card"><h3>How it learns</h3><ul class="small">
           <li>Every finished pick updates how much each strategy is trusted, separately for each market mood (rising, falling or sideways; calm or volatile). Recent results count more.</li>
-          <li>A success model (${L.model ? `trained on ${L.model.n} examples, accuracy score ${num(L.model.auc, 2)} where 0.5 = guessing` : "not trained yet"}) re-ranks candidates once it proves better than guessing.</li>
+          <li>A success model (${L.model ? `trained on ${num(L.model.n, 0)} examples${L.model.n_market ? `, ${num(L.model.n_market, 0)} of them from the whole market in the last 12 months` : ""}; accuracy score ${num(L.model.auc, 2)} where 0.5 = guessing` : "not trained yet"}) re-ranks candidates only once it proves better than guessing on data it never saw. ${L.model && L.model.auc < 0.55 ? "<b>Right now it does not, so it is switched off and has no influence.</b>" : ""}</li>
+          <li>Strategy trust also uses what each strategy would have earned across the whole market recently, not only the app's own picks.</li>
           <li>Targets adjust themselves per list: closer if picks keep running out of time, further if they hit easily.${Object.keys(w.reward_r || {}).length ? " Current target distances (× the risk): " + Object.entries(w.reward_r).map(([k, v]) => esc((PICK_TABS[k] || [k])[0]) + " " + num(v, 2)).join(", ") + "." : ""}</li>
           <li>It started from a ${L.backtest ? L.backtest.years + "-year" : ""} historical test so it did not begin from guesses.</li></ul>
           ${w.updated ? `<p class="small muted">Last updated ${esc(fmtDate(w.updated))}.</p>` : ""}</div></div>`;
+    }
+    const MK = (DATA.learning || {}).market || {};
+    if (MK.missed || MK.factors) {
+      const per = TR_MISS;
+      const mw = (MK.missed || {})[per];
+      const KIND = { picked: "✅ picked", news_jump: "📰 one-day news jump", no_setup: "↘ no setup yet", ranked_out: "🔢 ranked just outside", illiquid: "💧 too small / illiquid", data: "– not enough data" };
+      h += `<h2>Learning from the whole market</h2><p class="intro">Besides its own picks, every scan the app studies ${num(MK.n_samples || 0, 0)} real examples from all liquid stocks over the last 12 months: what each stock looked like and what happened next. The success model and the strategy trust are trained on these too, with recent months counting more.</p>`;
+      if (mw) {
+        const k = mw.kinds || {};
+        h += `<div class="card"><h3>Biggest gainers: did we catch them?</h3><div class="chips">${[["week", "Last week"], ["month", "Last month"], ["quarter", "Last 3 months"]].map(([key, l]) => `<button class="chip" data-miss="${key}" aria-pressed="${key === per}">${l}</button>`).join("")}</div>
+          <p class="small">Top ${mw.rows.length} gainers since ${esc(fmtDate(mw.since))}: <b>${k.picked || 0}</b> picked, <b>${k.news_jump || 0}</b> jumped on one surprise news day, <b>${k.no_setup || 0}</b> had no setup before rising, <b>${k.ranked_out || 0}</b> ranked just outside the list${k.illiquid ? `, <b>${k.illiquid}</b> too small to trade safely` : ""}.</p>
+          <div class="tbl flat"><table><thead><tr><th class="l">Stock</th><th>Gain</th><th class="l">Picked?</th><th class="l">Why / why not</th></tr></thead><tbody>${mw.rows.map((r) => `<tr><td class="l"><a class="sym" href="${yahoo(r.symbol)}" target="_blank" rel="noopener">${esc(r.symbol)}</a><div class="nm">${esc(r.name || "")}</div></td><td class="up">${pct(r.gain_pct)}</td><td class="l">${KIND[r.kind] || esc(r.kind)}</td><td class="l wrap">${esc(r.reason)}</td></tr>`).join("")}</tbody></table></div></div>`;
+      }
+      const tr = (MK.factors || {}).traits || [];
+      if (tr.length) h += `<div class="card"><h3>What is working in the market now</h3><p class="small muted">${esc(MK.factors.note)}</p><table class="mini"><tr><th class="l">Trait</th><th>Last 3 months</th><th>Last 12 months</th></tr>${tr.map((t) => `<tr><td class="l">${esc(t.trait)}</td><td class="${cls(t.ic_3m)}">${t.ic_3m > 0 ? "+" : ""}${num(t.ic_3m, 3)}</td><td class="${cls(t.ic_12m)}">${t.ic_12m > 0 ? "+" : ""}${num(t.ic_12m, 3)}</td></tr>`).join("")}</table></div>`;
     }
     const picks = (TRACK && TRACK.picks) || [];
     if (picks.length) h += `<h2>All picks</h2><div class="tbl"><table><thead><tr><th class="l">Picked</th><th class="l">Stock</th><th class="l">List</th><th>Entry</th><th>Now / exit</th><th>Return</th><th>vs market</th><th class="l">Status</th></tr></thead><tbody>${picks.slice(0, 300).map((p) => `<tr><td class="l">${esc(fmtDate(p.date))}</td><td class="l"><a class="sym" href="${yahoo(p.symbol)}" target="_blank" rel="noopener">${esc(p.symbol)}</a></td><td class="l">${esc((PICK_TABS[p.tab] || [p.tab])[0])}</td><td>${price(p.entry)}</td><td>${price(p.last_price)}</td><td class="${cls(p.return_pct)}">${pct(p.return_pct)}</td><td class="${cls(p.excess_pct)}">${pct(p.excess_pct)}</td><td class="l">${p.status === "target" ? "✅ target" : p.status === "stop" ? "❌ stopped" : p.status === "expired" ? "⏱ time up" : "open"}</td></tr>`).join("")}</tbody></table></div>`;
@@ -697,6 +724,7 @@
     const bind = (id, key, ev = "change") => { const el = $(id); if (el) el.addEventListener(ev, () => { F[key] = el.type === "checkbox" ? el.checked : el.value; save(); render(); const again = $(id); if (again && ev === "input") { again.focus(); again.setSelectionRange && again.type === "search" && again.setSelectionRange(again.value.length, again.value.length); } }); };
     bind("#f-sort", "sort"); bind("#f-q", "q", "input"); bind("#f-pmin", "pmin"); bind("#f-pmax", "pmax"); bind("#f-cmin", "cmin"); bind("#f-umin", "umin"); bind("#f-done", "done");
     $$("[data-per]").forEach((b) => (b.onclick = () => { DF.period = b.dataset.per; render(); }));
+    $$("[data-miss]").forEach((b) => (b.onclick = () => { TR_MISS = b.dataset.miss; render(); }));
     const dl = $("#df-list"); if (dl) dl.onchange = () => { DF.list = dl.value; render(); };
     const ds = $("#df-sort"); if (ds) ds.onchange = () => { DF.sort = ds.value; render(); };
     const rs = $("#f-reset"); if (rs) rs.onclick = () => { F = { ...F_DEFAULT }; save(); render(); };

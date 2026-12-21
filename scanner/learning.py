@@ -73,7 +73,8 @@ def success_value(status: str, ret: float, entry: float, stop: float) -> float:
     return float(np.clip(0.5 + ret / (2 * max(risk, 1e-3)), 0, 1))
 
 
-def update_weights(samples: pd.DataFrame, prior: pd.DataFrame | None = None, prior_strength: float = 25.0) -> dict:
+def update_weights(samples: pd.DataFrame, prior: pd.DataFrame | None = None, prior_strength: float = 25.0,
+                   recent: pd.DataFrame | None = None, recent_strength: float = 40.0) -> dict:
     """samples: closed live picks [date, strategy, regime, success, factor scores...].
     prior: backtest samples with the same columns (down-weighted so live results dominate over time)."""
     w = load_weights()
@@ -90,9 +91,13 @@ def update_weights(samples: pd.DataFrame, prior: pd.DataFrame | None = None, pri
 
     live = stats(samples, True)
     bt = stats(prior, False)
+    mk = stats(recent, True)      # last ~12 months of the whole market (recency-weighted)
     glob_bt = prior.groupby("strategy")["success"].mean().to_dict() if prior is not None and len(prior) else {}
     glob_live = samples.groupby("strategy")["success"].mean().to_dict() if samples is not None and len(samples) else {}
     # "neutral" = the average success rate across tested strategies, so untested strategies are not favoured
+    if recent is not None and len(recent):
+        glob_mk = recent.groupby("strategy")["success"].mean().to_dict()
+        glob_bt = {k: 0.5 * glob_bt.get(k, v) + 0.5 * v for k, v in glob_mk.items()} | {k: v for k, v in glob_bt.items() if k not in glob_mk}
     neutral = float(np.mean(list(glob_bt.values()))) if glob_bt else 0.45
     w["neutral_rate"] = round(neutral, 4)
     counts = {}
@@ -110,6 +115,12 @@ def update_weights(samples: pd.DataFrame, prior: pd.DataFrame | None = None, pri
                 scale = min(1.0, prior_strength / bn) if bn else 0
                 a += float(b_row.a.iloc[0]) * scale
                 n += bn * scale
+            m_row = mk[(mk.strategy == s) & (mk.regime == r)]
+            if len(m_row):   # what actually happened in the real market recently, capped so it informs but does not dominate
+                mn = float(m_row.n.iloc[0])
+                scale = min(1.0, recent_strength / mn) if mn else 0
+                a += float(m_row.a.iloc[0]) * scale
+                n += mn * scale
             l_row = live[(live.strategy == s) & (live.regime == r)]
             if len(l_row):
                 a += float(l_row.a.iloc[0])
@@ -316,12 +327,13 @@ def _codes(df: pd.DataFrame) -> pd.DataFrame:
     return d
 
 
-def train_model(bt: pd.DataFrame | None, live: pd.DataFrame | None) -> dict:
-    """Gradient boosting on (backtest + live) samples. Walk-forward: train on older 75%, test on newest 25%."""
+def train_model(bt: pd.DataFrame | None, live: pd.DataFrame | None, market: pd.DataFrame | None = None) -> dict:
+    """Gradient boosting on backtest + whole-market (last 12 months) + live pick samples.
+    Walk-forward: train on the older 75%, test on the newest 25% (never on data it trained on)."""
     from sklearn.ensemble import HistGradientBoostingClassifier
     from sklearn.metrics import roc_auc_score
 
-    parts = [p for p in (bt, live) if p is not None and len(p)]
+    parts = [p for p in (bt, live, market) if p is not None and len(p)]
     if not parts:
         return {}
     d = _codes(pd.concat(parts, ignore_index=True))
@@ -329,7 +341,9 @@ def train_model(bt: pd.DataFrame | None, live: pd.DataFrame | None) -> dict:
     if len(d) < 300:
         return {"status": f"not enough samples ({len(d)})"}
     y = (d["success"] >= 0.5).astype(int)
-    wts = np.where(d.get("source", pd.Series("bt", index=d.index)).eq("live"), 3.0, 1.0)
+    src = d.get("source", pd.Series("bt", index=d.index))
+    age = (pd.Timestamp(date.today()) - pd.to_datetime(d["date"])).dt.days.clip(lower=0)
+    wts = np.where(src.eq("live"), 3.0, np.where(src.eq("market"), 1.5 * 0.5 ** (age / 120), 1.0)).astype(float)
     X = d[ML_FEATURES].astype(float)
     cut = int(len(d) * 0.75)
     m = HistGradientBoostingClassifier(max_iter=200, learning_rate=0.05, max_leaf_nodes=15, l2_regularization=1.0,
@@ -341,6 +355,7 @@ def train_model(bt: pd.DataFrame | None, live: pd.DataFrame | None) -> dict:
         auc = float("nan")
     m.fit(X, y, sample_weight=wts)
     MODEL_FILE.write_bytes(pickle.dumps({"model": m, "features": ML_FEATURES, "auc": auc, "n": len(d),
+                                         "n_market": int(src.eq("market").sum()), "n_live": int(src.eq("live").sum()),
                                          "base_rate": float(y.mean()), "trained": date.today().isoformat()}))
     log.info("Success model trained on %d samples, walk-forward AUC %.3f", len(d), auc)
     return {"status": "ok", "n": len(d), "auc": round(auc, 3), "base_rate": round(float(y.mean()), 3)}
