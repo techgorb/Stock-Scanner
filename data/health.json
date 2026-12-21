@@ -1,7 +1,7 @@
 {
-"checked": "2026-12-21 14:53 ET",
+"checked": "2026-12-21 15:22 ET",
 "counts": {
-"ok": 47,
+"ok": 50,
 "warn": 3,
 "fail": 0
 },
@@ -94,7 +94,7 @@
 "area": "Global risk",
 "check": "Risk score & market mood",
 "status": "ok",
-"detail": "risk 22.7, mood sideways_low, 7 components"
+"detail": "risk 22.6, mood sideways_low, 7 components"
 },
 {
 "area": "Global risk",
@@ -112,13 +112,13 @@
 "area": "Global risk",
 "check": "Market refreshed today",
 "status": "ok",
-"detail": "last refresh 2026-12-21 14:53 ET"
+"detail": "last refresh 2026-12-21 15:19 ET"
 },
 {
 "area": "Sentiment",
 "check": "Fear vs greed gauge",
 "status": "ok",
-"detail": "59/100 Greed, 7 gauges"
+"detail": "60/100 Greed, 7 gauges"
 },
 {
 "area": "Sentiment",
@@ -247,6 +247,24 @@
 "detail": "100% of picks were checked against the tested rules; 2 carry a history note"
 },
 {
+"area": "Theme radar",
+"check": "Themes tracked",
+"status": "ok",
+"detail": "27 themes, updated 2026-12-21 20:22"
+},
+{
+"area": "Theme radar",
+"check": "News buzz measured (Finnhub)",
+"status": "ok",
+"detail": "96% of themes have news-buzz counts"
+},
+{
+"area": "Theme radar",
+"check": "Radar tested on 6 years of prices",
+"status": "ok",
+"detail": "'Hot' themes: 2.92% vs S&P 500 over the next month (1.52% vs an average theme, better in 6 of 7 years)"
+},
+{
 "area": "Daily tracking",
 "check": "Open picks checked against prices",
 "status": "ok",
@@ -262,13 +280,13 @@
 "area": "Daily tracking",
 "check": "Live prices (incl. pre/after-hours)",
 "status": "ok",
-"detail": "151 live quotes at 2026-12-21 14:53 ET"
+"detail": "151 live quotes at 2026-12-21 15:22 ET"
 },
 {
 "area": "Daily tracking",
 "check": "Daily summary written",
 "status": "ok",
-"detail": "last summary 2026-12-21 14:53 ET"
+"detail": "last summary 2026-12-21 15:22 ET"
 },
 {
 "area": "Stock pages",
@@ -280,7 +298,7 @@
 "area": "Portfolios",
 "check": "Portfolios revalued today",
 "status": "ok",
-"detail": "last valued 2026-12-21 14:53 ET"
+"detail": "last valued 2026-12-21 15:19 ET"
 },
 {
 "area": "Portfolios",
