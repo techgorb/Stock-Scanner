@@ -19,7 +19,7 @@ from .fundamentals import sec_cik
 log = logging.getLogger(__name__)
 
 # --------------------------------------------------------------------------- earnings calendar
-def earnings_calendar(days: int = 60) -> dict[str, str]:
+def earnings_calendar(days: int = 100) -> dict[str, str]:
     """symbol -> next earnings date (ISO). One bulk call (Finnhub, else Alpha Vantage)."""
     out: dict[str, str] = {}
     today = date.today()

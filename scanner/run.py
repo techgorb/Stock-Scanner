@@ -175,8 +175,24 @@ def _adjust(feat: pd.DataFrame, horizon: str, mac: dict, earn: dict) -> tuple[pd
     return mult, tighten, flags
 
 
+def _context_reason(r, fit_w, labels) -> str:
+    out = []
+    sr = r.get("sector_rank")
+    if pd.notna(sr) and isinstance(r.get("sector"), str):
+        if sr >= 0.75:
+            out.append(f"its sector ({r['sector']}) is one of the strongest right now")
+        elif sr <= 0.25:
+            out.append(f"note: its sector ({r['sector']}) is one of the weakest right now")
+    if fit_w:
+        from .context import fit_reasons
+        fr = fit_reasons(r, fit_w, labels or {})
+        if fr and (r.get("trend_fit") or 0) >= 0.6:
+            out.append("matches what is working in the market now (" + ", ".join(fr) + ")")
+    return (" " + "; ".join(out)[0].upper() + "; ".join(out)[1:] + ".") if out else ""
+
+
 def score_tab(feat, sig, fsc, tab, horizon, strategies, weights, regime, mac, earn, model, close, n=TOP_N, sector_cap=3,
-              etf_info=None):
+              etf_info=None, fit_w=None, trait_labels=None):
     wts = weights["strategy"].get(regime, {})
     fw = weights["factor"].get(tab, weights["factor"].get(horizon, {}))
     strat_mat = pd.DataFrame({s: sig[s] * wts.get(s, 1.0) for s in strategies})
@@ -186,6 +202,13 @@ def score_tab(feat, sig, fsc, tab, horizon, strategies, weights, regime, mac, ea
     comp = 0.55 * strat_part + 0.45 * fac_part
     mult, tighten, flags = _adjust(feat, horizon, mac, earn)
     comp = comp * mult * (strat_part > 0.05)
+    # sector strength: stocks in leading sectors tend to keep leading (rank 1 = best sector, 0 = worst)
+    srank = pd.to_numeric(feat.get("sector_rank", pd.Series(np.nan, index=feat.index)), errors="coerce").fillna(0.5)
+    sfav = pd.to_numeric(feat.get("sector_favored", pd.Series(0.0, index=feat.index)), errors="coerce").fillna(0)
+    comp = comp * (0.85 + 0.30 * srank) * (1 + 0.03 * sfav)
+    # what's working now: traits that led the whole market over the last 3 months
+    tfit = pd.to_numeric(feat.get("trend_fit", pd.Series(0.5, index=feat.index)), errors="coerce").fillna(0.5)
+    comp = comp * (0.90 + 0.20 * tfit)
     if tab == "etf" and etf_info:
         # what the fund holds matters as much as its chart: fees, size, concentration and the health of its holdings
         q = pd.Series({k: v.get("quality", 0.5) for k, v in etf_info.items()}).reindex(comp.index).fillna(0.45)
@@ -238,7 +261,10 @@ def score_tab(feat, sig, fsc, tab, horizon, strategies, weights, regime, mac, ea
             "sector": r.get("sector"), "price": round(float(r.close), 4), **lv,
             "confidence": conf, "score": round(float(r.score) * 100, 1), "strategy": r.strategy,
             "strategy_label": STRATEGIES[r.strategy]["label"],
-            "reason": ((etf.describe(etf_info[sym]) + " ") if (etf_info and sym in etf_info) else "") + reasons(r, r.strategy),
+            "reason": ((etf.describe(etf_info[sym]) + " ") if (etf_info and sym in etf_info) else "") + reasons(r, r.strategy)
+                      + _context_reason(r, fit_w, trait_labels),
+            "sector_rank": None if pd.isna(r.get("sector_rank")) else round(float(r.get("sector_rank")), 2),
+            "sector_etf": r.get("sector_etf"), "trend_fit": round(float(r.get("trend_fit", 0.5)), 2),
             "warnings": list(r.warn_flags), "position_size_pct": portfolio.position_size(lv["entry"], lv["stop"], mac["risk_score"], spec),
             "factor_scores": {g: round(float(fsc.at[sym, g]) * 100) for g in fsc.columns},
             "pe": r.get("pe"), "fwd_pe": r.get("fwd_pe"), "piotroski": r.get("piotroski"), "altman_z": r.get("altman_z"),
@@ -289,10 +315,29 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
     regime = mac["regime"]
     weights = learning.load_weights()
 
+    # ---------------- whole-market learning, part 1 (before ranking, so "what's working now" can shape the picks)
+    from . import context
+    from . import market_learning as ml
+    mkt_samples, mkt_info = None, {}
+    vix_series = macro_px["^VIX"] if "^VIX" in macro_px else pd.Series(dtype=float)
+    sector_map = {sym: breadth.SECTOR_TO_ETF.get(g) for sym, g in snap.get("sector_guess", pd.Series(dtype=object)).items()
+                  if isinstance(g, str)}
+    try:
+        us_p, us_f = market_panels[0]
+        main_us = [c for c in us_f["close"].columns if meta.get("bucket", pd.Series()).get(c) == "main"]
+        mkt_samples = ml.build_samples(us_f, us_p, main_us, us_p["Close"]["SPY"], vix_series, sector_map=sector_map)
+        mkt_info = {"n_samples": int(len(mkt_samples)), "factors": ml.factor_leadership(mkt_samples)}
+    except Exception as e:
+        log.warning("whole-market learning failed: %s", e)
+    traits = (mkt_info.get("factors") or {}).get("traits", [])
+    mctx = context.market_features(br, snap, mac.get("vix"))
+
     # ---------------- pass 1 ranking -> pass 2 candidate list
     sig1 = strategy_signals(snap)
     fs1 = factor_scores(snap)
     pre = 0.6 * sig1.max(axis=1) + 0.4 * fs1["technical"]
+    sec1 = context.sector_strength(snap, snap, rot.get("favored"))
+    pre = pre * (0.9 + 0.2 * sec1["sector_rank"].reindex(pre.index).fillna(0.5))
     main = snap[snap.bucket == "main"]
     dipc = main[(main.drop_atr >= 2) & (main.was_above200 > 0) & (main.drawdown20 <= -0.06)]
     cand = list(pre.loc[main.index].nlargest(PASS2_CANDIDATES - 60).index)
@@ -347,6 +392,16 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
         feat["spread_est"] = ((a - b) / ((a + b) / 2)).where((a > 0) & (b > 0) & (a >= b))
     sect_ret5 = {breadth.US_SECTORS[e]: snap.at[e, "ret5"] for e in breadth.US_SECTORS if e in snap.index}
     feat["rs5_sector"] = feat.ret5 - feat.sector.map(sect_ret5).fillna(snap.at["SPY", "ret5"] if "SPY" in snap.index else 0)
+    # sector strength, "what's working now" fit and market context for every candidate
+    feat = feat.join(context.sector_strength(feat, snap, rot.get("favored")), how="left")
+    for k, v in mctx.items():
+        feat[k] = v
+    fit, fit_w = context.fit_score(feat, traits)
+    feat["trend_fit"] = fit
+    for k in fit_w:
+        x = pd.to_numeric(feat[k], errors="coerce")
+        feat[f"_z_{k}"] = ((x - x.mean()) / x.std()).clip(-3, 3) if x.std() > 0 else 0.0
+    trait_labels = {t["key"]: t["trait"] for t in traits}
     sig = strategy_signals(feat)
     fsc = factor_scores(feat)
     model = learning.load_model()
@@ -358,7 +413,8 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
     for hz in ("short", "medium", "long"):
         strats = [s for s, v in STRATEGIES.items() if hz in v["horizons"]]
         pool = stocks.loc[[s for s in stocks.index if s not in used]]      # each stock in one horizon tab only
-        out_tabs[hz] = score_tab(pool, sig.loc[pool.index], fsc.loc[pool.index], hz, hz, strats, weights, regime, mac, earn, model, close)
+        out_tabs[hz] = score_tab(pool, sig.loc[pool.index], fsc.loc[pool.index], hz, hz, strats, weights, regime, mac, earn, model, close,
+                                 fit_w=fit_w, trait_labels=trait_labels)
         used |= {r["symbol"] for r in out_tabs[hz]}
     etfs = feat.loc[etf_c]
     fav = set(rot["favored"])
@@ -367,14 +423,15 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
     etf_info = {s: etf.analyze(s, _s(feat.at[s, "uname"]) or s, profs.get(s) or {}, snap, fs1["technical"]) for s in etf_c}
     out_tabs["etf"] = score_tab(etfs, sig_e, fsc.loc[etf_c], "etf", "medium",
                                 ["momentum_12_1", "low_vol_defensive", "momentum_breakout"], weights, regime, mac, earn, model, close,
-                                sector_cap=TOP_N, etf_info=etf_info)
+                                sector_cap=TOP_N, etf_info=etf_info, fit_w=fit_w, trait_labels=trait_labels)
     spec = feat.loc[spec_c]
     spec = spec[(spec.get("altman_z", pd.Series(np.nan, index=spec.index)).fillna(2) >= 1.1)
                 & (spec.get("dilution_1y", pd.Series(np.nan, index=spec.index)).fillna(0) < 0.25)
                 & (spec.spread_proxy < 0.09) & (spec.zero_vol_days == 0)]
     out_tabs["speculative"] = score_tab(spec, sig.loc[spec.index], fsc.loc[spec.index], "speculative", "short",
                                         ["momentum_breakout", "post_earnings_drift", "oversold_bounce", "revisions_insider"],
-                                        weights, regime, mac, earn, model, close, n=TOP_N, sector_cap=4)
+                                        weights, regime, mac, earn, model, close, n=TOP_N, sector_cap=4,
+                                        fit_w=fit_w, trait_labels=trait_labels)
     for r in out_tabs["speculative"]:
         r["warnings"] = ["SPECULATIVE: penny stock, high risk of large losses"] + r["warnings"]
     # dip & reversal
@@ -465,14 +522,9 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
         event_history.update(close[cols], macro.fomc_dates())
     except Exception as e:
         log.warning("event history failed: %s", e)
-    # ---------------- whole-market learning: every liquid stock over the last ~12 months, not only our picks
-    mkt_samples, mkt_info = None, {}
+    # ---------------- whole-market learning, part 2: missed winners (needs the pick history)
     try:
         from . import market_learning as ml
-        us_p, us_f = market_panels[0]
-        main_us = [c for c in us_f["close"].columns if meta.get("bucket", pd.Series()).get(c) == "main"]
-        vix = macro_px["^VIX"] if "^VIX" in macro_px else pd.Series(dtype=float)
-        mkt_samples = ml.build_samples(us_f, us_p, main_us, us_p["Close"]["SPY"], vix)
         names = meta["name"].to_dict() if "name" in meta else {}
         missed = {}
         for pp, ff in market_panels:
@@ -485,9 +537,9 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
                     missed[k]["rows"] = sorted(missed[k]["rows"] + v["rows"], key=lambda r: -r["gain_pct"])[:12]
         for v in missed.values():
             v["kinds"] = {k: int(n) for k, n in pd.Series([r["kind"] for r in v["rows"]]).value_counts().items()}
-        mkt_info = {"n_samples": int(len(mkt_samples)), "factors": ml.factor_leadership(mkt_samples), "missed": missed}
+        mkt_info["missed"] = missed
     except Exception as e:
-        log.warning("whole-market learning failed: %s", e)
+        log.warning("missed-winners report failed: %s", e)
     live_s = live if len(live) else pd.DataFrame()
     evidence = ml.strategy_evidence(mkt_samples) if mkt_samples is not None and len(mkt_samples) else None
     if bt is not None or len(live_s) or evidence is not None:
@@ -555,6 +607,11 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
     (DATA_DIR / "latest.json").write_text(json.dumps(_clean(result), separators=(",", ":")))
     (DATA_DIR / "track_record.json").write_text(json.dumps(_clean({"summary": tr, "picks": hist_view}), separators=(",", ":")))
     log.info("Done in %.0fs. Picks: %s", time.time() - t0, {k: len(v) for k, v in out_tabs.items()})
+    try:
+        from . import health
+        health.run()
+    except Exception as e:
+        log.warning("health check failed: %s", e)
     return result
 
 

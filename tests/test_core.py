@@ -115,3 +115,47 @@ def test_train_model_mixed_dates(tmp_path, monkeypatch):
     mkt = mk(300, "market", pd.Timestamp("2026-11-01"))
     out = learning.train_model(bt, live, mkt)
     assert out["status"] == "ok"
+
+
+def test_trailing_and_half_profit(tmp_path, monkeypatch):
+    from scanner import paper, watch
+    monkeypatch.setattr(paper, "PORTFOLIO_FILE", tmp_path / "p.json")
+    pf = paper.load()
+    q = {"XYZ": {"price": 100.0, "time": "t", "session": "regular"}, "CAD=X": {"price": 1.0}}
+    paper.buy(pf, "XYZ", 5000, q, source="auto", target=120.0, stop=90.0, hold_until="2099-01-01")
+    pos = pf["positions"][0]
+    # +1.1R -> break-even stop, no sale
+    watch.auto_trade(pf, {}, {**q, "XYZ": {**q["XYZ"], "price": 111.0}})
+    assert pos["stop"] == 100.0 and pos["qty"] > 0
+    # target -> half sold, target removed, rest kept
+    qty0 = pos["qty"]
+    watch.auto_trade(pf, {}, {**q, "XYZ": {**q["XYZ"], "price": 121.0}})
+    assert pos.get("half_taken") and abs(pos["qty"] - qty0 / 2) < 1e-6 and pos.get("target") is None
+    # new high 130 -> trailing stop 130 - 15 = 115; drop to 114 -> sold with a gain
+    watch.auto_trade(pf, {}, {**q, "XYZ": {**q["XYZ"], "price": 130.0}})
+    assert abs(pos["stop"] - 115.0) < 1e-6
+    notes = watch.auto_trade(pf, {}, {**q, "XYZ": {**q["XYZ"], "price": 114.0}})
+    assert not [p for p in pf["positions"] if p["symbol"] == "XYZ"]
+    assert any("trailing stop" in n for n in notes)
+    sells = [t for t in pf["trades"] if t["action"] == "SELL"]
+    assert len(sells) == 2 and all(t["pnl_cad"] > 0 for t in sells)
+
+
+def test_sector_strength_and_fit():
+    from scanner import context
+    snap = pd.DataFrame({"ret63": [0.05, 0.20, -0.10, 0.04], "ret21": [0.01, 0.05, -0.03, 0.01]},
+                        index=["SPY", "XLK", "XLE", "XIU.TO"])
+    df = pd.DataFrame({"sector": ["Technology", "Energy", "Unknown"]}, index=["AAA", "BBB", "CCC"])
+    s = context.sector_strength(df, snap)
+    assert s.at["AAA", "sector_rank"] > s.at["BBB", "sector_rank"]
+    assert abs(s.at["AAA", "sector_rs63"] - 0.15) < 1e-9 and pd.isna(s.at["CCC", "sector_rank"])
+    d = pd.DataFrame({"dist_52w_high": [-0.01, -0.3, -0.1], "adx": [40, 10, 20]}, index=list("abc"))
+    fit, w = context.fit_score(d, [{"key": "dist_52w_high", "ic_3m": 0.08}, {"key": "adx", "ic_3m": 0.05}])
+    assert fit["a"] > fit["c"] > fit["b"] and set(w) == {"dist_52w_high", "adx"}
+
+
+def test_context_reason_mentions_working_traits():
+    from scanner.run import _context_reason
+    r = pd.Series({"sector": "Healthcare", "sector_rank": 0.9, "trend_fit": 0.85, "_z_dist_52w_high": 1.4, "_z_adx": 0.1})
+    txt = _context_reason(r, {"dist_52w_high": 0.08, "adx": 0.05}, {"dist_52w_high": "close to 52-week high", "adx": "strong trend (ADX)"})
+    assert "strongest" in txt and "close to 52-week high" in txt and "strong trend" not in txt

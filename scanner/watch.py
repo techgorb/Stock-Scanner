@@ -18,6 +18,7 @@ import numpy as np
 import pandas as pd
 
 from . import learning, macro, paper
+from .context import trailing_stop
 from .config import DATA_DIR
 from .prices import _download, to_panel
 
@@ -51,11 +52,29 @@ def auto_trade(pf: dict, latest: dict, quotes: dict) -> list[str]:
         if not q or not q.get("price") or not (pos.get("source") == "auto" or pos.get("auto_exit")):
             continue
         px = q["price"]
+        # trailing stop: break-even after +1R, then 1.5R below the highest price once +2R (never moves down)
+        stop0 = pos.setdefault("stop0", pos.get("stop"))
+        pos["high"] = max(pos.get("high") or pos["buy_price"], px)
+        if stop0:
+            new_stop, note = trailing_stop(pos["buy_price"], stop0, pos["high"])
+            if note and new_stop > (pos.get("stop") or 0) + 1e-9:
+                notes.append(f"Raised the stop on {pos['symbol']} to {new_stop:.2f}: {note}.")
+                pos["stop"] = new_stop
+                pos["stop_note"] = note
         why = None
         if pos.get("stop") and px <= pos["stop"]:
-            why = f"hit stop-loss ({pos['stop']:.2f})"
-        elif pos.get("target") and px >= pos["target"]:
-            why = f"hit target ({pos['target']:.2f})"
+            trailed = stop0 and pos["stop"] > stop0
+            why = f"hit {'trailing ' if trailed else ''}stop ({pos['stop']:.2f})"
+        elif pos.get("target") and px >= pos["target"] and not pos.get("half_taken"):
+            # take half the profit at the target, let the rest run with the trailing stop
+            tr = paper.sell(pf, pos, quotes, f"took half profit at target ({pos['target']:.2f})", qty=pos["qty"] / 2)
+            if tr:
+                pos["half_taken"] = True
+                pos["target_hit"] = pos.pop("target")
+                pos["stop"] = max(pos.get("stop") or 0, pos["buy_price"])
+                notes.append(f"SOLD HALF of {pos['symbol']} at the target {px:.2f} (+C${tr['pnl_cad']:,.0f}); the rest keeps running "
+                             f"with its stop raised to {pos['stop']:.2f}.")
+            continue
         elif pos.get("hold_until") and today > date.fromisoformat(pos["hold_until"]):
             why = "holding period ended"
         if why:
@@ -277,6 +296,11 @@ def run() -> dict:
     hv = hist.sort_values("date", ascending=False).head(400).drop(columns=["features"]).replace({np.nan: None}).to_dict(orient="records")
     (DATA_DIR / "track_record.json").write_text(json.dumps({"summary": tr, "picks": hv}, separators=(",", ":"), default=str))
     log.info("Report: %s", rep["sections"]["headline"][0])
+    try:
+        from . import health
+        health.run()
+    except Exception as e:
+        log.warning("health check failed: %s", e)
     return rep
 
 

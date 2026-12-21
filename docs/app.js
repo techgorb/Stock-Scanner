@@ -31,7 +31,7 @@
   const PAGES = [
     ["today", "Today"], ["picks", "Picks"], ["done", "Finished Picks"], ["mine", "My Portfolio"], ["app", "App's Test Portfolio"], ["analyze", "Analyze a Stock"], ["market", "Market"], ["track", "Track Record"], ["admin", "⚙ Admin"],
   ];
-  let DATA = null, TRACK = null, PF = null, REPORTS = null, WATCH = null, EVH = null;
+  let DATA = null, TRACK = null, PF = null, REPORTS = null, WATCH = null, EVH = null, HEALTH = null;
   let page = "today";
   const ROWS = {};   // rows by key for buttons
 
@@ -266,6 +266,15 @@
     render();
   }
 
+  function healthHtml() {
+    if (!HEALTH || !HEALTH.checks) return `<div class="card muted">The system health check appears after the next scan or price check.</div>`;
+    const ic = { ok: "✅", warn: "⚠️", fail: "❌" };
+    const c = HEALTH.counts || {};
+    const rows = HEALTH.checks.slice().sort((a, b) => ({ fail: 0, warn: 1, ok: 2 }[a.status] - { fail: 0, warn: 1, ok: 2 }[b.status]));
+    return `<h2>System health</h2><p class="intro">After every scan and price check the app tests each feature against what it should produce. Checked ${esc(HEALTH.checked)}: <b>${c.ok || 0} ✅ working</b>, <b>${c.warn || 0} ⚠️ worth a look</b>, <b>${c.fail || 0} ❌ not working</b>.</p>
+      <div class="tbl"><table><thead><tr><th class="l">Area</th><th class="l">Check</th><th class="l">Status</th><th class="l">Detail</th></tr></thead><tbody>${rows.map((x) => `<tr><td class="l">${esc(x.area)}</td><td class="l">${esc(x.check)}</td><td class="l">${ic[x.status]}</td><td class="l wrap">${esc(x.detail)}</td></tr>`).join("")}</tbody></table></div>`;
+  }
+
   function adminPage() {
     if (!ADM.settings && !ADM.loading) adminLoad();
     const st = ADM.settings || { paused: false, scan_days: ["mon", "thu"], scan_session: "after_close", watch_sessions: WATCH_NAMES.map(([k]) => k) };
@@ -287,6 +296,7 @@
         <p class="small"><b>Daily price checks (Mon-Fri):</b></p>${WATCH_NAMES.map(([k, l]) => `<label class="chk"><input type="checkbox" id="ad-w-${k}" ${st.watch_sessions.includes(k) ? "checked" : ""}> ${l}</label>`).join("")}
         <div class="mbtns"><button class="btn" id="ad-save">Save schedule</button></div>
         <p class="small muted">GitHub can start scheduled runs up to ~30-60 minutes late when it is busy.</p></div></div>
+      ${healthHtml()}
       <h2>Recent runs</h2>`;
     const runs = ADM.runs;
     if (runs === null) h += `<div class="card muted">Loading…</div>`;
@@ -804,6 +814,21 @@
   }
   const last = (ser) => (ser && ser.close.length ? ser.close[ser.close.length - 1] : null);
 
+  // same rule as the app's test portfolio: break-even after +1R, then 1.5R below the highest price after +2R
+  function trailFor(entry, stop0, high) {
+    if (!isNum(entry) || !isNum(stop0) || !isNum(high) || entry <= stop0) return [stop0, null];
+    const R = entry - stop0;
+    let st = stop0, note = null;
+    if (high >= entry + R) { st = Math.max(st, entry); note = "break-even: the price has been 1× the risk above entry"; }
+    if (high >= entry + 2 * R && high - 1.5 * R > st) { st = high - 1.5 * R; note = "trailing: 1.5× the risk below the highest price since entry"; }
+    return [st, note];
+  }
+  function highSince(det, d) {
+    if (!det || !d) return null;
+    const v = det.close.filter((_, i) => det.dates[i] >= d);
+    return v.length ? Math.max(...v) : null;
+  }
+
   function advice(ctx, det) {
     const p = ctx.pick, now = det ? last(det) : p && p.now, t = (det && det.tech) || {};
     const own = ctx.mine || ctx.app;
@@ -926,7 +951,12 @@
     const now = det ? last(det) : (p && p.now) || r.price;
     const entry = own ? own.buy_price : (p && p.entry) || r.entry;
     const target = (p && p.target) || r.target || (own && own.target), stop = (p && p.stop) || r.stop || (own && own.stop);
-    const [acls, atext] = advice(ctx, det);
+    let [acls, atext] = advice(ctx, det);
+    const since = own ? (own.buy_time || "").slice(0, 10) : p && p.picked;
+    const [trail, tnote] = trailFor(entry, own && own.stop0 ? own.stop0 : stop, highSince(det, since));
+    const showTrail = isNum(trail) && isNum(stop) && trail > stop * 1.0005 && !(p && ["target", "stop", "expired"].includes(p.status));
+    if (showTrail) atext += ` Suggested stop now: ${price(trail)} (raised from ${price(stop)}; ${tnote}). A stop that only moves up locks in gains.`;
+    if (own && own.stop_note && own.stop0 && isNum(own.stop) && own.stop > own.stop0) atext += ` The app already raised this position's stop to ${price(own.stop)} (${own.stop_note}).`;
     let h = `<div class="sheet-h"><div><span class="sym">${esc(sym)}</span> <span class="nm" style="display:inline">${esc(r.name || (p && p.name) || (an && an.name) || "")}</span>
         <div class="nm">${esc(r.sector || "")}${p ? " · " + esc((PICK_TABS[p.tab] || [p.tab])[0]) + " pick from " + esc(fmtDate(p.picked)) : ""}${own ? " · in " + (ctx.mine ? "your portfolio" : "the app's test portfolio") : ""}</div></div>
         <button class="btn sm ghost" data-close>✕</button></div>
@@ -934,13 +964,16 @@
         <div><span>${own ? "Bought at" : "Price when picked"}</span><b>${c}${price(entry)}</b>${isNum(now) && isNum(entry) ? `<i class="${cls(now - entry)}">${pct((now / entry - 1) * 100)}</i>` : ""}</div>
         ${isNum(target) || isNum(stop) ? `<div><span>Target</span><b class="up">${price(target)}</b>${isNum(target) && isNum(now) ? `<i class="up">${pct((target / now - 1) * 100, 0)} from here</i>` : ""}<span style="margin-top:4px">Stop</span><b class="down">${price(stop)}</b></div>` : `<div><span>Target / stop</span><b class="muted">none set</b></div>`}</div>
       <div class="advice ${acls}"><b>What to do now:</b> ${esc(atext)}</div>`;
-    h += det ? chartSvg(det, [{ v: entry, c: "var(--accent)", t: "entry" }, { v: target, c: "var(--good)", t: "target" }, { v: stop, c: "var(--bad)", t: "stop" }], p && p.picked)
+    const lines = [{ v: entry, c: "var(--accent)", t: "entry" }, { v: target, c: "var(--good)", t: "target" }, { v: stop, c: "var(--bad)", t: "stop" }];
+    if (showTrail) lines.push({ v: trail, c: "var(--warn)", t: "new stop", dash: "2 3" });
+    h += det ? chartSvg(det, lines, p && p.picked)
       : `<p class="muted small">Chart data for this stock appears after the next daily check.</p>`;
     const why = r.reason || (p && p.reason) || (an && an.verdict_text);
     if (why || p) h += `<h3>Why it was picked</h3><p>${esc(why || "This pick's detailed reasons are no longer stored. Run a fresh analysis below.")}</p>`;
     else if (ctx.mine) h += `<h3>Why it is here</h3><p>You added it to your portfolio yourself on ${esc(fmtDate(ctx.mine.buy_time))}. It is not on the scanner's current lists; tap "Run a fresh full analysis" for the scanner's view.</p>`;
     if (r.strategy_label || (p && p.strategy)) h += `<p class="small muted">Strategy: ${esc(r.strategy_label || String(p.strategy).replace(/_/g, " "))}${isNum((p && p.confidence) || r.confidence) ? ` · confidence ${(p && p.confidence) || r.confidence}%` : ""}${r.hold ? ` · planned hold ${esc(r.hold)}` : ""}${p && p.until ? ` (until ${esc(fmtDate(p.until))})` : ""}</p>`;
     if ((r.warnings || []).length) h += `<ul class="warns">${r.warnings.map((w) => `<li>⚠ ${esc(w)}</li>`).join("")}</ul>`;
+    if (isNum(r.sector_rank) || isNum(r.trend_fit)) h += `<p class="small muted">${isNum(r.sector_rank) ? `Sector strength: ${r.sector_rank >= 0.75 ? "one of the strongest" : r.sector_rank <= 0.25 ? "one of the weakest" : "middle of the pack"} (${esc(r.sector_etf || "")}, ${num(r.sector_rank * 100, 0)}/100). ` : ""}${isNum(r.trend_fit) ? `Fit with what is working in the market now: ${num(r.trend_fit * 100, 0)}/100.` : ""}</p>`;
     const mv = moveExplain(ctx, det);
     if (mv.length) h += `<h3>What moved it</h3><ul class="small">${mv.map((t) => `<li>${t}</li>`).join("")}</ul>`;
     const tt = techText(det && det.tech);
@@ -1041,10 +1074,10 @@
   async function load() {
     try {
       const bust = "?t=" + Date.now();
-      const res = await Promise.all(["latest", "track_record", "portfolio", "daily_reports", "watch", "event_history"].map((f) => fetch(`data/${f}.json` + bust)));
+      const res = await Promise.all(["latest", "track_record", "portfolio", "daily_reports", "watch", "event_history", "health"].map((f) => fetch(`data/${f}.json` + bust)));
       if (!res[0].ok) throw new Error("latest.json " + res[0].status);
       DATA = await res[0].json();
-      [TRACK, PF, REPORTS, WATCH, EVH] = await Promise.all(res.slice(1).map((r) => (r.ok ? r.json().catch(() => null) : null)));
+      [TRACK, PF, REPORTS, WATCH, EVH, HEALTH] = await Promise.all(res.slice(1).map((r) => (r.ok ? r.json().catch(() => null) : null)));
     } catch (e) {
       $("#main").innerHTML = `<div class="card">No results yet. They appear after the first scan runs.<br><span class="muted small">${esc(e.message)}</span></div>`;
       $("#meta").textContent = "";

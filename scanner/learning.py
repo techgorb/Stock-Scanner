@@ -23,7 +23,9 @@ REGIMES = ["bull_low", "bull_high", "sideways_low", "sideways_high", "bear_low",
 ML_FEATURES = ["dist_sma20", "dist_sma50", "dist_sma200", "slope50", "slope200", "rsi14", "rsi2", "macd_hist", "ret5",
                "ret21", "ret63", "ret126", "mom_12_1", "atr_pct", "adx", "di_diff", "vol_surge", "obv_slope", "ad_slope",
                "dist_52w_high", "dist_52w_low", "vol20", "vol60", "drawdown20", "drop_atr", "rs21", "rs63",
-               "risk_reward", "upside", "horizon_code", "strategy_code", "regime_code"]
+               "risk_reward", "upside", "horizon_code", "strategy_code", "regime_code",
+               # market context (added so the model can learn when setups work, not only what they look like)
+               "sector_rs63", "sector_rs21", "mkt_breadth50", "mkt_spy200", "vix_level"]
 PICK_COLS = ["id", "date", "tab", "horizon", "symbol", "name", "strategy", "regime", "entry", "target", "stop",
              "hold_days", "score", "confidence", "features", "status", "exit_date", "exit_price", "return_pct",
              "bench", "bench_return_pct", "excess_pct", "days_held", "cause_label",

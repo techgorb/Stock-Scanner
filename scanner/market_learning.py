@@ -38,7 +38,7 @@ def _regimes(spy: pd.Series, vix: pd.Series) -> pd.Series:
 
 def build_samples(frames: dict[str, pd.DataFrame], panel: dict[str, pd.DataFrame], symbols: list[str],
                   spy: pd.Series, vix: pd.Series, lookback: int = 260, step: int = 5, per_date: int = 1200,
-                  fwd: int = 20, seed: int = 7) -> pd.DataFrame:
+                  fwd: int = 20, seed: int = 7, sector_map: dict | None = None) -> pd.DataFrame:
     close = frames["close"]
     syms = [s for s in symbols if s in close.columns]
     if len(close) < lookback + fwd + 5 or not syms:
@@ -48,6 +48,10 @@ def build_samples(frames: dict[str, pd.DataFrame], panel: dict[str, pd.DataFrame
     Hv, Lv, Cv = H.values, L.values, C.values
     regimes = _regimes(spy, vix)
     rng = np.random.default_rng(seed)
+    sector_map = sector_map or {}
+    vix_d = vix.reindex(close.index).ffill() if len(vix) else pd.Series(np.nan, index=close.index)
+    r63, r21 = frames["ret63"], frames["ret21"]
+    above50 = (frames["close"][syms] > frames["sma50"][syms])
     rows = []
     for ti in range(len(close) - lookback, len(close) - fwd - 1, step):
         d = close.index[ti]
@@ -61,6 +65,11 @@ def build_samples(frames: dict[str, pd.DataFrame], panel: dict[str, pd.DataFrame
         fs = factor_scores(snap)
         best = sig.idxmax(axis=1)
         reg = regimes.get(d, "sideways_low")
+        ctx = {"mkt_breadth50": float(above50.iloc[ti].mean()),
+               "mkt_spy200": float(frames["dist_sma200"]["SPY"].iloc[ti]) if "SPY" in frames["dist_sma200"] else np.nan,
+               "vix_level": float(vix_d.iloc[ti]) if pd.notna(vix_d.iloc[ti]) else np.nan}
+        spy63 = float(r63["SPY"].iloc[ti]) if "SPY" in r63 else 0.0
+        spy21 = float(r21["SPY"].iloc[ti]) if "SPY" in r21 else 0.0
         for sym, r in snap.iterrows():
             lv = compute_levels(r.close, r.atr, "short", r.support20, r.resist60, None, r.vol60)
             if not lv:
@@ -77,6 +86,11 @@ def build_samples(frames: dict[str, pd.DataFrame], panel: dict[str, pd.DataFrame
             for k in ML_FEATURES:
                 if k in r.index:
                     row[k] = float(r[k])
+            row.update(ctx)
+            etf = sector_map.get(sym)
+            if etf and etf in r63:
+                row["sector_rs63"] = float(r63[etf].iloc[ti]) - spy63
+                row["sector_rs21"] = float(r21[etf].iloc[ti]) - spy21
             for g in fs.columns:
                 row[g] = float(fs.at[sym, g])
             rows.append(row)
