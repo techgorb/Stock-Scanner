@@ -933,24 +933,24 @@
   },
   {
    "time": "2026-12-21 16:46 ET",
-   "total_cad": 203709.15,
-   "spy": 731.8,
+   "total_cad": 203719.33,
+   "spy": 731.795,
    "xiu": 52.24
   }
  ],
- "last_auto_scan": "2026-12-21T19:53Z",
+ "last_auto_scan": "2026-12-21T21:46Z",
  "created": "2026-12-15",
  "orders": [],
  "summary": {
   "as_of": "2026-12-21 16:46 ET",
-  "usd_cad": 1.4373,
+  "usd_cad": 1.4375,
   "cash_cad": 100239.65,
   "cash_manual": 100117.32,
   "cash_auto": 122.33,
-  "invested_cad": 103469.5,
-  "total_cad": 203709.15,
-  "total_return_pct": 1.85,
-  "open_pnl_cad": 3469.51,
+  "invested_cad": 103479.68,
+  "total_cad": 203719.33,
+  "total_return_pct": 1.86,
+  "open_pnl_cad": 3479.71,
   "realized_pnl_cad": 239.66,
   "closed_trades": 3,
   "winning_trades": 3,
@@ -981,12 +981,12 @@
     "session": "after-hours",
     "day_change_pct": 3.19,
     "ext_move_pct": 0.48,
-    "value_cad": 5983.42,
-    "pnl_cad": 983.42,
-    "pnl_pct": 19.67,
+    "value_cad": 5984.25,
+    "pnl_cad": 984.25,
+    "pnl_pct": 19.69,
     "progress_pct": 83.1,
     "bench_return_pct": 5.33,
-    "excess_pct": 14.34
+    "excess_pct": 14.36
    },
    {
     "id": "bb3afc58",
@@ -1013,12 +1013,12 @@
     "session": "after-hours",
     "day_change_pct": 0.46,
     "ext_move_pct": 4.65,
-    "value_cad": 5958.06,
-    "pnl_cad": 958.06,
-    "pnl_pct": 19.16,
+    "value_cad": 5958.89,
+    "pnl_cad": 958.89,
+    "pnl_pct": 19.18,
     "progress_pct": 72.2,
     "bench_return_pct": 5.33,
-    "excess_pct": 13.83
+    "excess_pct": 13.85
    },
    {
     "id": "7da95cd6",
@@ -1045,12 +1045,12 @@
     "session": "after-hours",
     "day_change_pct": 0.13,
     "ext_move_pct": 0.0,
-    "value_cad": 5153.44,
-    "pnl_cad": 153.43,
-    "pnl_pct": 3.07,
+    "value_cad": 5154.16,
+    "pnl_cad": 154.15,
+    "pnl_pct": 3.08,
     "progress_pct": 44.1,
     "bench_return_pct": 5.33,
-    "excess_pct": -2.26
+    "excess_pct": -2.25
    },
    {
     "id": "6eb26101",
@@ -1109,12 +1109,12 @@
     "session": "after-hours",
     "day_change_pct": -3.3,
     "ext_move_pct": 0.0,
-    "value_cad": 5007.27,
-    "pnl_cad": 7.27,
-    "pnl_pct": 0.15,
+    "value_cad": 5007.97,
+    "pnl_cad": 7.97,
+    "pnl_pct": 0.16,
     "progress_pct": 30.3,
     "bench_return_pct": 5.33,
-    "excess_pct": -5.18
+    "excess_pct": -5.17
    },
    {
     "id": "337f4c0c",
@@ -1141,12 +1141,12 @@
     "session": "after-hours",
     "day_change_pct": -0.43,
     "ext_move_pct": 0.0,
-    "value_cad": 5128.69,
-    "pnl_cad": 128.69,
-    "pnl_pct": 2.57,
+    "value_cad": 5129.41,
+    "pnl_cad": 129.41,
+    "pnl_pct": 2.59,
     "progress_pct": 31.7,
     "bench_return_pct": 5.33,
-    "excess_pct": -2.76
+    "excess_pct": -2.74
    },
    {
     "id": "58510df3",
@@ -1237,12 +1237,12 @@
     "session": "after-hours",
     "day_change_pct": -0.39,
     "ext_move_pct": 0.0,
-    "value_cad": 5029.8,
-    "pnl_cad": 29.8,
-    "pnl_pct": 0.6,
+    "value_cad": 5030.5,
+    "pnl_cad": 30.5,
+    "pnl_pct": 0.61,
     "progress_pct": 44.0,
     "bench_return_pct": 2.69,
-    "excess_pct": -2.09
+    "excess_pct": -2.08
    },
    {
     "id": "879984a7",
@@ -1269,12 +1269,12 @@
     "session": "after-hours",
     "day_change_pct": -6.73,
     "ext_move_pct": -0.13,
-    "value_cad": 4935.27,
-    "pnl_cad": -64.73,
-    "pnl_pct": -1.29,
+    "value_cad": 4935.96,
+    "pnl_cad": -64.04,
+    "pnl_pct": -1.28,
     "progress_pct": 27.3,
     "bench_return_pct": 2.69,
-    "excess_pct": -3.98
+    "excess_pct": -3.97
    },
    {
     "id": "e75cc36a",
@@ -1301,12 +1301,12 @@
     "session": "after-hours",
     "day_change_pct": 0.2,
     "ext_move_pct": null,
-    "value_cad": 5018.42,
-    "pnl_cad": 18.42,
-    "pnl_pct": 0.37,
+    "value_cad": 5019.12,
+    "pnl_cad": 19.12,
+    "pnl_pct": 0.38,
     "progress_pct": 29.3,
     "bench_return_pct": 2.69,
-    "excess_pct": -2.32
+    "excess_pct": -2.31
    },
    {
     "id": "ea2cc9f3",
@@ -1333,12 +1333,12 @@
     "session": "after-hours",
     "day_change_pct": 0.5,
     "ext_move_pct": 0.38,
-    "value_cad": 5325.47,
-    "pnl_cad": 325.47,
-    "pnl_pct": 6.51,
+    "value_cad": 5326.21,
+    "pnl_cad": 326.21,
+    "pnl_pct": 6.52,
     "progress_pct": 42.2,
     "bench_return_pct": 2.69,
-    "excess_pct": 3.82
+    "excess_pct": 3.83
    },
    {
     "id": "076c8190",
@@ -1461,12 +1461,12 @@
     "session": "after-hours",
     "day_change_pct": 1.47,
     "ext_move_pct": 0.49,
-    "value_cad": 5337.72,
-    "pnl_cad": 337.72,
-    "pnl_pct": 6.75,
+    "value_cad": 5338.46,
+    "pnl_cad": 338.46,
+    "pnl_pct": 6.77,
     "progress_pct": 52.4,
     "bench_return_pct": 2.69,
-    "excess_pct": 4.06
+    "excess_pct": 4.08
    },
    {
     "id": "656d351e",
@@ -1493,12 +1493,12 @@
     "session": "after-hours",
     "day_change_pct": 1.43,
     "ext_move_pct": 0.0,
-    "value_cad": 4992.34,
-    "pnl_cad": -7.66,
-    "pnl_pct": -0.15,
+    "value_cad": 4993.04,
+    "pnl_cad": -6.96,
+    "pnl_pct": -0.14,
     "progress_pct": 36.1,
     "bench_return_pct": 2.69,
-    "excess_pct": -2.84
+    "excess_pct": -2.83
    },
    {
     "id": "70125ae9",
@@ -1525,12 +1525,12 @@
     "session": "after-hours",
     "day_change_pct": 1.59,
     "ext_move_pct": 0.0,
-    "value_cad": 5108.87,
-    "pnl_cad": 108.87,
-    "pnl_pct": 2.18,
+    "value_cad": 5109.58,
+    "pnl_cad": 109.58,
+    "pnl_pct": 2.19,
     "progress_pct": 60.1,
     "bench_return_pct": 0.79,
-    "excess_pct": 1.39
+    "excess_pct": 1.4
    },
    {
     "id": "4cc08694",
@@ -1557,12 +1557,12 @@
     "session": "after-hours",
     "day_change_pct": 1.99,
     "ext_move_pct": -0.17,
-    "value_cad": 5097.5,
-    "pnl_cad": 97.5,
-    "pnl_pct": 1.95,
+    "value_cad": 5098.21,
+    "pnl_cad": 98.21,
+    "pnl_pct": 1.96,
     "progress_pct": 56.6,
     "bench_return_pct": 0.79,
-    "excess_pct": 1.16
+    "excess_pct": 1.17
    },
    {
     "id": "fe7818e8",
@@ -1589,12 +1589,12 @@
     "session": "after-hours",
     "day_change_pct": 1.45,
     "ext_move_pct": 0.0,
-    "value_cad": 5108.73,
-    "pnl_cad": 108.73,
-    "pnl_pct": 2.17,
+    "value_cad": 5109.44,
+    "pnl_cad": 109.44,
+    "pnl_pct": 2.19,
     "progress_pct": 38.7,
     "bench_return_pct": 0.79,
-    "excess_pct": 1.38
+    "excess_pct": 1.4
    }
   ]
  },

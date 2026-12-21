@@ -1,5 +1,5 @@
 {
-"checked": "2026-12-21 16:46 ET",
+"checked": "2026-12-21 16:47 ET",
 "counts": {
 "ok": 50,
 "warn": 4,
@@ -10,19 +10,19 @@
 "area": "Full scan",
 "check": "Whole market scanned",
 "status": "ok",
-"detail": "15,392 listings, 5,791 liquid enough to trade"
+"detail": "15,392 listings, 5,810 liquid enough to trade"
 },
 {
 "area": "Full scan",
 "check": "Picks are recent",
 "status": "ok",
-"detail": "last full scan 2026-12-21 14:33 ET"
+"detail": "last full scan 2026-12-21 16:20 ET"
 },
 {
 "area": "Full scan",
 "check": "Every list has picks",
 "status": "ok",
-"detail": "short 15, medium 9, long 14, etf 10, speculative 7, dip 25"
+"detail": "short 15, medium 10, long 14, etf 8, speculative 12, dip 25, turnaround 10"
 },
 {
 "area": "Company data",
@@ -34,7 +34,7 @@
 "area": "News & sentiment",
 "check": "Recent news found for picks",
 "status": "ok",
-"detail": "100% of stock picks have recent headlines"
+"detail": "98% of stock picks have recent headlines"
 },
 {
 "area": "News & sentiment",
@@ -52,25 +52,25 @@
 "area": "Earnings",
 "check": "Earnings dates known",
 "status": "ok",
-"detail": "53% of picks have a next earnings date"
+"detail": "59% of picks have a next earnings date"
 },
 {
 "area": "Data sources",
 "check": "FINNHUB_API_KEY",
 "status": "ok",
-"detail": "working: 8 ok / 0 failed"
+"detail": "working: 369 ok / 0 failed"
 },
 {
 "area": "Data sources",
 "check": "FMP_API_KEY",
 "status": "warn",
-"detail": "rejected: 0 ok / 6 failed (known provider limit, backups cover it)"
+"detail": "rejected: 0 ok / 4 failed (known provider limit, backups cover it)"
 },
 {
 "area": "Data sources",
 "check": "ALPHAVANTAGE_API_KEY",
 "status": "ok",
-"detail": "working: 1 ok / 0 failed"
+"detail": "working: 4 ok / 0 failed"
 },
 {
 "area": "Data sources",
@@ -82,19 +82,19 @@
 "area": "Data sources",
 "check": "SEC_USER_AGENT",
 "status": "ok",
-"detail": "unused: 0 ok / 0 failed"
+"detail": "working: 395 ok / 1 failed"
 },
 {
 "area": "Data sources",
 "check": "Yahoo Finance (no key)",
 "status": "warn",
-"detail": "rejected: 0 ok / 39 failed (known provider limit, backups cover it)"
+"detail": "rejected: 0 ok / 34 failed (known provider limit, backups cover it)"
 },
 {
 "area": "Global risk",
 "check": "Risk score & market mood",
 "status": "ok",
-"detail": "risk 22.6, mood sideways_low, 7 components"
+"detail": "risk 22.0, mood sideways_low, 7 components"
 },
 {
 "area": "Global risk",
@@ -112,19 +112,19 @@
 "area": "Global risk",
 "check": "Market refreshed today",
 "status": "ok",
-"detail": "last refresh 2026-12-21 16:46 ET"
+"detail": "last refresh 2026-12-21 16:47 ET"
 },
 {
 "area": "Sentiment",
 "check": "Fear vs greed gauge",
 "status": "ok",
-"detail": "60/100 Greed, 7 gauges"
+"detail": "62/100 Greed, 7 gauges"
 },
 {
 "area": "Sentiment",
 "check": "News tone of the market",
 "status": "ok",
-"detail": "news tone 0.591"
+"detail": "news tone 0.587"
 },
 {
 "area": "Sectors",
@@ -136,7 +136,7 @@
 "area": "Sectors",
 "check": "Sector strength used in ranking",
 "status": "ok",
-"detail": "100% of picks scored; average sector strength of picks 0.68 (0.5 = average sector)"
+"detail": "100% of picks scored; average sector strength of picks 0.81 (0.5 = average sector)"
 },
 {
 "area": "Global risk",
@@ -153,20 +153,20 @@
 {
 "area": "Learning",
 "check": "'What's working now' used in ranking",
-"status": "ok",
-"detail": "12 traits measured; average fit of picks 0.55 (0.5 = average stock)"
+"status": "warn",
+"detail": "12 traits measured; average fit of picks 0.45 (0.5 = average stock)"
 },
 {
 "area": "Learning",
 "check": "Success model trained this week",
 "status": "ok",
-"detail": "64,622 examples, accuracy 0.5416 (0.5 = guessing); switched off because it does not beat guessing yet (expected)"
+"detail": "64,623 examples, accuracy 0.575 (0.5 = guessing); active"
 },
 {
 "area": "Learning",
 "check": "Strategy trust updated",
 "status": "ok",
-"detail": "last update 2026-12-21T19:53Z"
+"detail": "last update 2026-12-21T21:46Z"
 },
 {
 "area": "Learning",
@@ -178,7 +178,7 @@
 "area": "ETFs",
 "check": "Fund holdings looked through",
 "status": "ok",
-"detail": "100% of ETF picks have their holdings"
+"detail": "88% of ETF picks have their holdings"
 },
 {
 "area": "Dip & Reversal",
@@ -212,15 +212,15 @@
 },
 {
 "area": "Past events",
-"check": "Stock event check (IONQ)",
+"check": "Stock event check (CMBT)",
 "status": "ok",
-"detail": "0 big moves, 0% explained by company news or the market"
+"detail": "4 big moves, 100% explained by company news or the market"
 },
 {
 "area": "Turnaround",
 "check": "Turnaround list built",
-"status": "warn",
-"detail": "not in the latest scan yet"
+"status": "ok",
+"detail": "10 turnaround candidate(s) passed the price rule and the health check"
 },
 {
 "area": "5-year history",
@@ -250,7 +250,7 @@
 "area": "5-year history",
 "check": "History applied to picks",
 "status": "ok",
-"detail": "100% of picks were checked against the tested rules; 2 carry a history note"
+"detail": "100% of picks were checked against the tested rules; 5 carry a history note"
 },
 {
 "area": "Theme radar",
@@ -286,19 +286,19 @@
 "area": "Daily tracking",
 "check": "Live prices (incl. pre/after-hours)",
 "status": "ok",
-"detail": "150 live quotes at 2026-12-21 16:46 ET"
+"detail": "159 live quotes at 2026-12-21 16:47 ET"
 },
 {
 "area": "Daily tracking",
 "check": "Daily summary written",
 "status": "ok",
-"detail": "last summary 2026-12-21 16:46 ET"
+"detail": "last summary 2026-12-21 16:47 ET"
 },
 {
 "area": "Stock pages",
 "check": "Chart data for the stock pages",
 "status": "ok",
-"detail": "144 stocks have chart data"
+"detail": "154 stocks have chart data"
 },
 {
 "area": "Portfolios",
