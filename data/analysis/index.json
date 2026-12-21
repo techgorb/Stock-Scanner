@@ -1,5 +1,12 @@
 [
 {
+"symbol": "SLGL",
+"name": "Sol-Gel Technologies Ltd.",
+"verdict": "Buy candidate",
+"generated_et": "2026-12-21 15:29 ET",
+"requested": null
+},
+{
 "symbol": "NVDA",
 "name": "NVIDIA Corporation",
 "verdict": "Avoid for now",
