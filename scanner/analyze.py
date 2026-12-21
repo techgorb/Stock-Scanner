@@ -44,14 +44,45 @@ def _clean(o):
     return o
 
 
+_last_seen: dict = {}
+
+
 def resolve(sym: str) -> tuple[str, pd.DataFrame]:
     sym = sym.strip().upper().replace(" ", "")
     tries = [sym] if "." in sym and not sym.endswith((".A", ".B")) else [sym.replace(".", "-"), sym + ".TO", sym + ".V"]
+    _last_seen.clear()
     for s in tries:
         d = _download([s], period="2y")
-        if len(d) > 30:
+        if len(d) > 30 and (pd.Timestamp.now() - pd.to_datetime(d["date"]).max()).days < 15:
             return s, d
+        if len(d):
+            _last_seen[s] = (str(pd.to_datetime(d["date"]).max().date()), float(d["Close"].iloc[-1]))
+    # delisted? look for the over-the-counter / bankruptcy ("Q") or foreign ("F") versions of the ticker
+    if "." not in sym:
+        for s in (sym + "Q", sym + "F"):
+            d = _download([s], period="3mo")
+            if len(d):
+                _last_seen[s] = (str(pd.to_datetime(d["date"]).max().date()), float(d["Close"].iloc[-1]))
     return sym, pd.DataFrame()
+
+
+def not_found_message(raw: str) -> str:
+    sym = raw.upper()
+    old = _last_seen.get(sym) or _last_seen.get(sym.replace(".", "-"))
+    msg = f"No current price data for '{raw}'."
+    if old:
+        msg = (f"{sym} no longer trades on a major exchange: its last trade there was on {old[0]} at ${old[1]:.4g}. "
+               "It was most likely delisted.")
+    for alt in (sym + "Q", sym + "F"):
+        if alt in _last_seen:
+            d, px = _last_seen[alt]
+            meaning = ("The 'Q' means the company is in bankruptcy; shares in bankruptcy usually end up worthless."
+                       if alt.endswith("Q") else "The 'F' marks a foreign company's over-the-counter listing.")
+            msg += f" It now trades over-the-counter as {alt} (last ${px:.4g} on {d}). {meaning}"
+    if not old and not any(a in _last_seen for a in (sym + "Q", sym + "F")):
+        msg += " Check the spelling (Canadian stocks: add .TO or .V)."
+    msg += " The scanner only covers stocks listed on Nasdaq, NYSE, TSX and TSX Venture."
+    return msg
 
 
 def verdict(best: float, warnings: list[str], trend_up: bool) -> tuple[str, str]:
@@ -74,7 +105,7 @@ def run(raw: str) -> dict:
     sym, d = resolve(raw)
     now = datetime.now(ZoneInfo("America/New_York"))
     if d.empty:
-        out = {"symbol": raw.upper(), "ok": False, "error": f"No price data found for '{raw}'. Check the ticker (Canadian stocks: add .TO or .V).",
+        out = {"symbol": raw.upper(), "ok": False, "error": not_found_message(raw),
                "generated_et": now.strftime("%Y-%m-%d %H:%M ET")}
         return save(out)
     is_ca = sym.endswith((".TO", ".V"))
