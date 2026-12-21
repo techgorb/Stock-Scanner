@@ -156,8 +156,25 @@ def missed_winners(close: pd.DataFrame, frames: dict[str, pd.DataFrame], liquid:
             big_day = float(daily.max()) if len(daily) else 0.0
             big_date = str(daily.idxmax().date()) if len(daily) else ""
             r0 = snap0.loc[sym] if sym in snap0.index else None
+            extra = {}
             if len(p):
-                reason, kind = f"Picked ✅ ({p.iloc[0].tab}, {p.iloc[0].date})", "picked"
+                p0 = p.sort_values("date").iloc[0]
+                pser = c[sym].loc[pd.Timestamp(p0.date):].dropna()
+                pk_px = float(pser.iloc[0]) if len(pser) else np.nan
+                after = float(c[sym].iloc[-1] / pk_px - 1) if pk_px == pk_px and pk_px > 0 else np.nan
+                before = float((1 + g) / (1 + after) - 1) if after == after else np.nan
+                share = np.log1p(after) / np.log1p(g) if after == after and g > 0 else 0.0   # share of the move caught
+                extra = {"picked_on": str(p0.date), "pick_price": round(pk_px, 4) if pk_px == pk_px else None,
+                         "gain_after_pick_pct": round(after * 100, 1) if after == after else None,
+                         "gain_before_pick_pct": round(before * 100, 1) if before == before else None}
+                late_note = (" The app only started scanning on " + first_scan + ", so it could not have picked it earlier."
+                             if first_scan and d0 < first_scan and str(p0.date) <= str(pd.Timestamp(first_scan).date() + pd.Timedelta(days=7)) else "")
+                if share >= 0.5:
+                    reason, kind = (f"Picked ✅ ({p0.tab}) on {p0.date} at {pk_px:.2f}: {after * 100:+.0f}% since the pick "
+                                    f"(caught most of the {g * 100:+.0f}% move)."), "picked"
+                else:
+                    reason, kind = (f"Picked late ({p0.tab}) on {p0.date} at {pk_px:.2f}, after it had already risen {before * 100:+.0f}%; "
+                                    f"{after * 100:+.0f}% since the pick, so most of the {g * 100:+.0f}% move was missed.{late_note}"), "picked_late"
             elif r0 is None or pd.isna(r0.get("dollar_vol")):
                 reason, kind = "Not enough price history at the time.", "data"
             elif r0.dollar_vol < MIN_DOLLAR_VOL or r0.close < 3:
@@ -175,9 +192,9 @@ def missed_winners(close: pd.DataFrame, frames: dict[str, pd.DataFrame], liquid:
                     pre = 0.6 * ms + 0.4 * float(factor_scores(snap0.loc[[sym]])["technical"].iloc[0])
                     pct = float((pre_all < pre).mean())
                     reason, kind = f"Had a setup and ranked in the top {100 - pct * 100:.0f}% of the market, but outside the final short-list.", "ranked_out"
-            if first_scan and d0 < first_scan and kind != "picked":
+            if first_scan and d0 < first_scan and kind not in ("picked", "picked_late"):
                 reason += " (This was before the app started scanning.)"
-            rows.append({"symbol": sym, "name": names.get(sym, ""), "gain_pct": round(float(g) * 100, 1), "kind": kind, "reason": reason})
+            rows.append({"symbol": sym, "name": names.get(sym, ""), "gain_pct": round(float(g) * 100, 1), "kind": kind, "reason": reason, **extra})
         kinds = pd.Series([r["kind"] for r in rows]).value_counts().to_dict()
         out[label] = {"since": d0, "rows": rows, "kinds": {k: int(v) for k, v in kinds.items()}}
     return out
