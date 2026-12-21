@@ -1,134 +1,134 @@
 {
  "strategy": {
   "bull_low": {
-   "momentum_breakout": 1.11,
-   "post_earnings_drift": 1.116,
-   "oversold_bounce": 1.062,
-   "momentum_12_1": 0.972,
+   "momentum_breakout": 1.098,
+   "post_earnings_drift": 1.131,
+   "oversold_bounce": 1.027,
+   "momentum_12_1": 0.961,
    "revisions_insider": 1.0,
    "quality_value": 1.0,
-   "low_vol_defensive": 0.849
+   "low_vol_defensive": 0.833
   },
   "bull_high": {
-   "momentum_breakout": 0.992,
-   "post_earnings_drift": 1.039,
-   "oversold_bounce": 0.967,
-   "momentum_12_1": 1.195,
+   "momentum_breakout": 1.097,
+   "post_earnings_drift": 1.108,
+   "oversold_bounce": 1.053,
+   "momentum_12_1": 1.116,
    "revisions_insider": 1.0,
    "quality_value": 1.0,
-   "low_vol_defensive": 0.755
+   "low_vol_defensive": 0.892
   },
   "sideways_low": {
-   "momentum_breakout": 1.053,
-   "post_earnings_drift": 1.056,
-   "oversold_bounce": 1.103,
-   "momentum_12_1": 0.881,
+   "momentum_breakout": 1.076,
+   "post_earnings_drift": 1.057,
+   "oversold_bounce": 0.956,
+   "momentum_12_1": 0.857,
    "revisions_insider": 1.0,
    "quality_value": 1.0,
-   "low_vol_defensive": 0.879
+   "low_vol_defensive": 0.905
   },
   "sideways_high": {
-   "momentum_breakout": 0.975,
-   "post_earnings_drift": 1.044,
-   "oversold_bounce": 1.037,
-   "momentum_12_1": 1.092,
+   "momentum_breakout": 1.156,
+   "post_earnings_drift": 1.136,
+   "oversold_bounce": 1.007,
+   "momentum_12_1": 1.042,
    "revisions_insider": 1.0,
    "quality_value": 1.0,
-   "low_vol_defensive": 0.855
+   "low_vol_defensive": 0.83
   },
   "bear_low": {
-   "momentum_breakout": 0.984,
-   "post_earnings_drift": 0.993,
-   "oversold_bounce": 0.954,
-   "momentum_12_1": 0.767,
+   "momentum_breakout": 1.1,
+   "post_earnings_drift": 1.137,
+   "oversold_bounce": 1.105,
+   "momentum_12_1": 0.795,
    "revisions_insider": 1.0,
    "quality_value": 1.0,
-   "low_vol_defensive": 0.573
+   "low_vol_defensive": 0.865
   },
   "bear_high": {
-   "momentum_breakout": 1.153,
-   "post_earnings_drift": 1.084,
-   "oversold_bounce": 1.041,
-   "momentum_12_1": 0.859,
+   "momentum_breakout": 1.108,
+   "post_earnings_drift": 1.103,
+   "oversold_bounce": 1.026,
+   "momentum_12_1": 0.878,
    "revisions_insider": 1.0,
    "quality_value": 1.0,
-   "low_vol_defensive": 0.731
+   "low_vol_defensive": 0.724
   }
  },
  "hit_rate": {
   "bull_low": {
-   "momentum_breakout": 0.4626,
-   "post_earnings_drift": 0.466,
-   "oversold_bounce": 0.4351,
-   "momentum_12_1": 0.3841,
-   "revisions_insider": 0.3999,
-   "quality_value": 0.3999,
-   "low_vol_defensive": 0.3133
+   "momentum_breakout": 0.4558,
+   "post_earnings_drift": 0.4748,
+   "oversold_bounce": 0.4153,
+   "momentum_12_1": 0.378,
+   "revisions_insider": 0.4,
+   "quality_value": 0.4,
+   "low_vol_defensive": 0.3045
   },
   "bull_high": {
-   "momentum_breakout": 0.3954,
-   "post_earnings_drift": 0.422,
-   "oversold_bounce": 0.3813,
-   "momentum_12_1": 0.5112,
-   "revisions_insider": 0.3999,
-   "quality_value": 0.3999,
-   "low_vol_defensive": 0.2601
+   "momentum_breakout": 0.4553,
+   "post_earnings_drift": 0.4617,
+   "oversold_bounce": 0.4301,
+   "momentum_12_1": 0.4665,
+   "revisions_insider": 0.4,
+   "quality_value": 0.4,
+   "low_vol_defensive": 0.3385
   },
   "sideways_low": {
-   "momentum_breakout": 0.4301,
-   "post_earnings_drift": 0.4317,
-   "oversold_bounce": 0.4589,
-   "momentum_12_1": 0.3317,
-   "revisions_insider": 0.3999,
-   "quality_value": 0.3999,
-   "low_vol_defensive": 0.3306
+   "momentum_breakout": 0.4437,
+   "post_earnings_drift": 0.4327,
+   "oversold_bounce": 0.3746,
+   "momentum_12_1": 0.318,
+   "revisions_insider": 0.4,
+   "quality_value": 0.4,
+   "low_vol_defensive": 0.3459
   },
   "sideways_high": {
-   "momentum_breakout": 0.3854,
-   "post_earnings_drift": 0.425,
-   "oversold_bounce": 0.4209,
-   "momentum_12_1": 0.4525,
-   "revisions_insider": 0.3999,
-   "quality_value": 0.3999,
-   "low_vol_defensive": 0.3173
+   "momentum_breakout": 0.4893,
+   "post_earnings_drift": 0.4778,
+   "oversold_bounce": 0.4039,
+   "momentum_12_1": 0.4238,
+   "revisions_insider": 0.4,
+   "quality_value": 0.4,
+   "low_vol_defensive": 0.3027
   },
   "bear_low": {
-   "momentum_breakout": 0.3908,
-   "post_earnings_drift": 0.3956,
-   "oversold_bounce": 0.3736,
-   "momentum_12_1": 0.2665,
-   "revisions_insider": 0.3999,
-   "quality_value": 0.3999,
-   "low_vol_defensive": 0.1561
+   "momentum_breakout": 0.4569,
+   "post_earnings_drift": 0.4781,
+   "oversold_bounce": 0.46,
+   "momentum_12_1": 0.2831,
+   "revisions_insider": 0.4,
+   "quality_value": 0.4,
+   "low_vol_defensive": 0.3228
   },
   "bear_high": {
-   "momentum_breakout": 0.4875,
-   "post_earnings_drift": 0.4477,
-   "oversold_bounce": 0.4232,
-   "momentum_12_1": 0.3192,
-   "revisions_insider": 0.3999,
-   "quality_value": 0.3999,
-   "low_vol_defensive": 0.246
+   "momentum_breakout": 0.4616,
+   "post_earnings_drift": 0.4588,
+   "oversold_bounce": 0.4148,
+   "momentum_12_1": 0.33,
+   "revisions_insider": 0.4,
+   "quality_value": 0.4,
+   "low_vol_defensive": 0.2422
   }
  },
  "factor": {
   "short": {
-   "technical": 0.316,
-   "fundamental": 0.251,
-   "sentiment": 0.251,
-   "smart_money": 0.181
+   "technical": 0.309,
+   "fundamental": 0.241,
+   "sentiment": 0.241,
+   "smart_money": 0.209
   },
   "medium": {
-   "technical": 0.2,
-   "fundamental": 0.304,
-   "sentiment": 0.304,
-   "smart_money": 0.192
+   "technical": 0.148,
+   "fundamental": 0.322,
+   "sentiment": 0.322,
+   "smart_money": 0.208
   },
   "long": {
-   "technical": 0.389,
-   "fundamental": 0.267,
-   "sentiment": 0.267,
-   "smart_money": 0.077
+   "technical": 0.31,
+   "fundamental": 0.239,
+   "sentiment": 0.239,
+   "smart_money": 0.212
   },
   "etf": {
    "technical": 0.25,
@@ -178,7 +178,7 @@
   "bear_low|momentum_12_1": 25.0,
   "bear_low|revisions_insider": 0.0,
   "bear_low|quality_value": 0.0,
-  "bear_low|low_vol_defensive": 20.0,
+  "bear_low|low_vol_defensive": 19.0,
   "bear_high|momentum_breakout": 25.0,
   "bear_high|post_earnings_drift": 25.0,
   "bear_high|oversold_bounce": 25.0,
@@ -187,8 +187,8 @@
   "bear_high|quality_value": 0.0,
   "bear_high|low_vol_defensive": 25.0
  },
- "updated": "2026-12-21T13:13Z",
+ "updated": "2026-12-21T15:05Z",
  "source": "live+backtest",
  "reward_r": {},
- "neutral_rate": 0.3999
+ "neutral_rate": 0.4
 }
