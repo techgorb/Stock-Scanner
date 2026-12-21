@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-21 20:22",
+ "updated": "2026-12-21 20:25",
  "themes": [
   {
    "theme": "Cybersecurity",
@@ -223,10 +223,15 @@
    "breadth_pct": 75,
    "speeding_up": true,
    "buzz": {
-    "recent_14d": 96,
+    "recent_14d": 97,
     "before_42d": 39,
-    "ratio": 6.53,
+    "ratio": 6.6,
     "examples": [
+     {
+      "title": "Tesla Stock Is Back Near $400. Can Its Self-Driving Push Keep the Rally Alive?",
+      "url": "https://finnhub.io/api/news?id=8846e0f0e434c0c240b7587dc4d3ccd9157c6d14d534b5bbfe7718e839998d2d",
+      "date": "2026-12-21"
+     },
      {
       "title": "Tesla\u2019s FSD For China-Made EVs Reportedly Under Regulatory Review In South Korea Days After Crucial EU Win",
       "url": "https://finnhub.io/api/news?id=50a5a0b3c4fbb79df13e721e81b242b497304635b7ecd85643761b272c613b93",
@@ -235,11 +240,6 @@
      {
       "title": "Global Secondary Battery Fast Charging Market Report 2027-2037 Covers Next-Generation Chemistries and Megawatt Charging, Profiling CATL, BYD, Tesla & 81 Other Key Players",
       "url": "https://finnhub.io/api/news?id=def3d64f7d29e241e384b5e460ff5c031acea699b359a4c6484e91e5814fd1f8",
-      "date": "2026-12-21"
-     },
-     {
-      "title": "Global Physical AI Market Report 2027-2040 Maps Robotics, Autonomous Mobility and Humanoid Adoption, Profiling NVIDIA, Tesla, Boston Dynamics & 658 Other Key Players",
-      "url": "https://finnhub.io/api/news?id=10b97d6f7f7d1ff488e60b890196201d236a5a2380ff19a512c885443390eb8a",
       "date": "2026-12-21"
      }
     ],
@@ -276,7 +276,7 @@
    ],
    "hot_weeks": 55,
    "hot_avg_next20_vs_spy_pct": 3.5,
-   "note": "EVs & self-driving stocks are starting to beat the market (+4.3% vs S&P 500 in a month) and the move is speeding up, but it is not stretched yet. News about it is surging (96 theme headlines in 2 weeks vs 39 in the 6 weeks before)."
+   "note": "EVs & self-driving stocks are starting to beat the market (+4.3% vs S&P 500 in a month) and the move is speeding up, but it is not stretched yet. News about it is surging (97 theme headlines in 2 weeks vs 39 in the 6 weeks before)."
   },
   {
    "theme": "AI power & nuclear",
@@ -286,23 +286,23 @@
    "breadth_pct": 43,
    "speeding_up": true,
    "buzz": {
-    "recent_14d": 56,
+    "recent_14d": 61,
     "before_42d": 84,
-    "ratio": 1.93,
+    "ratio": 2.1,
     "examples": [
      {
-      "title": "Nvidia Rose 1%, but Amazon\u2019s 20-Year Nuclear Power Deal Sent Vistra Stock Up 6%",
-      "url": "https://finnhub.io/api/news?id=28552fb720ab79db8b3374d6731eb39b303b8a759c0083489a8ebbaadf76c165",
+      "title": "Amazon Signs a 20-Year, 1,872 MW Nuclear Deal, Sending Vistra Stock Up 5%",
+      "url": "https://finnhub.io/api/news?id=0539d6c3ba90353c46eadb0d3d385605ba7496f81151e1780589bb7dab16b585",
       "date": "2026-12-21"
      },
      {
-      "title": "Oklo Rises 4%, NuScale Up 0.5% as Amazon Backs 12-Reactor X-energy Plant at Vistra\u2019s Beaver Valley",
-      "url": "https://finnhub.io/api/news?id=d36a565ff9a84e85a3dfd0a6365fc4ec78556bffdb4b6e5eeddd207accd50f81",
+      "title": "Amazon Stock Rises as It Locks In 1,872 MW of Nuclear Power",
+      "url": "https://finnhub.io/api/news?id=bf22954737d45e9f9ef038c5fa40eb95a6d6626414fead4d75fa87f3f105cf11",
       "date": "2026-12-21"
      },
      {
-      "title": "Why nuclear power is the next frontier of the AI boom",
-      "url": "https://finnhub.io/api/news?id=b437c914f6299d9120aa9c08cecca99ec7fcf9d5c92dd73afaa5081d79907972",
+      "title": "Vistra Jumped Nearly 7% on a 20-Year Amazon Nuclear Deal. The Stock Makes Up About 3% of the Utilities ETF XLU",
+      "url": "https://finnhub.io/api/news?id=c946bb97fbb4284abaab71a06487d0cdb07658226e9b7290574149e35abf2b40",
       "date": "2026-12-21"
      }
     ],
@@ -354,7 +354,7 @@
    ],
    "hot_weeks": 90,
    "hot_avg_next20_vs_spy_pct": 1.3,
-   "note": "AI power & nuclear stocks are starting to beat the market (+4.2% vs S&P 500 in a month) and the move is speeding up, but it is not stretched yet. News about it is surging (56 theme headlines in 2 weeks vs 84 in the 6 weeks before)."
+   "note": "AI power & nuclear stocks are starting to beat the market (+4.2% vs S&P 500 in a month) and the move is speeding up, but it is not stretched yet. News about it is surging (61 theme headlines in 2 weeks vs 84 in the 6 weeks before)."
   },
   {
    "theme": "AI chips",
@@ -387,7 +387,7 @@
     "level": "surging"
    },
    "attention": true,
-   "market_headlines": 8,
+   "market_headlines": 9,
    "since": {
     "date": "2020-04-06",
     "basket_pct": 1329.0,
@@ -501,9 +501,9 @@
    "breadth_pct": 75,
    "speeding_up": true,
    "buzz": {
-    "recent_14d": 127,
+    "recent_14d": 125,
     "before_42d": 14,
-    "ratio": 19.35,
+    "ratio": 19.05,
     "examples": [
      {
       "title": "Wells Fargo's $100 Target Keeps Weighing on Sandisk Stock as NAND Prices Slide",
@@ -550,7 +550,7 @@
    ],
    "hot_weeks": 114,
    "hot_avg_next20_vs_spy_pct": 8.8,
-   "note": "Memory & storage jumped in the last month (+16.7% vs S&P 500) but is still down over 3 months (-20.7%): a bounce inside a downtrend until it holds. News about it is surging (127 theme headlines in 2 weeks vs 14 in the 6 weeks before)."
+   "note": "Memory & storage jumped in the last month (+16.7% vs S&P 500) but is still down over 3 months (-20.7%): a bounce inside a downtrend until it holds. News about it is surging (125 theme headlines in 2 weeks vs 14 in the 6 weeks before)."
   },
   {
    "theme": "AI data centres",
@@ -560,10 +560,15 @@
    "breadth_pct": 33,
    "speeding_up": true,
    "buzz": {
-    "recent_14d": 74,
+    "recent_14d": 75,
     "before_42d": 39,
-    "ratio": 5.07,
+    "ratio": 5.13,
     "examples": [
+     {
+      "title": "Grieve Says \u201c95% of Sales Engineers\u201d at Trane Skip Data Centers. An AI Pullback Would Hit It Less Than Vertiv",
+      "url": "https://finnhub.io/api/news?id=4bfe564ac8cdd7e336c1aa8d903b4752e0857a6eb983c0276833a6b08b066c73",
+      "date": "2026-12-21"
+     },
      {
       "title": "APAC Data Center Power Market Forecast to Reach 8,343 MW of Installed Capacity by 2031, Profiling ABB, Schneider Electric, Vertiv & Other Key Players",
       "url": "https://finnhub.io/api/news?id=1125f19450f825d43bec03e7bae937c24b935405b6fdde1ebb605a9593cf7912",
@@ -572,11 +577,6 @@
      {
       "title": "Didn't Get Anthropic Shares at $74? 3 Industrial Stocks That Get Paid Every Time It Spends a Dollar on Data Centers.",
       "url": "https://finnhub.io/api/news?id=f0aa186c93f51ca289f62f447990f34a071d043ecbe32e58c4bdce724e7e6af8",
-      "date": "2026-12-20"
-     },
-     {
-      "title": "Warning for Nvidia: \u201c40 Out of 41 Data Center Projects Got Canceled,\u201d Says Trump\u2019s Former AI Czar David Sacks",
-      "url": "https://finnhub.io/api/news?id=5f3429f41d01e7420e9447603d4722170fbb62aa9acb0d303c34bd6978471cf2",
       "date": "2026-12-20"
      }
     ],
@@ -619,7 +619,7 @@
    ],
    "hot_weeks": 130,
    "hot_avg_next20_vs_spy_pct": 1.8,
-   "note": "AI data centres jumped in the last month (+10.1% vs S&P 500) but is still down over 3 months (-23.6%): a bounce inside a downtrend until it holds. News about it is surging (74 theme headlines in 2 weeks vs 39 in the 6 weeks before)."
+   "note": "AI data centres jumped in the last month (+10.1% vs S&P 500) but is still down over 3 months (-23.6%): a bounce inside a downtrend until it holds. News about it is surging (75 theme headlines in 2 weeks vs 39 in the 6 weeks before)."
   },
   {
    "theme": "Space & drones",
@@ -1408,7 +1408,7 @@
     "level": "surging"
    },
    "attention": true,
-   "market_headlines": 6,
+   "market_headlines": 7,
    "since": null,
    "members": [
     {
