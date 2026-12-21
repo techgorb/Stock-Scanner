@@ -606,6 +606,21 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
         mkt_info["missed"] = missed
     except Exception as e:
         log.warning("missed-winners report failed: %s", e)
+    try:      # the other side: biggest fallers, did we avoid them?
+        losers = {}
+        for pp, ff in market_panels:
+            liq = [c for c in ff["close"].columns if meta.get("bucket", pd.Series()).get(c) == "main"]
+            part = ml.biggest_losers(pp["Close"], ff, liq, hist, names)
+            for k, v in part.items():
+                if k not in losers:
+                    losers[k] = v
+                else:
+                    losers[k]["rows"] = sorted(losers[k]["rows"] + v["rows"], key=lambda r: r["change_pct"])[:12]
+        for v in losers.values():
+            v["kinds"] = {k: int(n) for k, n in pd.Series([r["kind"] for r in v["rows"]]).value_counts().items()}
+        mkt_info["losers"] = losers
+    except Exception as e:
+        log.warning("biggest-losers report failed: %s", e)
     live_s = live if len(live) else pd.DataFrame()
     evidence = ml.strategy_evidence(mkt_samples) if mkt_samples is not None and len(mkt_samples) else None
     if bt is not None or len(live_s) or evidence is not None:

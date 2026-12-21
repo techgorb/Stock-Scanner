@@ -198,3 +198,55 @@ def missed_winners(close: pd.DataFrame, frames: dict[str, pd.DataFrame], liquid:
         kinds = pd.Series([r["kind"] for r in rows]).value_counts().to_dict()
         out[label] = {"since": d0, "rows": rows, "kinds": {k: int(v) for k, v in kinds.items()}}
     return out
+
+
+def biggest_losers(close: pd.DataFrame, frames: dict[str, pd.DataFrame], liquid: list[str], hist: pd.DataFrame,
+                   names: dict[str, str], top: int = 12) -> dict:
+    """The biggest fallers among tradable stocks: did the app avoid them, or did it pick them? And why did they fall?"""
+    out = {}
+    syms = [s for s in liquid if s in close.columns]
+    picked = hist[["symbol", "date", "tab"]].copy() if len(hist) else pd.DataFrame(columns=["symbol", "date", "tab"])
+    spy = close["SPY"] if "SPY" in close.columns else (close["XIU.TO"] if "XIU.TO" in close.columns else None)
+    for label, w in (("week", 5), ("month", 21), ("quarter", 63)):
+        if len(close) <= w + 1:
+            continue
+        t0 = len(close) - 1 - w
+        d0 = str(close.index[t0].date())
+        snap0 = snapshot({k: v for k, v in frames.items()}, t0)
+        ok = snap0[(snap0.dollar_vol > MIN_DOLLAR_VOL) & (snap0.close > 3)].index.intersection(syms)   # tradable at the time
+        c = close[list(ok)]
+        chg = (c.iloc[-1] / c.iloc[t0] - 1).dropna().sort_values().head(top)
+        mkt = float(spy.iloc[-1] / spy.iloc[t0] - 1) if spy is not None else 0.0
+        rows = []
+        for sym, g in chg.items():
+            r0 = snap0.loc[sym]
+            p = picked[(picked.symbol == sym) & (picked.date >= d0)]
+            daily = (c[sym].iloc[t0:] / c[sym].iloc[t0:].shift(1) - 1).dropna()
+            worst = float(daily.min()) if len(daily) else 0.0
+            worst_date = str(daily.idxmin().date()) if len(daily) else ""
+            extra = {}
+            if len(p):
+                p0 = p.sort_values("date").iloc[0]
+                ser = c[sym].loc[pd.Timestamp(p0.date):].dropna()
+                after = float(c[sym].iloc[-1] / ser.iloc[0] - 1) if len(ser) else np.nan
+                extra = {"picked_on": str(p0.date), "loss_since_pick_pct": round(after * 100, 1) if after == after else None}
+                reason, kind = (f"Picked ({p0.tab}) on {p0.date}: {after * 100:+.0f}% since the pick. The stop limits the damage; "
+                                "this pick counts against the strategy that chose it, so it is trusted less in this kind of market."), "picked"
+            elif (r0.get("dist_sma200") or 0) < 0:
+                reason, kind = "Already in a downtrend (below its 200-day average) before it fell: the strategies avoid falling stocks.", "avoided_downtrend"
+            elif (r0.get("ret63") or 0) > 0.8 and (r0.get("dist_sma200") or 0) > 0.6 or (r0.get("rsi14") or 50) > 80:
+                reason, kind = (f"Was overheated before the fall (RSI {r0.get('rsi14', 0):.0f}, {r0.get('ret63', 0) * 100:+.0f}% in 3 months): "
+                                "the history caution rules flag stocks like this."), "avoided_overheated"
+            elif worst <= -0.08 and worst <= 0.6 * g:
+                reason, kind = (f"Most of the fall came in one day ({worst * 100:.0f}% on {worst_date}): a news or earnings shock "
+                                "that could not be seen in advance on the chart."), "news_drop"
+            elif mkt <= -0.05 and g <= 0 and mkt / g >= 0.4:
+                reason, kind = f"Mostly a market-wide fall (the market moved {mkt * 100:+.0f}%).", "market"
+            else:
+                reason, kind = "Fell from an uptrend without a clear warning sign beforehand.", "no_warning"
+            rows.append({"symbol": sym, "name": names.get(sym, ""), "change_pct": round(float(g) * 100, 1), "kind": kind,
+                         "reason": reason, **extra})
+        kinds = pd.Series([r["kind"] for r in rows]).value_counts().to_dict()
+        out[label] = {"since": d0, "rows": rows, "kinds": {k: int(v) for k, v in kinds.items()},
+                      "market_pct": round(mkt * 100, 1)}
+    return out
