@@ -31,7 +31,7 @@
   const PAGES = [
     ["today", "Today"], ["picks", "Picks"], ["done", "Finished Picks"], ["mine", "My Portfolio"], ["app", "App's Test Portfolio"], ["analyze", "Analyze a Stock"], ["market", "Market"], ["track", "Track Record"], ["admin", "⚙ Admin"],
   ];
-  let DATA = null, TRACK = null, PF = null, REPORTS = null, WATCH = null;
+  let DATA = null, TRACK = null, PF = null, REPORTS = null, WATCH = null, EVH = null;
   let page = "today";
   const ROWS = {};   // rows by key for buttons
 
@@ -192,6 +192,11 @@
       <td class="l">${esc(HZ[p.horizon])}</td><td class="l">${esc(p.strategy_label)}</td>
       <td class="l"><span class="badge ${p.fit === "good" ? "good" : p.fit === "ok" ? "warn" : ""}">${p.fit === "good" ? "good setup" : p.fit === "ok" ? "possible" : "weak"}</span></td>
       <td>${c}${price(p.entry)}</td><td class="up">${c}${price(p.target)} <span class="nm">${pct(p.upside_pct, 0)}</span></td><td class="down">${c}${price(p.stop)} <span class="nm">${pct(p.downside_pct, 0)}</span></td><td>${p.confidence}%</td></tr>`).join("")}</tbody></table></div>`;
+    const bm = a.big_moves;
+    if (bm && (bm.rows || []).length) h += `<h2>Biggest moves in the past year, and why</h2><p class="intro">${esc(bm.summary || "")} A normal day for this stock moves about ${num(bm.typical_daily_move_pct, 1)}%.</p>
+      <div class="tbl"><table><thead><tr><th class="l">Date</th><th>Move</th><th>Market that day</th><th class="l">Cause</th><th>Next week</th><th>Next month</th></tr></thead><tbody>${bm.rows.map((x) => `<tr><td class="l" data-sort="${esc(x.date)}">${esc(fmtDate(x.date))}</td><td class="${cls(x.move_pct)}"><b>${pct(x.move_pct)}</b></td><td class="${cls(x.market_pct)}">${pct(x.market_pct)}</td>
+        <td class="l wrap">${esc(x.causes.join(", "))}${(x.headlines || []).map((n) => `<div class="nm">${n.url ? `<a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.title)}</a>` : esc(n.title)}</div>`).join("")}</td>
+        <td class="${cls(x.next5_pct)}">${pct(x.next5_pct)}</td><td class="${cls(x.next20_pct)}">${pct(x.next20_pct)}</td></tr>`).join("")}</tbody></table></div>`;
     h += `<div class="grid"><div class="card"><h3>What we found</h3><dl class="find">${(a.findings || []).map((f) => `<dt>${esc(f.title)}</dt><dd>${esc(f.text)}</dd>`).join("")}</dl></div>
       <div class="card"><h3>Scores</h3><div class="bars">${Object.entries(a.factor_scores || {}).map(([k, v]) => `<div><span>${esc(k.replace("_", " "))} ${v}</span><div class="bar"><i style="width:${v}%"></i></div></div>`).join("")}</div>
       ${a.dip ? `<h3>Dip check</h3><p class="small">Fell ${pct(a.dip.drop_pct)}; about ${a.dip.external_share}% explained by the market/sector/global moves. ${esc(a.dip.cause_label)}. Stage: <b>${esc(a.dip.stage)}</b>.</p>` : ""}
@@ -646,6 +651,15 @@
       const rates = g === "Rates & credit";
       return `<div class="card"><h3>${g}</h3><table class="mini">${rows.map((r) => `<tr><td class="l">${esc(r.name.replace(" (FRED)", ""))}</td><td>${num(r.last, 2)}</td><td class="${cls(r.chg_1d)}">${rates ? (r.chg_1d > 0 ? "+" : "") + num(r.chg_1d, 2) : pct(r.chg_1d)}</td></tr>`).join("")}</table></div>`;
     }).join("") + `</div>`;
+    if (EVH && (EVH.days || []).length) {
+      h += `<h2>What moved the market in the past</h2><p class="intro">Every S&amp;P 500 day that moved more than ${num(EVH.threshold_pct, 1)}% in the last ~2 years (a normal day moves ${num(EVH.normal_abs_move_pct, 1)}%), the news that day (Fed, government, tariffs, CEOs, wars, data…), and what happened next. ${esc(EVH.source || "")}</p>`;
+      const ls = EVH.lessons || [];
+      if (ls.length) h += `<div class="card"><h3>Lessons: how the market reacted to each kind of news</h3><div class="tbl flat"><table><thead><tr><th class="l">Kind of news</th><th class="l">Move</th><th>Times</th><th>Average move</th><th>Reversed within a week</th><th>4 weeks later</th></tr></thead><tbody>${ls.map((l) => `<tr><td class="l">${esc(l.cause)}</td><td class="l ${l.direction === "up" ? "up" : "down"}">${l.direction === "up" ? "▲ rally" : "▼ sell-off"}</td><td>${l.count}</td><td class="${cls(l.avg_move_pct)}">${pct(l.avg_move_pct)}</td><td>${l.with_5d ? `${l.reversed_5d} of ${l.with_5d}` : "–"}</td><td class="${cls(l.avg_next20_pct)}">${pct(l.avg_next20_pct)}</td></tr>`).join("")}</tbody></table></div>
+        <p class="small muted">"Reversed within a week" = over the next 5 trading days the market gave back at least half of the move. "4 weeks later" = average S&amp;P 500 change over the following 20 trading days.</p></div>`;
+      if ((EVH.scheduled || []).length) h += `<div class="card"><h3>Scheduled events</h3><table class="mini">${EVH.scheduled.map((e) => `<tr><td class="l">${esc(e.event)}</td><td>${e.count} days</td><td>average move ±${num(e.avg_abs_move_pct, 2)}%</td><td class="muted">normal day ±${num(e.normal_abs_move_pct, 2)}%</td></tr>`).join("")}</table></div>`;
+      h += `<details class="card"><summary><b>All big market days</b> (${EVH.days.length})</summary><div class="tbl flat"><table><thead><tr><th class="l">Date</th><th>S&amp;P 500</th><th class="l">Cause (from headlines)</th><th class="l">Sectors</th><th>Next week</th><th>Next month</th></tr></thead><tbody>${EVH.days.map((d) => `<tr class="prow" data-ev="${esc(d.date)}"><td class="l" data-sort="${esc(d.date)}">${esc(fmtDate(d.date))}</td><td class="${cls(d.move_pct)}"><b>${pct(d.move_pct)}</b></td><td class="l wrap">${esc(d.causes.join(", "))}${(d.headlines || []).length ? `<div class="nm">${esc(d.headlines[0].title)}</div>` : ""}</td><td class="l wrap small">best: ${(d.best_sectors || []).map((x) => `<span class="${cls(x.pct)}">${esc(x.sector)} ${pct(x.pct)}</span>`).join(", ")}<br>worst: ${(d.worst_sectors || []).map((x) => `<span class="${cls(x.pct)}">${esc(x.sector)} ${pct(x.pct)}</span>`).join(", ")}</td><td class="${cls(d.next5_pct)}">${pct(d.next5_pct)}</td><td class="${cls(d.next20_pct)}">${pct(d.next20_pct)}</td></tr>
+        <tr class="pdetail" id="ev-${esc(d.date)}" hidden><td colspan="6"><ul class="small">${(d.headlines || []).map((x) => `<li>${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)} <span class="muted">${esc(x.source || "")}</span></li>`).join("") || "<li>No headlines found for this day.</li>"}</ul></td></tr>`).join("")}</tbody></table></div><p class="small muted">Tap a day to see its headlines.</p></details>`;
+    }
     const sect = (m.sectors && m.sectors.sectors) || [];
     if (sect.length) h += `<h2>Sector ranking</h2><div class="tbl"><table><thead><tr><th class="l">Sector</th><th>1 month</th><th>3 months</th><th>6 months</th></tr></thead><tbody>${sect.filter((r) => r.market === "US").map((r) => `<tr><td class="l">${r.rank}. ${esc(r.sector)}${(m.sectors.favored || []).includes(r.sector) ? ' <span class="badge">favored now</span>' : ""}</td><td class="${cls(r.ret_1m)}">${pct(r.ret_1m)}</td><td class="${cls(r.ret_3m)}">${pct(r.ret_3m)}</td><td class="${cls(r.ret_6m)}">${pct(r.ret_6m)}</td></tr>`).join("")}</tbody></table></div>`;
     const src = DATA.sources || {};
@@ -724,6 +738,7 @@
     const bind = (id, key, ev = "change") => { const el = $(id); if (el) el.addEventListener(ev, () => { F[key] = el.type === "checkbox" ? el.checked : el.value; save(); render(); const again = $(id); if (again && ev === "input") { again.focus(); again.setSelectionRange && again.type === "search" && again.setSelectionRange(again.value.length, again.value.length); } }); };
     bind("#f-sort", "sort"); bind("#f-q", "q", "input"); bind("#f-pmin", "pmin"); bind("#f-pmax", "pmax"); bind("#f-cmin", "cmin"); bind("#f-umin", "umin"); bind("#f-done", "done");
     $$("[data-per]").forEach((b) => (b.onclick = () => { DF.period = b.dataset.per; render(); }));
+    $$("tr[data-ev]").forEach((tr) => (tr.onclick = () => { const d = document.getElementById("ev-" + tr.dataset.ev); if (d) d.hidden = !d.hidden; }));
     $$("[data-miss]").forEach((b) => (b.onclick = () => { TR_MISS = b.dataset.miss; render(); }));
     const dl = $("#df-list"); if (dl) dl.onchange = () => { DF.list = dl.value; render(); };
     const ds = $("#df-sort"); if (ds) ds.onchange = () => { DF.sort = ds.value; render(); };
@@ -1024,10 +1039,10 @@
   async function load() {
     try {
       const bust = "?t=" + Date.now();
-      const res = await Promise.all(["latest", "track_record", "portfolio", "daily_reports", "watch"].map((f) => fetch(`data/${f}.json` + bust)));
+      const res = await Promise.all(["latest", "track_record", "portfolio", "daily_reports", "watch", "event_history"].map((f) => fetch(`data/${f}.json` + bust)));
       if (!res[0].ok) throw new Error("latest.json " + res[0].status);
       DATA = await res[0].json();
-      [TRACK, PF, REPORTS, WATCH] = await Promise.all(res.slice(1).map((r) => (r.ok ? r.json().catch(() => null) : null)));
+      [TRACK, PF, REPORTS, WATCH, EVH] = await Promise.all(res.slice(1).map((r) => (r.ok ? r.json().catch(() => null) : null)));
     } catch (e) {
       $("#main").innerHTML = `<div class="card">No results yet. They appear after the first scan runs.<br><span class="muted small">${esc(e.message)}</span></div>`;
       $("#meta").textContent = "";

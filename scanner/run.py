@@ -458,6 +458,13 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
         bsum = backtest.bootstrap(liquid, force=force_backtest)
         if learning.BT_SAMPLES.exists():
             bt = pd.read_parquet(learning.BT_SAMPLES)
+    # ---------------- what moved the market in the past (news events: Fed, government, tariffs, CEOs, wars...)
+    try:
+        from . import event_history
+        cols = [c for c in ["SPY"] + list(breadth.US_SECTORS) if c in close.columns]
+        event_history.update(close[cols], macro.fomc_dates())
+    except Exception as e:
+        log.warning("event history failed: %s", e)
     # ---------------- whole-market learning: every liquid stock over the last ~12 months, not only our picks
     mkt_samples, mkt_info = None, {}
     try:

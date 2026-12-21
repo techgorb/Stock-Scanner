@@ -256,6 +256,12 @@ def run(raw: str) -> dict:
                 f["name"] = str(nm.iloc[0])
         except Exception:
             pass
+    try:
+        from .event_history import stock_big_moves
+        big_moves = stock_big_moves(sym, panel["Close"][sym], panel["Close"][bench] if bench in panel["Close"] else None)
+    except Exception as e:
+        log.warning("big moves failed: %s", e)
+        big_moves = {}
     hist = panel["Close"][sym].dropna().tail(130)
     out = {"ok": True, "symbol": sym, "name": f.get("name") or sym, "sector": r.get("sector"), "is_etf": is_etf,
            "currency": "CAD" if is_ca else "USD", "price": float(r.close), "generated_et": now.strftime("%Y-%m-%d %H:%M ET"),
@@ -263,7 +269,7 @@ def run(raw: str) -> dict:
            "plans": plans, "findings": [{"title": t, "text": x} for t, x in find], "warnings": warns,
            "factor_scores": {k: round(float(x) * 100) for k, x in fs.items()},
            "best_reason": reasons(r, max(plans, key=lambda p: p["score"])["strategy"]) if plans else "",
-           "dip": dip_out, "etf": etf_info, "headlines": ev.get("headlines", []),
+           "dip": dip_out, "etf": etf_info, "big_moves": big_moves, "headlines": ev.get("headlines", []),
            "chart": {"dates": [str(x.date()) for x in hist.index], "close": [round(float(x), 4) for x in hist.values]},
            "disclaimer": DISCLAIMER}
     return save(out)

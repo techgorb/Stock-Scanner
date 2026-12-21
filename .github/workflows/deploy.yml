@@ -23,7 +23,7 @@ jobs:
         run: |
           mkdir -p site/data
           cp -r docs/* site/
-          for f in latest track_record portfolio watch daily_reports; do
+          for f in latest track_record portfolio watch daily_reports event_history; do
             [ -f data/$f.json ] && cp data/$f.json site/data/ || true
           done
           [ -d data/analysis ] && cp -r data/analysis site/data/ || true

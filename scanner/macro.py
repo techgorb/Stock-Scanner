@@ -28,7 +28,9 @@ FRED_SERIES = {"DGS10": "10y yield", "DGS2": "2y yield", "T10Y2Y": "10y-2y sprea
                "BAMLH0A0HYM2": "High-yield credit spread", "VIXCLS": "VIX close"}
 
 # Fallback FOMC decision days (second day of each meeting). Scraped list is preferred.
-FOMC_FALLBACK = ["2026-01-28", "2026-03-18", "2026-04-29", "2026-06-17", "2026-07-29", "2026-09-16",
+FOMC_FALLBACK = ["2024-01-31", "2024-03-20", "2024-05-01", "2024-06-12", "2024-07-31", "2024-09-18", "2024-11-07", "2024-12-18",
+                 "2025-01-29", "2025-03-19", "2025-05-07", "2025-06-18", "2025-07-30", "2025-09-17", "2025-10-29", "2025-12-10",
+                 "2026-01-28", "2026-03-18", "2026-04-29", "2026-06-17", "2026-07-29", "2026-09-16",
                  "2026-10-28", "2026-12-09"]
 
 
@@ -88,8 +90,7 @@ def fomc_dates() -> list[date]:
                         out.append(date(year, months[mname], int(days[-1])))
                     except ValueError:
                         pass
-    if not out:
-        out = [date.fromisoformat(x) for x in FOMC_FALLBACK]
+    out += [date.fromisoformat(x) for x in FOMC_FALLBACK]      # past meetings are needed for the event history
     return sorted(set(out))
 
 
