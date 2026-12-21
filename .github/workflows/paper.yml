@@ -14,9 +14,9 @@ on:
         description: "Ticker, e.g. AAPL, SHOP.TO, XIU.TO"
         required: true
       amount_cad:
-        description: "Amount in C$ (sell: leave empty to sell everything)"
+        description: "Amount in C$ (buy: e.g. 5000; sell: leave EMPTY to sell everything)"
         required: false
-        default: "5000"
+        default: ""
       price:
         description: "Price per share in the stock's currency (empty = live market price)"
         required: false
@@ -48,10 +48,6 @@ permissions:
   pages: write
   id-token: write
 
-concurrency:
-  group: repo-data
-  cancel-in-progress: false
-
 jobs:
   trade:
     runs-on: ubuntu-latest
@@ -64,6 +60,7 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - name: Paper trade
+        id: trade
         env:
           ACTION: ${{ github.event.inputs.action }}
           SYMBOL: ${{ github.event.inputs.symbol }}
@@ -83,9 +80,9 @@ jobs:
           [ -n "$STOP" ] && ARGS+=(--stop "$STOP")
           [ "$AUTO_EXIT" = "true" ] && ARGS+=(--auto-exit)
           [ -n "$NOTE" ] && ARGS+=(--note "$NOTE")
-          python -m scanner.paper "${ARGS[@]}"
+          python -m scanner.paper "${ARGS[@]}" --save-request /tmp/paper_request.json
       - name: Commit results
-        run: bash .github/commit-data.sh "Paper trade"
+        run: bash .github/commit-data.sh "Paper trade" "python -m scanner.paper apply /tmp/paper_request.json"
 
   publish:
     needs: trade

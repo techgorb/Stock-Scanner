@@ -78,8 +78,9 @@ def auto_trade(pf: dict, latest: dict, quotes: dict) -> list[str]:
                 s = r["symbol"]
                 if s in held or any("earnings within" in w for w in r.get("warnings", [])):
                     continue
-                if pf["cash"] < paper.POSITION_CAD:
-                    notes.append("Paper cash is used up; no new buys until positions are sold.")
+                n_open = sum(1 for p in pf["positions"] if p.get("source") == "auto")
+                if n_open >= paper.MAX_AUTO_OPEN or paper.cash(pf, "auto") < paper.POSITION_CAD:
+                    notes.append(f"App's test portfolio is full ({n_open} positions); new picks are bought only after others are sold.")
                     break
                 b = "XIU.TO" if paper.is_cad(s) else "SPY"
                 hold_days = int(r.get("hold_days") or 20)
@@ -222,7 +223,7 @@ def run() -> dict:
     quotes = paper.live_quotes(sorted(watch_syms | set(BENCH)))
     log.info("Live quotes for %d symbols", len(quotes))
     # 3) paper trading
-    trade_notes = paper.fill_orders(pf, quotes) + auto_trade(pf, latest, quotes)
+    trade_notes = paper.apply_pending(pf, quotes) + paper.fill_orders(pf, quotes) + auto_trade(pf, latest, quotes)
     pf_sum = paper.mark_to_market(pf, quotes, quotes)
     pf["summary"] = pf_sum
     pf.setdefault("equity_history", []).append({"time": pf_sum["as_of"], "total_cad": pf_sum["total_cad"],

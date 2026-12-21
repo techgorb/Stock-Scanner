@@ -1,7 +1,7 @@
 {
  "base_currency": "CAD",
  "start_cash": 100000.0,
- "cash": 239.65,
+ "cash": 100239.65,
  "positions": [
   {
    "id": "f0c6d8c5",
@@ -849,7 +849,7 @@
  "summary": {
   "as_of": "2026-12-21 10:57 ET",
   "usd_cad": 1.439,
-  "cash_cad": 239.65,
+  "cash_cad": 100239.65,
   "invested_cad": 102702.02,
   "total_cad": 102941.67,
   "total_return_pct": 2.94,
@@ -1458,6 +1458,11 @@
     "bench_return_pct": 0.94,
     "excess_pct": 0.6
    }
-  ]
- }
+  ],
+  "cash_manual": 100117.32,
+  "cash_auto": 122.33
+ },
+ "cash_manual": 100117.32,
+ "cash_auto": 122.33,
+ "start_cash_each": 100000.0
 }

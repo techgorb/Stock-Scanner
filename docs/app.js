@@ -546,8 +546,10 @@
     return { hs, cost, val, day, trades, realized: sells.reduce((a, t) => a + (t.pnl_cad || 0), 0), sells };
   }
 
-  function tiles(g) {
+  function tiles(g, source) {
+    const cashLeft = PF && PF.summary ? (source === "auto" ? PF.summary.cash_auto : PF.summary.cash_manual) : null;
     return `<div class="stats">
+      ${isNum(cashLeft) ? `<div class="stat"><div class="l">Cash available</div><div class="v">${cad(cashLeft)}</div><div class="l">of C$100,000 pretend money${source === "auto" ? " (max 18 test positions)" : ""}</div></div>` : ""}
       <div class="stat"><div class="l">Value now</div><div class="v">${cad(g.val)}</div><div class="l">invested ${cad(g.cost)}</div></div>
       <div class="stat"><div class="l">Gain / loss</div><div class="v ${cls(g.val - g.cost)}">${cadSigned(g.val - g.cost)}</div><div class="l ${cls(g.val - g.cost)}">${g.cost ? pct(((g.val / g.cost) - 1) * 100, 2) : "–"}</div></div>
       <div class="stat"><div class="l">Today</div><div class="v ${cls(g.day)}">${cadSigned(g.day)}</div></div>
@@ -575,8 +577,8 @@
   function minePage() {
     if (!PF) return `<div class="card muted">No portfolio yet.</div>`;
     const g = group("manual");
-    let h = `<p class="intro">Stocks <b>you</b> chose to track, with pretend money at real prices (in C$). Nothing is bought here unless you add it.</p>`;
-    h += tiles(g) + `<div class="toolbar"><button class="btn sm" id="addany">+ Add a stock</button><button class="btn sm ghost" id="tsetup">Button setup</button></div>`;
+    let h = `<p class="intro">Stocks <b>you</b> chose to track, with your own C$100,000 of pretend money at real prices. Nothing is bought here unless you add it, and the app's own test trades use a separate pot. Every trade you make is also kept in a permanent log, so it can never be lost.</p>`;
+    h += tiles(g, "manual") + `<div class="toolbar"><button class="btn sm" id="addany">+ Add a stock</button><button class="btn sm ghost" id="tsetup">Button setup</button></div>`;
     h += holdingsTable(g.hs, true);
     const ords = PF.orders || [];
     if (ords.length) h += `<h2>Waiting to buy (limit orders)</h2><div class="tbl"><table><thead><tr><th class="l">Stock</th><th>Buy at or below</th><th>Amount</th><th class="l">Expires</th><th></th></tr></thead><tbody>${ords.map((o) => `<tr><td class="l">${esc(o.symbol)}</td><td>${price(o.limit)}</td><td>${cad(o.amount_cad)}</td><td class="l">${esc(fmtDate(o.expires))}</td><td><button class="btn sm ghost" data-cancel="${esc(o.symbol)}">Cancel</button></td></tr>`).join("")}</tbody></table></div>`;
@@ -588,7 +590,7 @@
     if (!PF) return `<div class="card muted">No test portfolio yet.</div>`;
     const g = group("auto");
     let h = `<p class="intro">This is <b>not your money</b> and not your choices. To test itself honestly, the app pretends to buy C$5,000 of its own top picks after each full scan and sells them at the target, the stop or the time limit. If this portfolio does well over time, the picks are worth trusting.</p>`;
-    h += tiles(g) + holdingsTable(g.hs, false) + tradeLog(g.trades);
+    h += tiles(g, "auto") + holdingsTable(g.hs, false) + tradeLog(g.trades);
     return h;
   }
 

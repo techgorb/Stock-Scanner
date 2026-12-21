@@ -18,7 +18,7 @@ permissions:
   actions: write
 
 concurrency:
-  group: repo-data
+  group: repo-data-watch
   cancel-in-progress: false
 
 jobs:

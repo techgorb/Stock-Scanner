@@ -13,10 +13,6 @@ permissions:
   pages: write
   id-token: write
 
-concurrency:
-  group: repo-data
-  cancel-in-progress: false
-
 jobs:
   analyze:
     runs-on: ubuntu-latest
@@ -44,6 +40,8 @@ jobs:
           SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
         run: python -m scanner.analyze "$SYMBOL"
       - name: Commit results
+        env:
+          SYMBOL: ${{ github.event.inputs.symbol }}
         run: bash .github/commit-data.sh "Analysis"
 
   publish:
