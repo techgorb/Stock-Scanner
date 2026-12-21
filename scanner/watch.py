@@ -251,6 +251,15 @@ def run() -> dict:
             details.build(syms, to_panel(dl))
     except Exception as e:
         log.warning("detail files failed: %s", e)
+    # 4c) market event history (news that moved the market and what followed): refreshed at most every 6 days
+    try:
+        from . import event_history
+        from .breadth import US_SECTORS
+        ev = _download(["SPY"] + list(US_SECTORS), period="2y", chunk=50, pause=0.3)
+        if not ev.empty:
+            event_history.update(ev.pivot(index="date", columns="symbol", values="Close"), macro.fomc_dates())
+    except Exception as e:
+        log.warning("event history failed: %s", e)
     # 5) watch list file + daily report
     alerts_by_sym = {}
     for p in latest.get("tabs", {}).values():
