@@ -149,3 +149,16 @@ th.sortable::after{content:" ↕";opacity:.35;font-size:11px}
 th[aria-sort="ascending"]::after{content:" ▲";opacity:1}
 th[aria-sort="descending"]::after{content:" ▼";opacity:1}
 th[aria-sort="ascending"],th[aria-sort="descending"]{color:var(--accent)}
+.mbox.sheet{max-width:760px;margin:3vh auto;max-height:94vh}
+.sheet-h{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px}
+.sheet .sym{font-size:20px}
+.sheet h3{margin-top:16px}
+.sheet .levels{margin:6px 0 10px}
+.advice{padding:10px 12px;border-radius:10px;background:var(--chip);margin:8px 0 10px;font-size:14px}
+.advice.good{background:color-mix(in srgb,var(--good) 13%,var(--card))}
+.advice.warn{background:color-mix(in srgb,var(--warn) 14%,var(--card))}
+.advice.bad{background:color-mix(in srgb,var(--bad) 13%,var(--card))}
+svg.chart{display:block;margin-top:4px}
+svg.chart .cl{font-size:11px;fill:var(--muted);font-family:inherit}
+a.btn{text-decoration:none;display:inline-block}
+@media (max-width:640px){.mbox.sheet{margin:0;max-height:100vh;height:100vh;border-radius:0;width:100%}}

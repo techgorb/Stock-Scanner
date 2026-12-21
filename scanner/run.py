@@ -236,6 +236,12 @@ def score_tab(feat, sig, fsc, tab, horizon, strategies, weights, regime, mac, ea
             "warnings": list(r.warn_flags), "position_size_pct": portfolio.position_size(lv["entry"], lv["stop"], mac["risk_score"], spec),
             "factor_scores": {g: round(float(fsc.at[sym, g]) * 100) for g in fsc.columns},
             "pe": r.get("pe"), "fwd_pe": r.get("fwd_pe"), "piotroski": r.get("piotroski"), "altman_z": r.get("altman_z"),
+            "fund": {k: r.get(k) for k in ("rev_growth", "eps_growth", "net_margin", "roe", "debt_to_equity", "current_ratio", "pb",
+                                           "ev_ebitda", "peg", "market_cap", "target_mean", "rec_mean", "n_analysts", "inst_pct",
+                                           "inst_holder_change", "insider_buys", "insider_recent_buy", "short_pct_float", "div_yield",
+                                           "sentiment", "eps_rev_30d", "last_surprise", "beneish_m", "dilution_1y")
+                     if not isinstance(r.get(k), (list, dict))},
+            "headlines": (r.get("headlines") or [])[:4] if isinstance(r.get("headlines"), list) else [],
             "rsi14": round(float(r.rsi14), 1) if pd.notna(r.rsi14) else None, "ret_3m_pct": round(float(r.ret63) * 100, 1) if pd.notna(r.ret63) else None,
             "dollar_volume_m": round(float(r.dollar_vol) / 1e6, 1), "next_earnings": earn.get(sym) or r.get("next_earnings"),
             "beta_mkt": r.get("beta_mkt"), "beta_china": r.get("beta_china"),
@@ -457,6 +463,12 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
     for rows in out_tabs.values():
         for r in rows:
             r.pop("_ml", None)
+    try:     # chart + technical files for the in-app stock page
+        from . import details
+        open_syms = list(hist.loc[hist.status == "open", "symbol"]) if len(hist) else []
+        details.build([r["symbol"] for rows in out_tabs.values() for r in rows] + open_syms, panel)
+    except Exception as e:
+        log.warning("detail files failed: %s", e)
     from . import http as _http
     src = {}
     for key, host, what in (("FINNHUB_API_KEY", "finnhub.io", "news, insider trades, earnings dates, analyst ratings"),

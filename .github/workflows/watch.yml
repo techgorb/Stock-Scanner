@@ -45,6 +45,11 @@ jobs:
       - name: Commit results
         if: steps.guard.outputs.run == 'true'
         run: bash .github/commit-data.sh "Daily watch"
+      - name: Publish chart data for the stock pages
+        if: steps.guard.outputs.run == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/publish-details.sh
       # Backup: GitHub occasionally skips scheduled runs. On Mondays/Thursdays after the close,
       # start the full market scan if it has not run yet today.
       - name: Start the full scan if it was missed today

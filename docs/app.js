@@ -458,7 +458,7 @@
         <label>Min upside %<input id="f-umin" type="number" step="any" value="${esc(F.umin)}"></label>
         <button class="btn sm ghost" id="f-reset">Reset</button></div></details>
       </div>
-      <p class="intro">${F.list === "all" ? "Every pick that is still running (target, stop and holding period not reached yet), from all scans. Finished picks move to the Finished Picks tab." : esc(PICK_TABS[F.list][1])} Latest scan: <b>${esc(fmtDate(DATA.generated_et))}</b>. Prices now: ${esc(WATCH && WATCH.as_of ? fmtDate(WATCH.as_of) + " " + WATCH.as_of.slice(11) : "latest close")}. Tap a row for details.</p>`;
+      <p class="intro">Tap a ticker for its full page (why it was picked, chart with entry/target/stop, what moved it, what to do now). ${F.list === "all" ? "Every pick that is still running (target, stop and holding period not reached yet), from all scans. Finished picks move to the Finished Picks tab." : esc(PICK_TABS[F.list][1])} Latest scan: <b>${esc(fmtDate(DATA.generated_et))}</b>. Prices now: ${esc(WATCH && WATCH.as_of ? fmtDate(WATCH.as_of) + " " + WATCH.as_of.slice(11) : "latest close")}. Tap a row for details.</p>`;
     if (!rows.length) return h + `<div class="card muted">No picks match these filters.</div>`;
     h += `<div class="tbl"><table class="picks"><thead><tr><th class="l">Picked</th><th class="l">Stock</th><th>Price then</th><th>Price now</th><th>Since picked</th><th>Target</th><th>Stop</th><th>Confidence</th><th class="l">Status</th><th></th></tr></thead><tbody>`;
     rows.forEach((r, i) => {
@@ -676,7 +676,7 @@
           ${w.updated ? `<p class="small muted">Last updated ${esc(fmtDate(w.updated))}.</p>` : ""}</div></div>`;
     }
     const picks = (TRACK && TRACK.picks) || [];
-    if (picks.length) h += `<h2>All picks</h2><div class="tbl"><table><thead><tr><th class="l">Picked</th><th class="l">Stock</th><th class="l">List</th><th>Entry</th><th>Now / exit</th><th>Return</th><th>vs market</th><th class="l">Status</th></tr></thead><tbody>${picks.slice(0, 300).map((p) => `<tr><td class="l">${esc(fmtDate(p.date))}</td><td class="l"><a href="${yahoo(p.symbol)}" target="_blank" rel="noopener">${esc(p.symbol)}</a></td><td class="l">${esc((PICK_TABS[p.tab] || [p.tab])[0])}</td><td>${price(p.entry)}</td><td>${price(p.last_price)}</td><td class="${cls(p.return_pct)}">${pct(p.return_pct)}</td><td class="${cls(p.excess_pct)}">${pct(p.excess_pct)}</td><td class="l">${p.status === "target" ? "✅ target" : p.status === "stop" ? "❌ stopped" : p.status === "expired" ? "⏱ time up" : "open"}</td></tr>`).join("")}</tbody></table></div>`;
+    if (picks.length) h += `<h2>All picks</h2><div class="tbl"><table><thead><tr><th class="l">Picked</th><th class="l">Stock</th><th class="l">List</th><th>Entry</th><th>Now / exit</th><th>Return</th><th>vs market</th><th class="l">Status</th></tr></thead><tbody>${picks.slice(0, 300).map((p) => `<tr><td class="l">${esc(fmtDate(p.date))}</td><td class="l"><a class="sym" href="${yahoo(p.symbol)}" target="_blank" rel="noopener">${esc(p.symbol)}</a></td><td class="l">${esc((PICK_TABS[p.tab] || [p.tab])[0])}</td><td>${price(p.entry)}</td><td>${price(p.last_price)}</td><td class="${cls(p.return_pct)}">${pct(p.return_pct)}</td><td class="${cls(p.excess_pct)}">${pct(p.excess_pct)}</td><td class="l">${p.status === "target" ? "✅ target" : p.status === "stop" ? "❌ stopped" : p.status === "expired" ? "⏱ time up" : "open"}</td></tr>`).join("")}</tbody></table></div>`;
     const bt = DATA.learning && DATA.learning.backtest;
     if (bt && bt.by_strategy) h += `<details class="card"><summary><b>Historical test</b> (${bt.n_trades} simulated trades, ${bt.years} years)</summary><p class="small muted">${esc(bt.note)}</p><table class="mini"><tr><th class="l">Strategy</th><th>Trades</th><th>Hit target</th><th>Avg return</th></tr>${Object.entries(bt.by_strategy).map(([k, v]) => `<tr><td class="l">${esc(k.replace(/_/g, " "))}</td><td>${v.n}</td><td>${pct(v.target_rate * 100, 0, false)}</td><td class="${cls(v.avg_return_pct)}">${pct(v.avg_return_pct)}</td></tr>`).join("")}</table></details>`;
     return h;
@@ -734,6 +734,197 @@
     }));
     const t = $("#tsetup"); if (t) t.onclick = () => setupDialog();
   }
+  // ------------------------------------------------------------------ in-app stock page
+  let BENCHDATA = null;
+  const DETAIL_CACHE = {};
+  async function getJSON(url) { try { const r = await fetch(url + "?t=" + Math.floor(Date.now() / 60000)); return r.ok ? await r.json() : null; } catch (e) { return null; } }
+
+  function contextFor(sym) {
+    const ctx = { sym };
+    for (const [tab, rows] of Object.entries(DATA.tabs || {})) for (const r of rows) if (r.symbol === sym && !ctx.row) ctx.row = { ...r, tab };
+    let picks = [];
+    try { picks = allPicks().filter((p) => p.symbol === sym); } catch (e) { /* ignore */ }
+    ctx.pick = picks.find((p) => p.status === "open" && p.tab !== "dip") || picks.find((p) => p.status === "open") || picks[0] || null;
+    const hold = ((PF && PF.summary && PF.summary.holdings) || []).filter((h) => h.symbol === sym);
+    ctx.mine = hold.find((h) => h.source !== "auto") || null;
+    ctx.app = hold.find((h) => h.source === "auto") || null;
+    if (AN.data && AN.data.symbol === sym) ctx.analysis = AN.data;
+    return ctx;
+  }
+
+  function seriesAt(ser, date) {          // first close on/after date
+    if (!ser) return null;
+    const i = ser.dates.findIndex((d) => d >= date);
+    return i < 0 ? null : ser.close[i];
+  }
+  const last = (ser) => (ser && ser.close.length ? ser.close[ser.close.length - 1] : null);
+
+  function advice(ctx, det) {
+    const p = ctx.pick, now = det ? last(det) : p && p.now, t = (det && det.tech) || {};
+    const own = ctx.mine || ctx.app;
+    const entry = own ? own.buy_price : p && p.entry, target = (p && p.target) || (own && own.target), stop = (p && p.stop) || (own && own.stop);
+    if (p && ["target", "stop", "expired"].includes(p.status)) return ["", "This pick is finished (" + ({ target: "reached its target", stop: "hit its stop", expired: "its holding period ended" }[p.status]) + "). It is no longer an active idea."];
+    if (isNum(now) && isNum(entry) && (!isNum(target) || !isNum(stop))) {
+      const chg = (now / entry - 1) * 100, up = t.dist_sma50 > 0 && t.dist_sma200 > 0, down = t.dist_sma50 < 0 && t.dist_sma200 < 0;
+      const lead = own ? `You are ${chg >= 0 ? "up" : "down"} ${pct(Math.abs(chg), 1, false)} since buying.` : "";
+      if (up) return ["good", `${lead} Hold: the uptrend is intact (above its 50- and 200-day averages)${isNum(t.sma50) ? `. A close below the 50-day average (~${price(t.sma50)}) would be a first warning sign` : ""}.`];
+      if (down) return ["warn", `${lead} The trend is down (below its 50- and 200-day averages). Review whether you still want to hold; consider setting a stop${isNum(t.support20) ? ` below recent support (~${price(t.support20)})` : ""}.`];
+      return ["", `${lead} Mixed trend: ${t.dist_sma200 > 0 ? "long-term uptrend with a short-term dip" : "trying to recover"}. Holding is reasonable; watch the 200-day average${isNum(t.sma200) ? ` (~${price(t.sma200)})` : ""}.`];
+    }
+    if (!isNum(now) || !isNum(entry) || !isNum(target) || !isNum(stop)) return ["", "No active plan for this stock."];
+    const R = entry - stop, gainR = R > 0 ? (now - entry) / R : 0, chg = (now / entry - 1) * 100;
+    const today = new Date().toISOString().slice(0, 10);
+    if (now >= target * 0.98) return ["good", `At or near the target (${price(target)}). Consider taking profit, or raise the stop to lock in most of the ${pct(chg)} gain.`];
+    if (now <= stop * 1.02) return ["bad", `Close to the stop-loss (${price(stop)}). Be ready to exit if it closes below it. That is what the stop is for.`];
+    if (p && p.until && p.until < today) return ["warn", "The planned holding period has ended without reaching the target. Reassess or exit."];
+    if (isNum(t.dist_sma50) && t.dist_sma50 < 0 && now < entry && p && /momentum|breakout|earnings/.test(p.strategy || ""))
+      return ["warn", "The upward trend is weakening (price fell below its 50-day average and below the entry). Consider exiting early or tightening the stop."];
+    if (gainR >= 1) return ["good", `Working well (${pct(chg)}). Hold, and consider moving the stop up to the entry price (${price(entry)}) so this trade can no longer turn into a loss.`];
+    const stage = (ctx.row && ctx.row.tab === "dip" && ctx.row.stage) || (p && p.tab === "dip" && p.status !== "open" ? p.status : null);
+    if (!own && stage && stage !== "Buy signal")
+      return ["warn", `Watch only for now: this dip has not confirmed a turn yet (stage: ${stage}). Wait for the "Buy signal" stage (a reversal on strong volume) before buying. Planned entry ${price(entry)}, stop ${price(stop)}.`];
+    if (!own && p && p.status === "open") {
+      if (now <= entry * 1.03 && now >= stop * 1.05) return ["good", `Buy zone: the price (${price(now)}) is still close to the suggested entry (${price(entry)}). The plan still works: target ${price(target)}, stop ${price(stop)}.`];
+      if (now > entry * 1.05) return ["warn", `The price has already run up ${pct(chg)} since it was picked. Buying now gives less upside and more risk. Consider waiting for a pullback towards ${price(entry)}.`];
+    }
+    return ["", `Hold. The trade is within its plan: ${pct(chg)} so far, ${num(Math.max(0, Math.min(100, (100 * (now - stop)) / (target - stop))), 0)}% of the way from stop to target.`];
+  }
+
+  function chartSvg(det, lines, pickDate) {
+    const d = det.dates, c = det.close, n = c.length;
+    const sma = c.map((_, i) => (i >= 49 ? c.slice(i - 49, i + 1).reduce((a, b) => a + b, 0) / 50 : null));
+    const vals = c.concat(lines.map((l) => l.v)).filter(isNum);
+    const mn = Math.min(...vals), mx = Math.max(...vals), pad = (mx - mn) * 0.06 || 1;
+    const W = 640, H = 250, L = 4, R = 74, T = 8, B = 22;
+    const x = (i) => L + (i / (n - 1)) * (W - L - R), y = (v) => T + (1 - (v - (mn - pad)) / (mx - mn + 2 * pad)) * (H - T - B);
+    const path = (arr) => arr.map((v, i) => (v === null ? null : `${x(i).toFixed(1)},${y(v).toFixed(1)}`)).filter(Boolean).join(" ");
+    let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" class="chart" role="img" aria-label="price chart with entry, target and stop">`;
+    const pi = pickDate ? d.findIndex((v) => v >= pickDate) : -1;
+    if (pi >= 0) svg += `<rect x="${x(pi)}" y="${T}" width="${x(n - 1) - x(pi)}" height="${H - T - B}" fill="var(--accent)" opacity=".06"/><line x1="${x(pi)}" x2="${x(pi)}" y1="${T}" y2="${H - B}" stroke="var(--muted)" stroke-dasharray="3 3"/><text x="${x(pi) + 3}" y="${T + 10}" class="cl">picked</text>`;
+    for (const l of lines) if (isNum(l.v)) svg += `<line x1="${L}" x2="${W - R}" y1="${y(l.v)}" y2="${y(l.v)}" stroke="${l.c}" stroke-dasharray="${l.dash || "6 4"}" stroke-width="1.3"/><text x="${W - R + 4}" y="${y(l.v) + 4}" class="cl" style="fill:${l.c}">${l.t} ${price(l.v)}</text>`;
+    svg += `<polyline fill="none" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="2 3" points="${path(sma)}"/>`;
+    svg += `<polyline fill="none" stroke="var(--ink)" stroke-width="1.8" points="${path(c)}"/>`;
+    svg += `<circle cx="${x(n - 1)}" cy="${y(c[n - 1])}" r="3.5" fill="var(--accent)"/>`;
+    svg += `<text x="${L}" y="${H - 6}" class="cl">${esc(fmtDate(d[0]))}</text><text x="${W - R}" y="${H - 6}" class="cl" text-anchor="end">${esc(fmtDate(d[n - 1]))}</text></svg>`;
+    return svg + `<div class="legend"><b style="background:var(--ink)"></b>price <b style="background:var(--muted)"></b>50-day average <b style="background:var(--accent)"></b>entry <b style="background:var(--good)"></b>target <b style="background:var(--bad)"></b>stop</div>`;
+  }
+
+  function moveExplain(ctx, det) {
+    const out = [];
+    if (!det) return out;
+    const sym = ctx.sym, p = ctx.pick, now = last(det);
+    const bench = BENCHDATA && BENCHDATA.series[det.bench];
+    const sector = (ctx.row && ctx.row.sector) || (ctx.analysis && ctx.analysis.sector);
+    const etfOf = BENCHDATA ? Object.entries(BENCHDATA.sectors).find(([e, nm]) => nm === sector && (isCad(sym) ? e.endsWith(".TO") : !e.endsWith(".TO"))) : null;
+    const sect = etfOf ? BENCHDATA.series[etfOf[0]] : null;
+    const beta = isNum(det.tech.beta_mkt) ? det.tech.beta_mkt : 1;
+    const window = (from, label) => {
+      const s0 = seriesAt(det, from), b0 = seriesAt(bench, from), x0 = seriesAt(sect, from);
+      if (!isNum(s0) || !isNum(now)) return;
+      const sr = (now / s0 - 1) * 100, br = isNum(b0) ? (last(bench) / b0 - 1) * 100 : null, xr = isNum(x0) ? (last(sect) / x0 - 1) * 100 : null;
+      let t = `<b>${label}:</b> ${esc(sym)} ${pct(sr)}`;
+      if (isNum(br)) t += `; the market (${esc(det.bench)}) ${pct(br)}`;
+      if (isNum(xr)) t += `; its sector (${esc(etfOf[0])}) ${pct(xr)}`;
+      if (isNum(br)) {
+        const own = sr - beta * br;
+        t += `. With its usual sensitivity to the market (beta ${num(beta, 1)}), about <b>${pct(beta * br)}</b> is explained by the market and <b class="${cls(own)}">${pct(own)}</b> is specific to ${esc(sym)}` +
+          (Math.abs(own) < 2 ? " (it is mostly just moving with the market)." : own > 0 ? " (buyers favour this stock: company news, earnings or demand)." : " (selling specific to this stock: check the news below).");
+      }
+      out.push(t);
+    };
+    const own = ctx.mine || ctx.app;
+    if (own && own.buy_time) window(own.buy_time.slice(0, 10), `Since you bought it (${fmtDate(own.buy_time)})`);
+    else if (p && p.picked) window(p.picked, `Since it was picked (${fmtDate(p.picked)})`);
+    if (det.dates.length > 6) window(det.dates[det.dates.length - 6], "Last 5 trading days");
+    return out;
+  }
+
+  function techText(t) {
+    if (!t) return [];
+    const o = [];
+    const trend = t.dist_sma50 > 0 && t.dist_sma200 > 0 ? "Uptrend: above both its 50-day and 200-day averages." : t.dist_sma50 < 0 && t.dist_sma200 < 0 ? "Downtrend: below both its 50-day and 200-day averages." : t.dist_sma200 > 0 ? "Long-term uptrend, short-term pullback (above the 200-day, below the 50-day average)." : "Below its 200-day average (long-term trend down), trying to recover.";
+    o.push(trend);
+    if (isNum(t.rsi14)) o.push(`RSI ${num(t.rsi14, 0)}: ${t.rsi14 > 70 ? "overbought (ran up fast, pullbacks are common)" : t.rsi14 < 30 ? "oversold (sold off hard, bounces are common)" : "neutral"}.`);
+    if (isNum(t.adx)) o.push(`Trend strength (ADX) ${num(t.adx, 0)}: ${t.adx > 25 ? "strong" : "weak"}${isNum(t.di_diff) ? (t.di_diff > 0 ? ", pointing up" : ", pointing down") : ""}.`);
+    if (isNum(t.vol_surge)) o.push(`Volume today ${num(t.vol_surge, 1)}× normal${t.vol_surge > 1.5 ? " (unusually heavy: big players active)" : ""}.`);
+    if (isNum(t.rs63)) o.push(`${pct(t.rs63 * 100)} vs the market over 3 months (${t.rs63 > 0 ? "outperforming" : "underperforming"}).`);
+    if (isNum(t.dist_52w_high)) o.push(`${pct(t.dist_52w_high * 100)} from its 52-week high, ${pct(t.dist_52w_low * 100)} above its 52-week low.`);
+    if (isNum(t.support20)) o.push(`Recent support near ${price(t.support20)}${isNum(t.resist60) ? `, resistance near ${price(t.resist60)}` : ""}.`);
+    return o;
+  }
+
+  function fundText(r) {
+    if (!r) return [];
+    const f = r.fund || {}, o = [];
+    const add = (cond, t) => { if (cond) o.push(t); };
+    add(isNum(r.pe), `P/E ${num(r.pe, 1)}${isNum(r.fwd_pe) ? `, forward P/E ${num(r.fwd_pe, 1)}` : ""}${isNum(f.peg) ? `, PEG ${num(f.peg, 1)}` : ""}.`);
+    add(isNum(f.rev_growth) || isNum(f.eps_growth), `Growth: revenue ${pct((f.rev_growth || 0) * 100, 0)}${isNum(f.eps_growth) ? `, earnings ${pct(f.eps_growth * 100, 0)}` : ""}.`);
+    add(isNum(f.net_margin) || isNum(f.roe), `Profitability: net margin ${isNum(f.net_margin) ? pct(f.net_margin * 100, 0, false) : "–"}, return on equity ${isNum(f.roe) ? pct(f.roe * 100, 0, false) : "–"}.`);
+    add(isNum(f.debt_to_equity), `Debt/equity ${num(f.debt_to_equity, 2)}${f.debt_to_equity > 2 ? " (high)" : f.debt_to_equity < 0.5 ? " (low)" : ""}.`);
+    add(isNum(r.piotroski) || isNum(r.altman_z), `Quality scores: Piotroski ${isNum(r.piotroski) ? num(r.piotroski, 0) + "/9" : "–"}, Altman Z ${isNum(r.altman_z) ? num(r.altman_z, 1) + (r.altman_z < 1.8 ? " (distress zone)" : r.altman_z > 3 ? " (safe)" : "") : "–"}.`);
+    add(isNum(f.target_mean) && isNum(r.price), `Analysts' average target ${price(f.target_mean)} (${pct((f.target_mean / r.price - 1) * 100, 0)})${isNum(f.n_analysts) ? ` from ${num(f.n_analysts, 0)} analysts` : ""}.`);
+    add(isNum(f.last_surprise), `Last earnings ${f.last_surprise > 0 ? "beat" : "missed"} estimates by ${pct(Math.abs(f.last_surprise) * 100, 0, false)}.`);
+    add(isNum(f.inst_pct) || isNum(f.insider_buys), `Ownership: institutions ${isNum(f.inst_pct) ? pct(f.inst_pct * 100, 0, false) : "–"}${f.insider_buys ? `; ${f.insider_buys} insider(s) bought in the last 90 days` : ""}.`);
+    add(isNum(f.short_pct_float) && f.short_pct_float > 0.1, `Short interest ${pct(f.short_pct_float * 100, 0, false)} of the float.`);
+    add(r.next_earnings, `Next earnings around ${fmtDate(r.next_earnings)}.`);
+    return o;
+  }
+
+  async function openStock(sym) {
+    const ctx = contextFor(sym);
+    const m = modal(`<div class="sheet-h"><b>${esc(sym)}</b><button class="btn sm ghost" data-close>✕ Close</button></div><p class="muted">Loading…</p>`);
+    m.querySelector(".mbox").classList.add("sheet");
+    if (!BENCHDATA) BENCHDATA = await getJSON("data/details/_bench.json");
+    const det = DETAIL_CACHE[sym] || (DETAIL_CACHE[sym] = await getJSON(`data/details/${encodeURIComponent(sym)}.json`));
+    const r = ctx.row || {}, p = ctx.pick, own = ctx.mine || ctx.app, an = ctx.analysis;
+    const c = isCad(sym) ? "C$" : "US$";
+    const now = det ? last(det) : (p && p.now) || r.price;
+    const entry = own ? own.buy_price : (p && p.entry) || r.entry;
+    const target = (p && p.target) || r.target || (own && own.target), stop = (p && p.stop) || r.stop || (own && own.stop);
+    const [acls, atext] = advice(ctx, det);
+    let h = `<div class="sheet-h"><div><span class="sym">${esc(sym)}</span> <span class="nm" style="display:inline">${esc(r.name || (p && p.name) || (an && an.name) || "")}</span>
+        <div class="nm">${esc(r.sector || "")}${p ? " · " + esc((PICK_TABS[p.tab] || [p.tab])[0]) + " pick from " + esc(fmtDate(p.picked)) : ""}${own ? " · in " + (ctx.mine ? "your portfolio" : "the app's test portfolio") : ""}</div></div>
+        <button class="btn sm ghost" data-close>✕</button></div>
+      <div class="levels"><div><span>Price now</span><b>${c}${price(now)}</b>${det ? `<i class="muted">${esc(fmtDate(det.updated))}</i>` : ""}</div>
+        <div><span>${own ? "Bought at" : "Price when picked"}</span><b>${c}${price(entry)}</b>${isNum(now) && isNum(entry) ? `<i class="${cls(now - entry)}">${pct((now / entry - 1) * 100)}</i>` : ""}</div>
+        ${isNum(target) || isNum(stop) ? `<div><span>Target</span><b class="up">${price(target)}</b>${isNum(target) && isNum(now) ? `<i class="up">${pct((target / now - 1) * 100, 0)} from here</i>` : ""}<span style="margin-top:4px">Stop</span><b class="down">${price(stop)}</b></div>` : `<div><span>Target / stop</span><b class="muted">none set</b></div>`}</div>
+      <div class="advice ${acls}"><b>What to do now:</b> ${esc(atext)}</div>`;
+    h += det ? chartSvg(det, [{ v: entry, c: "var(--accent)", t: "entry" }, { v: target, c: "var(--good)", t: "target" }, { v: stop, c: "var(--bad)", t: "stop" }], p && p.picked)
+      : `<p class="muted small">Chart data for this stock appears after the next daily check.</p>`;
+    const why = r.reason || (p && p.reason) || (an && an.verdict_text);
+    if (why || p) h += `<h3>Why it was picked</h3><p>${esc(why || "This pick's detailed reasons are no longer stored. Run a fresh analysis below.")}</p>`;
+    else if (ctx.mine) h += `<h3>Why it is here</h3><p>You added it to your portfolio yourself on ${esc(fmtDate(ctx.mine.buy_time))}. It is not on the scanner's current lists; tap "Run a fresh full analysis" for the scanner's view.</p>`;
+    if (r.strategy_label || (p && p.strategy)) h += `<p class="small muted">Strategy: ${esc(r.strategy_label || String(p.strategy).replace(/_/g, " "))}${isNum((p && p.confidence) || r.confidence) ? ` · confidence ${(p && p.confidence) || r.confidence}%` : ""}${r.hold ? ` · planned hold ${esc(r.hold)}` : ""}${p && p.until ? ` (until ${esc(fmtDate(p.until))})` : ""}</p>`;
+    if ((r.warnings || []).length) h += `<ul class="warns">${r.warnings.map((w) => `<li>⚠ ${esc(w)}</li>`).join("")}</ul>`;
+    const mv = moveExplain(ctx, det);
+    if (mv.length) h += `<h3>What moved it</h3><ul class="small">${mv.map((t) => `<li>${t}</li>`).join("")}</ul>`;
+    const tt = techText(det && det.tech);
+    if (tt.length) h += `<h3>Technical picture now</h3><ul class="small">${tt.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`;
+    const ft = fundText(r.price ? r : null);
+    if (ft.length) h += `<h3>Company numbers</h3><ul class="small">${ft.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`;
+    if (r.etf) h += `<h3>What this fund holds</h3>${etfSummary(r.etf)}${etfDetails(r.etf)}`;
+    const news = r.headlines || (an && an.headlines) || [];
+    if (news.length) h += `<h3>Recent news</h3><ul class="small">${news.map((n) => `<li>${n.url ? `<a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.title)}</a>` : esc(n.title)} <span class="muted">${esc(fmtDate(n.date))}</span></li>`).join("")}</ul>`;
+    h += `<div class="mbtns">${p && p.status === "open" || !p ? `<button class="btn" id="st-add">+ Add to my portfolio</button>` : ""}<button class="btn ghost" id="st-an">Run a fresh full analysis</button>
+      <a class="btn ghost" href="${yahoo(sym)}" target="_blank" rel="noopener">View on Yahoo Finance ↗</a></div>
+      <p class="muted small">Not financial advice. "What to do now" applies the pick's own plan (entry, target, stop, holding period) to today's price.</p>`;
+    const box = m.querySelector(".mbox");
+    box.innerHTML = h;
+    box.scrollTop = 0;
+    $$("[data-close]", m).forEach((b) => (b.onclick = closeModal));
+    const ad = $("#st-add", m); if (ad) ad.onclick = () => tradeDialog("buy", { symbol: sym, name: r.name, entry: now, target, stop, strategy_label: r.strategy_label });
+    const ra = $("#st-an", m); if (ra) ra.onclick = () => { closeModal(); page = "analyze"; save(); render(); startAnalysis(sym); };
+  }
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest("a.sym");
+    if (!a || e.metaKey || e.ctrlKey || a.closest(".sheet")) return;
+    const sym = a.textContent.trim();
+    if (!/^[A-Z0-9.\-]{1,15}$/.test(sym)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    openStock(sym);
+  }, true);
+
   // ------------------------------------------------------------------ click-to-sort on every table heading
   const TSORT = {};   // remembered per table: { col, dir }
   function cellValue(td) {

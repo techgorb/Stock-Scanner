@@ -239,6 +239,15 @@ def run() -> dict:
             LATEST_FILE.write_text(json.dumps(latest, separators=(",", ":"), default=str))
     except Exception as e:
         log.warning("macro refresh failed: %s", e)
+    # 4b) refresh chart/technical files for the in-app stock page
+    try:
+        from . import details
+        syms = sorted(watch_syms - set(BENCH))
+        dl = _download(syms + [b for b in details.BENCHES if b not in syms], period="1y", chunk=150, pause=0.5)
+        if not dl.empty:
+            details.build(syms, to_panel(dl))
+    except Exception as e:
+        log.warning("detail files failed: %s", e)
     # 5) watch list file + daily report
     alerts_by_sym = {}
     for p in latest.get("tabs", {}).values():

@@ -28,6 +28,9 @@ jobs:
           done
           [ -d data/analysis ] && cp -r data/analysis site/data/ || true
           cp config/settings.json site/data/settings.json
+          if git fetch -q --depth=1 origin details 2>/dev/null; then
+            mkdir -p site/data/details && git archive FETCH_HEAD | tar -x -C site/data/details
+          fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

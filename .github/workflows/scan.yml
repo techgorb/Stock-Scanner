@@ -88,6 +88,11 @@ jobs:
       - name: Commit results
         if: steps.guard.outputs.run == 'true'
         run: bash .github/commit-data.sh "Full scan"
+      - name: Publish chart data for the stock pages
+        if: steps.guard.outputs.run == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/publish-details.sh
 
   publish:
     needs: scan
