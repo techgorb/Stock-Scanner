@@ -81,7 +81,7 @@ def price_status(rs21, rs63, breadth, accel) -> str:
         return "Hot"
     if rs21 > 0.05 and rs63 < -0.05:
         return "Rebounding"          # bouncing inside a downtrend (the "bear-market rally" trap from the 5-year history)
-    if rs21 > 0.03 and accel > 0.02 and rs63 <= 0.10 and breadth >= 0.5:
+    if rs21 > 0.03 and accel > 0.02 and -0.05 <= rs63 <= 0.10 and breadth >= 0.5:
         return "Emerging"
     if rs63 > 0.05 and rs21 < -0.03:
         return "Cooling"
@@ -90,39 +90,53 @@ def price_status(rs21, rs63, breadth, accel) -> str:
     return "Quiet"
 
 
-def buzz(syms: list[str], pattern: str, days: int = 56) -> dict:
-    """Headlines about the basket's stocks that mention the theme: last 14 days vs the 42 days before."""
+def _window(sym: str, start: date, end: date) -> tuple[list, float]:
+    """Headlines for one stock between two dates, and how many days they really cover (Finnhub cuts off busy stocks)."""
+    js = http.get("https://finnhub.io/api/v1/company-news",
+                  {"symbol": sym, "from": start.isoformat(), "to": end.isoformat(), "token": FINNHUB_KEY}, ttl=20 * 3600, timeout=30) or []
+    items = [(datetime.utcfromtimestamp(n.get("datetime", 0)).date(), n.get("headline") or "", n.get("url")) for n in js if n.get("headline")]
+    if not items:
+        return [], float((end - start).days + 1)
+    oldest = min(d for d, _, _ in items)
+    span = (end - start).days + 1
+    cut = len(items) >= 50 and (oldest - start).days > 2      # many items and nothing from the early days = cut off
+    covered = (end - oldest).days + 1 if cut else span
+    return items, float(max(covered, 1))
+
+
+def buzz(syms: list[str], pattern: str) -> dict:
+    """How often the basket's news mentions the theme: headlines per day in the last 14 days vs the 42 days before,
+    each window fetched separately and adjusted for the days it really covers."""
     if not FINNHUB_KEY:
         return {}
     rx = re.compile(pattern, re.I)
     today = date.today()
-    recent = earlier = total = 0
-    examples = []
-    seen = set()
+    rate_recent = rate_before = 0.0
+    recent = earlier = 0
+    examples, seen, any_news = [], set(), False
     for s in [x for x in syms if not x.endswith((".TO", ".V"))][:4]:
-        js = http.get("https://finnhub.io/api/v1/company-news",
-                      {"symbol": s, "from": (today - timedelta(days=days)).isoformat(), "to": today.isoformat(), "token": FINNHUB_KEY},
-                      ttl=20 * 3600, timeout=30)
-        for n in js or []:
-            t = n.get("headline") or ""
-            if not t or t in seen:
-                continue
-            seen.add(t)
-            total += 1
-            if not rx.search(t):
-                continue
-            d = datetime.utcfromtimestamp(n.get("datetime", 0)).date()
-            if (today - d).days <= 14:
-                recent += 1
-                if len(examples) < 3:
-                    examples.append({"title": t, "url": n.get("url"), "date": d.isoformat()})
+        for (a, b), is_recent in (((today - timedelta(days=13), today), True), ((today - timedelta(days=55), today - timedelta(days=14)), False)):
+            items, days = _window(s, a, b)
+            any_news |= bool(items)
+            hits = 0
+            for d, t, u in items:
+                if t in seen or not rx.search(t):
+                    continue
+                seen.add(t)
+                hits += 1
+                if is_recent and len(examples) < 3:
+                    examples.append({"title": t, "url": u, "date": d.isoformat()})
+            if is_recent:
+                recent += hits
+                rate_recent += hits / days
             else:
-                earlier += 1
-    if not total:
+                earlier += hits
+                rate_before += hits / days
+    if not any_news:
         return {}
-    per_wk_recent, per_wk_before = recent / 2, earlier / 6
-    ratio = (per_wk_recent + 1) / (per_wk_before + 1)
-    return {"recent_14d": recent, "before_42d": earlier, "ratio": round(ratio, 2), "examples": examples,
+    ratio = (rate_recent * 7 + 1) / (rate_before * 7 + 1)          # per week, smoothed
+    return {"recent_14d": recent, "before_42d": earlier, "per_week_recent": round(rate_recent * 7, 1), "per_week_before": round(rate_before * 7, 1),
+            "ratio": round(ratio, 2), "examples": examples,
             "level": "surging" if ratio >= 1.8 and recent >= 6 else "rising" if ratio >= 1.3 else "fading" if ratio <= 0.7 else "steady"}
 
 
@@ -160,7 +174,7 @@ def run() -> dict:
         bz = buzz(basket, pat)
         # news can upgrade a quiet theme to "getting attention", or confirm an emerging one
         attention = bz.get("level") in ("surging", "rising")
-        if status == "Quiet" and bz.get("level") == "surging" and last.rs21 > 0:
+        if status == "Quiet" and bz.get("level") == "surging" and last.rs21 > 0 and last.rs63 >= -0.05:
             status = "Emerging"
         # history of this theme's status (weekly samples since 2020) for the 6-year test
         full = st.dropna(subset=["rs21", "rs63", "breadth"])
@@ -221,7 +235,7 @@ def _test(samples: list[pd.DataFrame]) -> dict:
 def _note(name, status, last, bz) -> str:
     b = ""
     if bz.get("level") in ("surging", "rising"):
-        b = f" News about it is {bz['level']} ({bz['recent_14d']} theme headlines in 2 weeks vs {bz['before_42d']} in the 6 weeks before)."
+        b = f" News about it is {bz['level']} (about {bz['per_week_recent']:.0f} theme headlines a week lately vs {bz['per_week_before']:.0f} before)."
     elif bz.get("level") == "fading":
         b = " News attention is fading."
     txt = {"Emerging": f"{name} stocks are starting to beat the market ({last.rs21 * 100:+.1f}% vs S&P 500 in a month) and the move is speeding up, but it is not stretched yet.",
