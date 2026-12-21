@@ -95,6 +95,31 @@ def gdelt_headlines(day: date, n: int = 12) -> list[dict]:
     return out
 
 
+MARKET_WORDS = re.compile(r"stock|market|dow|nasdaq|s&p|wall street|futures|investors|sell-?off|rally|fed\b|powell|tariff|"
+                          r"inflation|jobs|yield|treasur|recession|white house|president|trump|congress|war|oil|china|"
+                          r"rate cut|rate hike|earnings season|ai\b", re.I)
+MEGACAPS = ["AAPL", "NVDA", "MSFT", "JPM", "AMZN", "XOM"]
+
+
+def finnhub_market_headlines(day: date, n: int = 12) -> list[dict]:
+    """Backup source: market-wide stories are filed under the biggest companies too (1 year of history)."""
+    if not FINNHUB_KEY:
+        return []
+    seen, out = set(), []
+    for sym in MEGACAPS:
+        js = http.get("https://finnhub.io/api/v1/company-news",
+                      {"symbol": sym, "from": day.isoformat(), "to": day.isoformat(), "token": FINNHUB_KEY}, ttl=365 * 86400)
+        for x in js or []:
+            t = (x.get("headline") or "").strip()
+            k = t.lower()[:60]
+            if t and k not in seen and MARKET_WORDS.search(t):
+                seen.add(k)
+                out.append({"title": t[:160], "url": x.get("url"), "source": x.get("source")})
+        if len(out) >= n:
+            break
+    return out[:n]
+
+
 def market_event_study(px: pd.DataFrame, days_back: int = 520, threshold: float = 0.015, max_days: int = 45) -> dict:
     """px: closes incl. SPY and sector ETFs (date index)."""
     spy = px["SPY"].dropna() if "SPY" in px else pd.Series(dtype=float)
@@ -116,7 +141,7 @@ def market_event_study(px: pd.DataFrame, days_back: int = 520, threshold: float 
                 j = s.index.get_loc(d)
                 if j > 0:
                     srets[n] = float(s.iloc[j] / s.iloc[j - 1] - 1)
-        heads = gdelt_headlines(d.date())
+        heads = gdelt_headlines(d.date()) or finnhub_market_headlines(d.date())
         causes = classify([h["title"] for h in heads], MARKET_CAUSES) or ["Unclear from headlines"]
         rev5 = nxt5 is not None and np.sign(nxt5) == -np.sign(mv) and abs(nxt5) >= 0.5 * abs(mv)
         best = sorted(srets.items(), key=lambda kv: -kv[1])
@@ -179,7 +204,7 @@ def update(px: pd.DataFrame, fomc: list[date], force: bool = False) -> dict:
         return {}
     res["scheduled"] = scheduled_event_reaction(px, fomc)
     res["updated"] = date.today().isoformat()
-    res["source"] = "Headlines: GDELT global news archive. Causes are assigned automatically from headline keywords."
+    res["source"] = "Headlines: GDELT global news archive, or market stories from Finnhub. Causes are assigned automatically from headline keywords."
     OUT.write_text(json.dumps(res, separators=(",", ":")))
     log.info("Event history: %d big market days, %d lessons", len(res["days"]), len(res["lessons"]))
     return res
