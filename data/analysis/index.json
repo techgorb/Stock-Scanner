@@ -1,5 +1,12 @@
 [
 {
+"symbol": "NVDA",
+"name": "NVIDIA Corporation",
+"verdict": "Avoid for now",
+"generated_et": "2026-12-21 12:42 ET",
+"requested": null
+},
+{
 "symbol": "REPL",
 "name": "Replimune Group, Inc.",
 "verdict": "Buy candidate",
