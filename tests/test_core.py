@@ -183,3 +183,12 @@ def test_history_checks():
     rules = [{"key": "parabolic", "active": True, "tilt": -0.1, "excess_60d_pct": -8.0, "blowup_rate_pct": 20, "blowup_rate_all_pct": 3}]
     m, notes = history.apply_rules(feat, rules)
     assert m["A"] < 1 and m["B"] == 1 and "A" in notes and "B" not in notes
+
+
+def test_theme_status():
+    from scanner.themes import price_status
+    assert price_status(0.02, 0.12, 0.8, 0.0) == "Hot"
+    assert price_status(0.06, 0.01, 0.6, 0.05) == "Emerging"
+    assert price_status(0.20, -0.20, 1.0, 0.25) == "Rebounding"
+    assert price_status(-0.05, 0.10, 0.3, -0.08) == "Cooling"
+    assert price_status(-0.02, -0.10, 0.2, 0.01) == "Weak"

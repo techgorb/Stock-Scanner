@@ -282,6 +282,25 @@ def run() -> dict:
             event_history.update(ev.pivot(index="date", columns="symbol", values="Close"), macro.fomc_dates())
     except Exception as e:
         log.warning("event history failed: %s", e)
+    # 4d) theme radar (AI chips, nuclear, GLP-1, gold...): at most every 6 hours
+    theme_lines = []
+    try:
+        from . import themes
+        tj = _load(themes.OUT, {})
+        fresh = tj.get("updated") and (datetime.now() - datetime.strptime(tj["updated"], "%Y-%m-%d %H:%M")).total_seconds() < 6 * 3600
+        if not fresh:
+            tj = themes.run() or tj
+        h = tj.get("history", [])
+        if len(h) >= 2:
+            a, b = h[-2]["status"], h[-1]["status"]
+            for t, st in b.items():
+                if a.get(t) and a[t] != st and st in ("Hot", "Emerging", "Cooling"):
+                    theme_lines.append(f"Theme radar: {t} changed from {a[t]} to {st}.")
+        hot = [r["theme"] for r in tj.get("themes", []) if r["status"] == "Hot"]
+        if hot:
+            theme_lines.append("Leading themes now: " + ", ".join(hot[:6]) + ".")
+    except Exception as e:
+        log.warning("theme radar failed: %s", e)
     # 5) watch list file + daily report
     alerts_by_sym = {}
     for p in latest.get("tabs", {}).values():
@@ -292,6 +311,8 @@ def run() -> dict:
     reports = _load(REPORTS_FILE, [])
     prev = reports[-1] if reports else None
     rep = build_report(pf_sum, prev, quotes, hist, trade_notes, pick_notes, mac, prev_mac)
+    if theme_lines:
+        rep["sections"].setdefault("market", []).extend(theme_lines)
     reports.append(rep)
     REPORTS_FILE.write_text(json.dumps(reports[-120:], indent=0, default=str))
     tr = learning.track_record(hist)

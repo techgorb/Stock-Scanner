@@ -165,6 +165,20 @@ def run() -> dict:
         add("5-year history", "History applied to picks", hn >= 0.9 or not stock_picks,
             f"{hn:.0%} of picks were checked against the tested rules; "
             f"{sum(1 for r in stock_picks if r.get('history_notes'))} carry a history note", warn=True)
+    # ---------------- theme radar
+    TH = _load("themes.json") or {}
+    if not TH:
+        add("Theme radar", "Theme radar built", False, "data/themes.json missing - built by the next price check")
+    else:
+        th = TH.get("themes", [])
+        add("Theme radar", "Themes tracked", len(th) >= 20 and _days_old(TH.get("updated")) <= 2,
+            f"{len(th)} themes, updated {TH.get('updated')}", warn=len(th) >= 10)
+        nb = frac(th, lambda r: bool(r.get("buzz")))
+        add("Theme radar", "News buzz measured (Finnhub)", nb >= 0.6, f"{nb:.0%} of themes have news-buzz counts", warn=True)
+        hs_ = ((TH.get("test") or {}).get("by_status") or {}).get("Hot") or {}
+        add("Theme radar", "Radar tested on 6 years of prices", bool(hs_),
+            f"'Hot' themes: {hs_.get('next20_vs_spy_pct')}% vs S&P 500 over the next month ({hs_.get('edge_vs_base_pct')}% vs an average theme, "
+            f"better in {hs_.get('years_better_than_base')} years)" if hs_ else "no test yet", warn=True)
     # ---------------- daily tracking
     picks = T.get("picks", [])
     open_p = [p for p in picks if p.get("status") == "open" and p.get("tab") != "dip" and _days_old(p.get("date")) >= 2]
