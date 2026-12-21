@@ -2857,5 +2857,152 @@
 "Pick NNBR moved +4.3% in pre-market trading."
 ]
 }
+},
+{
+"time": "2026-12-21 08:43 ET",
+"session": "pre-market",
+"portfolio_total": 104114.85,
+"holdings": [
+{
+"symbol": "AAPL",
+"price": 337.96
+},
+{
+"symbol": "LSCC",
+"price": 185.28
+},
+{
+"symbol": "SILC",
+"price": 52.2673
+},
+{
+"symbol": "SN",
+"price": 253.0
+},
+{
+"symbol": "CPX.TO",
+"price": 82.55
+},
+{
+"symbol": "SLDE",
+"price": 26.92
+},
+{
+"symbol": "IBEX",
+"price": 62.54
+},
+{
+"symbol": "ZUT.TO",
+"price": 33.03
+},
+{
+"symbol": "XUT.TO",
+"price": 39.88
+},
+{
+"symbol": "WOR",
+"price": 66.87
+},
+{
+"symbol": "NAVN",
+"price": 33.95
+},
+{
+"symbol": "IRDM",
+"price": 48.556
+},
+{
+"symbol": "S",
+"price": 34.73
+},
+{
+"symbol": "H.TO",
+"price": 56.81
+},
+{
+"symbol": "CHP-UN.TO",
+"price": 16.16
+},
+{
+"symbol": "XHAK.TO",
+"price": 92.16
+},
+{
+"symbol": "HACK",
+"price": 152.47
+},
+{
+"symbol": "FLYW",
+"price": 21.78
+},
+{
+"symbol": "FEIM",
+"price": 103.7285
+},
+{
+"symbol": "TLS",
+"price": 11.8
+},
+{
+"symbol": "HNGE",
+"price": 132.75
+}
+],
+"risk_score": 23.6,
+"regime": "sideways_low",
+"sections": {
+"headline": [
+"Mon Dec 21, 08:43 AM ET (pre-market). US market +0.5%. Portfolio down C$135 since last check. 4 alert(s)."
+],
+"market": [
+"S&P 500 (SPY): +0.5% vs previous close (731.35, pre-market move +0.5%).",
+"TSX 60 (XIU): +0.0% vs previous close (52.00).",
+"Nasdaq 100 (QQQ): +0.2% vs previous close (679.34, pre-market move +0.2%).",
+"VIX fear index: +0.0% vs previous close (17.39, pre-market move +0.0%).",
+"Risk score 24/100 (normal), regime sideways / low vol."
+],
+"portfolio": [
+"Your portfolio: 1 holding(s) worth C$116; +C$3 (+2.5%) since bought; today +C$0.",
+"App's test portfolio: 20 holding(s) worth C$103,876; +C$3,876 (+3.9%) since bought; today +C$317.",
+"Change since last check (2026-12-21 08:13 ET): -C$135 (-0.13%)."
+],
+"gainers": [
+"HACK (app test): +2.1% today (pre-market), -0.1% since last check; position +7.8% / +C$389 since bought.",
+"S (app test): +2.1% today (pre-market), +0.1% since last check; position +8.6% / +C$428 since bought.",
+"TLS (app test): +2.1% today (pre-market), -0.8% since last check; position +2.4% / +C$118 since bought.",
+"HNGE (app test): +1.2% today (pre-market), +0.0% since last check; position +2.3% / +C$113 since bought.",
+"SLDE (app test): +0.9% today (pre-market), +0.0% since last check; position +4.9% / +C$243 since bought.",
+"FEIM (app test): +0.9% today (pre-market), +0.4% since last check; position +1.8% / +C$91 since bought.",
+"IRDM (app test): +0.2% today (after-hours), +0.0% since last check; position +0.7% / +C$34 since bought.",
+"LSCC (app test): +0.1% today (pre-market), -1.5% since last check; position +16.4% / +C$822 since bought.",
+"AAPL: +0.1% today (pre-market), +0.2% since last check; position +2.5% / +C$3 since bought.",
+"CPX.TO (app test): +0.0% today (after-hours), +0.0% since last check; position -0.2% / -C$8 since bought.",
+"IBEX (app test): -0.0% today (after-hours), +0.0% since last check; position +3.3% / +C$167 since bought.",
+"ZUT.TO (app test): +0.0% today (regular), +0.0% since last check; position -0.7% / -C$36 since bought.",
+"XUT.TO (app test): +0.0% today (regular), +0.0% since last check; position -0.8% / -C$40 since bought.",
+"WOR (app test): -0.0% today (after-hours), +0.0% since last check; position +1.3% / +C$65 since bought.",
+"H.TO (app test): +0.0% today (after-hours), +0.0% since last check; position -0.4% / -C$19 since bought.",
+"CHP-UN.TO (app test): +0.0% today (after-hours), +0.0% since last check; position +0.4% / +C$19 since bought.",
+"XHAK.TO (app test): +0.0% today (regular), +0.0% since last check; position +6.3% / +C$317 since bought."
+],
+"losers": [
+"SN (app test): -0.0% today (pre-market), +0.0% since last check; position +3.2% / +C$162 since bought.",
+"NAVN (app test): -0.3% today (pre-market), -0.7% since last check; position +5.9% / +C$294 since bought.",
+"FLYW (app test): -1.2% today (pre-market), +0.0% since last check; position -2.4% / -C$120 since bought.",
+"SILC (app test): -1.9% today (pre-market), +0.0% since last check; position +16.7% / +C$836 since bought."
+],
+"picks": [
+"100 open picks: average +3.2% since picked, +0.1% vs market; 63 in profit.",
+"Best open picks: JLHL +32.3%, SILC +22.8%, LSCC +20.4%.",
+"Weakest open picks: SKIL -10.0%, XENE -7.2%, GRGD.TO -3.4%."
+],
+"trades": [],
+"alerts": [
+"FLYW is close to its stop-loss (21.3803).",
+"Pick PPCB moved +4.2% in pre-market trading.",
+"Pick NNBR moved +6.1% in pre-market trading.",
+"Pick SKIL moved +9.8% in pre-market trading."
+]
+}
 }
 ]
