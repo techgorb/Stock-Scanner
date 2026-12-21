@@ -257,6 +257,8 @@ def run() -> dict:
         mac.pop("_px", None)
         if latest:
             keep = {k: prev_mac.get(k) for k in ("breadth", "sectors", "panic_etfs")}
+            if isinstance(mac.get("sentiment"), dict) and (prev_mac.get("sentiment") or {}).get("news_tone") is not None:
+                mac["sentiment"]["news_tone"] = prev_mac["sentiment"]["news_tone"]     # measured by the full scan
             latest["market"] = {**mac, **keep}
             latest["market_refreshed_et"] = paper.now_et().strftime("%Y-%m-%d %H:%M ET")
             LATEST_FILE.write_text(json.dumps(latest, separators=(",", ":"), default=str))

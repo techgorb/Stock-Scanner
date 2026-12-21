@@ -24,14 +24,16 @@ def earnings_calendar(days: int = 100) -> dict[str, str]:
     out: dict[str, str] = {}
     today = date.today()
     if FINNHUB_KEY:
-        js = http.get("https://finnhub.io/api/v1/calendar/earnings",
-                      {"from": today.isoformat(), "to": (today + timedelta(days=days)).isoformat(), "token": FINNHUB_KEY},
-                      ttl=12 * 3600, timeout=60)
-        for e in (js or {}).get("earningsCalendar", []):
-            s = (e.get("symbol") or "").replace(".", "-")
-            if s and (s not in out or e["date"] < out[s]):
-                out[s] = e["date"]
-    if not out and ALPHAVANTAGE_KEY:
+        # the free calendar truncates long ranges, so ask two weeks at a time
+        for k in range(0, days, 14):
+            a, b = today + timedelta(days=k), today + timedelta(days=min(k + 13, days))
+            js = http.get("https://finnhub.io/api/v1/calendar/earnings",
+                          {"from": a.isoformat(), "to": b.isoformat(), "token": FINNHUB_KEY}, ttl=12 * 3600, timeout=60)
+            for e in (js or {}).get("earningsCalendar", []):
+                s = (e.get("symbol") or "").replace(".", "-")
+                if s and e.get("date") and (s not in out or e["date"] < out[s]):
+                    out[s] = e["date"]
+    if ALPHAVANTAGE_KEY:   # full 3-month list in one call: fills what Finnhub missed
         txt = http.get("https://www.alphavantage.co/query",
                        {"function": "EARNINGS_CALENDAR", "horizon": "3month", "apikey": ALPHAVANTAGE_KEY},
                        as_json=False, ttl=24 * 3600, timeout=60)

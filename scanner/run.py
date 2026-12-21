@@ -368,11 +368,11 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
     fund.update(efund)
     flows = etf_flows({s: (efund.get(s) or {}).get("total_assets_etf") for s in etf_c}, snap.close.to_dict())
     try:   # average tone of recent headlines across the candidates = news sentiment of the market
-        tones = [v.get("sentiment") for v in ev.values() if v.get("n_news")]
+        tones = [float(v["sentiment"]) for v in ev.values() if v.get("n_news") and isinstance(v.get("sentiment"), (int, float))]
         if tones and mac.get("sentiment") is not None:
             mac["sentiment"]["news_tone"] = round(float(np.mean(tones)), 3)
-    except Exception:
-        pass
+    except Exception as e:
+        log.warning("news tone failed: %s", e)
     fdf = pd.DataFrame.from_dict(fund, orient="index")
     edf = pd.DataFrame.from_dict(ev, orient="index")
     feat = snap.loc[pass2 + etf_c].copy()
