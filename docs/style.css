@@ -193,19 +193,20 @@ table.ideas td,table.ideas th{padding:7px 8px}
 /* generic: tables marked .cards turn into one card per row on phones */
 @media (max-width:640px){
   #meta{font-size:12px}.pills{display:none}
-  table.cards thead{display:none}
-  table.cards tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;padding:12px;border-bottom:1px solid var(--line)}
-  table.cards td{border:0;padding:0;text-align:left;white-space:normal;max-width:none!important;min-width:0!important}
-  table.cards td[data-l]::before{content:attr(data-l);display:block;font-size:11px;color:var(--muted)}
-  table.cards td.c-main,table.cards td.c-wide{grid-column:1/-1}
-  table.cards td.act{grid-column:1/-1}
+  table.mcards thead{display:none}
+  table.mcards tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;padding:12px;border-bottom:1px solid var(--line)}
+  table.mcards td{border:0;padding:0;text-align:left;white-space:normal;max-width:none!important;min-width:0!important}
+  table.mcards td[data-l]::before{content:attr(data-l);display:block;font-size:11px;color:var(--muted)}
+  table.mcards td.c-main,table.mcards td.c-wide{grid-column:1/-1}
+  table.mcards td.act{grid-column:1/-1}
   table.ideas th:nth-child(2),table.ideas td:nth-child(2){display:block}
 }
 @media (max-width:640px){
-  table.cards .nm{white-space:normal;overflow:visible;text-overflow:clip;max-width:none}
+  table.mcards .nm{white-space:normal;overflow:visible;text-overflow:clip;max-width:none}
   table.ideas tr{grid-template-columns:repeat(4,minmax(0,1fr))}
   table.ideas td.c-main{grid-column:1/4;grid-row:1}
   table.ideas td.act{grid-column:4;grid-row:1;text-align:right}
   .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .stat{padding:8px 10px}.stat .v{font-size:18px}
 }
+.nm.wrap{white-space:normal;overflow:visible;text-overflow:clip}
