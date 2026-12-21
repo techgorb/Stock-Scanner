@@ -99,3 +99,19 @@ def test_learning_updates(tmp_path, monkeypatch):
     w = learning.update_weights(live, None)
     assert w["strategy"]["bull_low"]["momentum_breakout"] < 1.0      # a failing strategy is trusted less
     assert w["reward_r"]["short"] < 2.0                              # targets come closer when never reached
+
+
+def test_train_model_mixed_dates(tmp_path, monkeypatch):
+    from scanner import learning
+    monkeypatch.setattr(learning, "MODEL_FILE", tmp_path / "m.pkl")
+    rng = np.random.default_rng(1)
+    def mk(n, src, dates):
+        d = pd.DataFrame({c: rng.normal(size=n) for c in learning.ML_FEATURES})
+        d["success"] = rng.integers(0, 2, n).astype(float)
+        d["date"], d["source"], d["strategy"], d["regime"], d["horizon"] = dates, src, "momentum_breakout", "bull_low", "short"
+        return d
+    bt = mk(300, "bt", pd.Timestamp("2025-01-01"))
+    live = mk(20, "live", "2026-12-01")                    # text dates, like the picks file
+    mkt = mk(300, "market", pd.Timestamp("2026-11-01"))
+    out = learning.train_model(bt, live, mkt)
+    assert out["status"] == "ok"

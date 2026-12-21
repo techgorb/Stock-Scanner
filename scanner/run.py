@@ -491,8 +491,14 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
     live_s = live if len(live) else pd.DataFrame()
     evidence = ml.strategy_evidence(mkt_samples) if mkt_samples is not None and len(mkt_samples) else None
     if bt is not None or len(live_s) or evidence is not None:
-        weights = learning.update_weights(live_s, bt, recent=evidence)
-        learning.train_model(bt, live_s if len(live_s) else None, mkt_samples)
+        try:      # a learning problem must never stop the scan from publishing picks
+            weights = learning.update_weights(live_s, bt, recent=evidence)
+        except Exception as e:
+            log.warning("weight update failed: %s", e)
+        try:
+            learning.train_model(bt, live_s if len(live_s) else None, mkt_samples)
+        except Exception as e:
+            log.warning("model training failed: %s", e)
     weights = learning.load_weights()          # show the weights as updated by this run's learning step
     tr = learning.track_record(hist)
     hist_view = hist.sort_values("date", ascending=False).head(400)

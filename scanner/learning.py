@@ -337,7 +337,8 @@ def train_model(bt: pd.DataFrame | None, live: pd.DataFrame | None, market: pd.D
     if not parts:
         return {}
     d = _codes(pd.concat(parts, ignore_index=True))
-    d = d[d["success"].notna()].sort_values("date")
+    d["date"] = pd.to_datetime(d["date"], errors="coerce")       # picks store text dates, market samples timestamps
+    d = d[d["success"].notna() & d["date"].notna()].sort_values("date")
     if len(d) < 300:
         return {"status": f"not enough samples ({len(d)})"}
     y = (d["success"] >= 0.5).astype(int)
