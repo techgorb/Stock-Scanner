@@ -28,12 +28,25 @@
     speculative: ["Speculative", "Penny stocks (under $5) that passed extra safety checks. High risk: small amounts only."],
     dip: ["Dip & Reversal", "Good stocks that fell hard, mostly because of the market rather than the company. Only act at the 'Buy signal' stage."],
   };
-  const PAGES = [
-    ["today", "Today"], ["picks", "Picks"], ["done", "Finished Picks"], ["mine", "My Portfolio"], ["app", "App's Test Portfolio"], ["analyze", "Analyze a Stock"], ["market", "Market"], ["history", "5-Year History"], ["track", "Track Record"], ["admin", "⚙ Admin"],
+  // 5 sections; each has one or more pages shown as a sub-menu
+  const GROUPS = [
+    ["today", "Today", [["today", "Today"]]],
+    ["picks", "Picks", [["picks", "Running picks"], ["done", "Finished picks"]]],
+    ["portfolio", "Portfolio", [["mine", "My portfolio"], ["app", "App's test portfolio"]]],
+    ["market", "Market", [["market", "Overview"], ["themes", "Themes"], ["history", "History"]]],
+    ["more", "More", [["track", "Track record"], ["analyze", "Analyze a stock"], ["admin", "⚙ Admin"]]],
   ];
+  const PAGES = GROUPS.flatMap(([, , subs]) => subs);
+  const groupOf = (p) => (GROUPS.find(([, , subs]) => subs.some(([k]) => k === p)) || GROUPS[0])[0];
+  const LAST = {};   // last page used in each section
   let DATA = null, TRACK = null, PF = null, REPORTS = null, WATCH = null, EVH = null, HEALTH = null, MHIST = null, THEMES = null;
   let HF = { type: "", q: "", pat: "" };
   let page = "today";
+  function go(p) {
+    page = p; LAST[groupOf(p)] = p; save(); render(); window.scrollTo(0, 0);
+  }
+  // long explanations sit behind a small "how this works" link
+  const info = (body, label = "How this works") => `<details class="info"><summary>ⓘ ${label}</summary><div>${body}</div></details>`;
   const ROWS = {};   // rows by key for buttons
 
   // ------------------------------------------------------------------ trading buttons (GitHub workflow)
@@ -212,7 +225,7 @@
 
   function analyzePage() {
     if (AN.list === null) { loadAnalysisIndex().then(() => { if (page === "analyze") render(); }); }
-    let h = `<p class="intro">Type any US or Canadian ticker (stock or ETF) and the app runs its full analysis on it: trend, valuation, business quality, news, insiders, risks and a plan with entry, target and stop. It takes about 2-4 minutes.</p>
+    let h = `<p class="intro">Any US or Canadian stock or ETF: trend, valuation, business quality, news, insiders, risks and a plan with entry, target and stop. Takes 2-4 minutes. (You can also use the search box at the top of every page.)</p>
       <div class="filters"><label>Ticker<input id="an-sym" type="search" placeholder="e.g. IONQ, SHOP.TO, QQQ" autocapitalize="characters"></label>
       <button class="btn" id="an-go" ${AN.waiting ? "disabled" : ""}>${AN.waiting ? "Analyzing " + esc(AN.waiting) + "…" : "Analyze"}</button></div>`;
     if (AN.waiting) h += `<p class="small">⏳ Working on <b>${esc(AN.waiting)}</b>. You can stay on this tab; the result opens by itself (usually 2-4 minutes).</p>`;
@@ -478,7 +491,7 @@
         <label>Min upside %<input id="f-umin" type="number" step="any" value="${esc(F.umin)}"></label>
         <button class="btn sm ghost" id="f-reset">Reset</button></div></details>
       </div>
-      <p class="intro">Tap a ticker for its full page (why it was picked, chart with entry/target/stop, what moved it, what to do now). ${F.list === "all" ? "Every pick that is still running (target, stop and holding period not reached yet), from all scans. Finished picks move to the Finished Picks tab." : esc(PICK_TABS[F.list][1])} Latest scan: <b>${esc(fmtDate(DATA.generated_et))}</b>. Prices now: ${esc(WATCH && WATCH.as_of ? fmtDate(WATCH.as_of) + " " + WATCH.as_of.slice(11) : "latest close")}. Tap a row for details.</p>`;
+      <p class="intro">${F.list === "all" ? "Every pick still running, from all scans." : esc(PICK_TABS[F.list][1])} Tap a ticker for its full page. Prices as of ${esc(WATCH && WATCH.as_of ? fmtDate(WATCH.as_of) + " " + WATCH.as_of.slice(11) : "the latest close")}.</p>`;
     if (!rows.length) return h + `<div class="card muted">No picks match these filters.</div>`;
     h += `<div class="tbl"><table class="picks"><thead><tr><th class="l">Picked</th><th class="l">Stock</th><th>Price then</th><th>Price now</th><th>Since picked</th><th>Target</th><th>Stop</th><th>Confidence</th><th class="l">Status</th><th></th></tr></thead><tbody>`;
     rows.forEach((r, i) => {
@@ -524,7 +537,7 @@
     const fin = ((TRACK && TRACK.picks) || []).filter((p) => ["target", "stop", "expired"].includes(p.status) && (p.exit_date || p.date) >= cutoff);
     const counts = (rows) => rows.reduce((a, p) => ((a[outcomeOf(p)] = (a[outcomeOf(p)] || 0) + 1), a), {});
     const per = [["week", "Last 7 days"], ["month", "Last month"], ["quarter", "Last 3 months"], ["all", "All time"]];
-    let h = `<p class="intro">Picks that are done: they reached their target, hit their stop or ran out of time. This is the honest scorecard the app learns from.</p>
+    let h = `<p class="intro">Picks that reached their target, hit their stop or ran out of time: the honest scorecard the app learns from.</p>
       <div class="chips">${per.map(([k, l]) => `<button class="chip" data-per="${k}" aria-pressed="${k === DF.period}">${l}</button>`).join("")}</div>`;
     if (!fin.length) return h + `<div class="card muted">No picks have finished ${DF.period === "all" ? "yet" : "in this period"}. Short-term picks usually finish within 1-4 weeks of being picked; the first ones are due around mid-January.</div>`;
     const c = counts(fin);
@@ -592,7 +605,7 @@
   function minePage() {
     if (!PF) return `<div class="card muted">No portfolio yet.</div>`;
     const g = group("manual");
-    let h = `<p class="intro">Stocks <b>you</b> chose to track, with your own C$100,000 of pretend money at real prices. Nothing is bought here unless you add it, and the app's own test trades use a separate pot. Every trade you make is also kept in a permanent log, so it can never be lost.</p>`;
+    let h = `<p class="intro">Stocks <b>you</b> chose, with C$100,000 of pretend money at real prices.</p>${info("Nothing is bought here unless you add it. The app's own test trades use a separate pot. Every trade you make is also kept in a permanent log, so it can never be lost.")}`;
     h += tiles(g, "manual") + `<div class="toolbar"><button class="btn sm" id="addany">+ Add a stock</button><button class="btn sm ghost" id="tsetup">Button setup</button></div>`;
     h += holdingsTable(g.hs, true);
     const ords = PF.orders || [];
@@ -604,7 +617,7 @@
   function appPage() {
     if (!PF) return `<div class="card muted">No test portfolio yet.</div>`;
     const g = group("auto");
-    let h = `<p class="intro">This is <b>not your money</b> and not your choices. To test itself honestly, the app pretends to buy C$5,000 of its own top picks after each full scan and sells them at the target, the stop or the time limit. If this portfolio does well over time, the picks are worth trusting.</p>`;
+    let h = `<p class="intro">The app's own test trades, <b>not your money</b>.</p>${info("To test itself honestly, the app pretends to buy C$5,000 of its own top picks after each full scan and sells them at the target, the stop (which it raises as a stock gains) or the time limit. If this portfolio does well over time, the picks are worth trusting.")}`;
     h += tiles(g, "auto") + holdingsTable(g.hs, false) + tradeLog(g.trades);
     return h;
   }
@@ -614,7 +627,8 @@
 
   function report(r, open) {
     const sec = r.sections || {};
-    let h = `<details class="card report" ${open ? "open" : ""}><summary><b>${esc(fmtDate(r.time))}</b> ${esc((r.time || "").slice(11))} · ${esc(r.session)}</summary>`;
+    const head = (sec.headline || [])[0];
+    let h = `<details class="card report" ${open ? "open" : ""}><summary><b>${esc(fmtDate(r.time))}</b> ${esc((r.time || "").slice(11))} · ${esc(r.session)}${head ? `<div class="small">${esc(head)}</div>` : ""}</summary>`;
     for (const k of ["alerts", "portfolio", "gainers", "losers", "trades", "picks", "market"]) {
       const items = sec[k] || [];
       if (!items.length) continue;
@@ -633,10 +647,23 @@
       <div class="stat"><div class="l">Market risk</div><div class="v">${num(m.risk_score, 0)}<small>/100</small></div><div class="l">${esc(m.risk_level || "")}</div></div>
       ${m.sentiment && isNum(m.sentiment.score) ? `<div class="stat"><div class="l">Fear vs greed</div><div class="v">${m.sentiment.score}<small>/100</small></div><div class="l">${esc(m.sentiment.label)}</div></div>` : ""}</div>`;
     const reps = (REPORTS || []).slice().reverse();
+    const alerts = reps.length ? ((reps[0].sections || {}).alerts || []) : [];
+    if (alerts.length) h += `<div class="card note"><h3>⚠ Alerts</h3><ul>${alerts.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>`;
+    // top ideas from the latest scan
+    const ideas = allPicks().filter((r) => r.inLatest && r.status === "open" && !["dip", "speculative"].includes(r.tab) && r.picked === pickedOn(r) && isNum(r.confidence))
+      .sort((a, b) => (b.picked || "").localeCompare(a.picked || "") || b.confidence - a.confidence).slice(0, 6);
+    if (ideas.length) {
+      h += `<div class="card"><div class="ch"><h3>Latest top ideas</h3><button class="btn sm ghost" data-go="picks">All picks →</button></div>
+        <div class="tbl flat"><table class="ideas cards"><thead><tr><th class="l">Stock</th><th class="l">List</th><th>Price</th><th>Target</th><th>Confidence</th><th></th></tr></thead><tbody>${ideas.map((r, i) => {
+          const key = "t:" + i; ROWS[key] = r;
+          const px = isNum(r.now) ? r.now : isNum(r.price) ? r.price : r.entry;
+          return `<tr><td class="l c-main"><a class="sym" href="${yahoo(r.symbol)}">${esc(r.symbol)}</a><div class="nm">${esc(r.name || "")}</div></td><td class="l small" data-l="List">${esc((PICK_TABS[r.tab] || [r.tab])[0])}</td><td data-l="Price">${cur(r)}${price(px)}</td><td class="up" data-l="Target">${cur(r)}${price(r.target)} <span class="nm">${pct(r.upside, 0)}</span></td><td data-l="Confidence">${r.confidence}%</td><td class="act"><button class="btn sm" data-buy="${key}">+ Add</button></td></tr>`;
+        }).join("")}</tbody></table></div><p class="small muted">From the scan on ${esc(fmtDate(DATA.generated_et))}. Tap a ticker for the full story.</p></div>`;
+    }
+    h += themeSummaryHtml();
     if (!reps.length) return h + `<div class="card muted">The first daily summary appears after the next check (weekdays: pre-market, midday, after the close and after-hours).</div>`;
-    h += `<h2>Latest check</h2>` + report(reps[0], true);
-    h += themeRadarHtml(false);
-    if (reps.length > 1) h += `<h2>Earlier checks</h2>` + reps.slice(1, 30).map((r) => report(r, false)).join("");
+    h += `<h2>Latest check</h2>` + report(reps[0], false);
+    if (reps.length > 1) h += `<details class="card"><summary><b>Earlier checks</b> (${Math.min(29, reps.length - 1)})</summary>${reps.slice(1, 30).map((r) => report(r, false)).join("")}</details>`;
     return h;
   }
 
@@ -652,21 +679,43 @@
   function themeTag(sym) {
     return themesOf(sym).map((t) => `<span class="badge ${TH_BADGE[t.status] || ""}" title="${esc(t.note)}">${TH_ICON[t.status] || ""} ${esc(t.theme)}: ${esc(t.status)}</span>`).join(" ");
   }
+  function themeSummaryHtml() {
+    if (!THEMES || !(THEMES.themes || []).length) return "";
+    const by = (st) => THEMES.themes.filter((t) => t.status === st);
+    const row = (st, label) => by(st).length ? `<div class="trow"><span class="tl">${TH_ICON[st]} ${label}</span>${by(st).map((t) => `<span class="badge ${TH_BADGE[st]}" title="${esc(t.note)}">${esc(t.theme)}</span>`).join(" ")}</div>` : "";
+    return `<div class="card"><div class="ch"><h3>Themes right now</h3><button class="btn sm ghost" data-go="themes">Theme radar →</button></div>
+      ${row("Hot", "Leading")}${row("Emerging", "Starting to move")}${row("Rebounding", "Bouncing in a downtrend")}${row("Cooling", "Losing steam")}</div>`;
+  }
+  function themesPage() { return themeRadarHtml(true) || `<div class="card muted">The theme radar appears after the next price check.</div>`; }
   function themeRadarHtml(full) {
     if (!THEMES || !(THEMES.themes || []).length) return "";
     const T = THEMES.themes, test = THEMES.test || {}, bs = test.by_status || {};
     const show = full ? T : T.filter((t) => t.status === "Hot" || t.status === "Emerging");
     const rb = bs.Rebounding;
     if (!show.length) return "";
-    let h = `<h2>Theme radar</h2><p class="intro">${T.length} investment themes (AI chips, AI power &amp; nuclear, weight-loss drugs, quantum, gold, banks, consumer staples…) tracked every day by how their stocks move vs the S&amp;P 500 and how much the news talks about them. Updated ${esc(THEMES.updated)}.</p>`;
-    if (full && bs.Hot) h += `<div class="card note small"><b>How reliable is it?</b> Tested on weekly data since ${esc(test.from || "2020")}: themes marked <b>🔥 Hot</b> beat the S&amp;P 500 by ${pct(bs.Hot.next20_vs_spy_pct)} on average over the next month, ${pct(bs.Hot.edge_vs_base_pct)} more than an average theme, better in ${esc(bs.Hot.years_better_than_base)} years. <b>🌱 Emerging</b> (just starting to move) had ${Math.abs(bs.Emerging ? bs.Emerging.edge_vs_base_pct : 0) < 0.5 ? "no real edge" : pct(bs.Emerging.edge_vs_base_pct) + " vs an average theme"}: an early heads-up, not a buy signal.${rb ? ` <b>↗ Rebounding</b> (a jump inside a downtrend): ${pct(rb.edge_vs_base_pct)} vs an average theme, beat the market ${rb.beat_spy_pct}% of the time.` : ""} ${esc(test.note || "")}</div>`;
-    h += `<div class="tbl"><table><thead><tr><th class="l">Theme</th><th class="l">Status</th><th>vs S&amp;P 1 month</th><th>vs S&amp;P 3 months</th><th>Stocks in uptrend</th><th class="l">News buzz</th><th class="l">Stocks</th></tr></thead><tbody>${show.map((t) => `<tr>
-      <td class="l" style="min-width:180px;max-width:300px"><b>${esc(t.theme)}</b><div class="nm wrap">${esc(t.note)}</div></td>
-      <td class="l"><span class="badge ${TH_BADGE[t.status] || ""}">${TH_ICON[t.status] || ""} ${esc(t.status)}</span>${t.since ? `<div class="nm">since ${esc(fmtDate(t.since.date))}: ${pct(t.since.basket_pct)} vs S&amp;P ${pct(t.since.spy_pct)}</div>` : ""}</td>
-      <td class="${cls(t.rs_1m_pct)}">${pct(t.rs_1m_pct)}</td><td class="${cls(t.rs_3m_pct)}">${pct(t.rs_3m_pct)}</td><td>${t.breadth_pct}%</td>
-      <td class="l small" style="max-width:220px">${t.buzz && t.buzz.level ? `${esc(t.buzz.level)} <span class="muted">(${isNum(t.buzz.per_week_recent) ? `~${num(t.buzz.per_week_recent, 0)}/week lately vs ~${num(t.buzz.per_week_before, 0)} before` : `${t.buzz.recent_14d} in 2 wks vs ${t.buzz.before_42d} in prior 6`})</span>${(t.buzz.examples || []).slice(0, 1).map((n) => `<div class="nm wrap">${n.url ? `<a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.title)}</a>` : esc(n.title)}</div>`).join("")}` : "–"}</td>
-      <td class="l small wrap" style="max-width:220px">${(t.members || []).map((m) => `<a class="sym" href="${yahoo(m.symbol)}">${esc(m.symbol)}</a> <span class="${cls(m.ret_1m_pct)}">${pct(m.ret_1m_pct, 0)}</span>`).join(", ")}</td></tr>`).join("")}</tbody></table></div>`;
+    let h = `<h2>Theme radar</h2><p class="intro">${T.length} investment themes, ranked by how their stocks are doing vs the S&amp;P 500 and how much the news talks about them. Updated ${esc(fmtDate(THEMES.updated))}.</p>`;
+    if (full && bs.Hot) h += info(`<b>How it works:</b> each theme is a basket of its best-known stocks. 🔥 Hot = beating the market over 3 months with most stocks in uptrends. 🌱 Emerging = starting to beat the market and speeding up. ↗ Rebounding = a jump inside a downtrend. 🧊 Cooling = was leading, now lagging. News buzz = theme headlines per week lately vs before.<br><br><b>How reliable is it?</b> Tested on weekly data since ${esc(test.from || "2020")}: themes marked <b>🔥 Hot</b> beat the S&amp;P 500 by ${pct(bs.Hot.next20_vs_spy_pct)} on average over the next month, ${pct(bs.Hot.edge_vs_base_pct)} more than an average theme, better in ${esc(bs.Hot.years_better_than_base)} years. <b>🌱 Emerging</b> (just starting to move) had ${Math.abs(bs.Emerging ? bs.Emerging.edge_vs_base_pct : 0) < 0.5 ? "no real edge" : pct(bs.Emerging.edge_vs_base_pct) + " vs an average theme"}: an early heads-up, not a buy signal.${rb ? ` <b>↗ Rebounding</b> (a jump inside a downtrend): ${pct(rb.edge_vs_base_pct)} vs an average theme, beat the market ${rb.beat_spy_pct}% of the time.` : ""} ${esc(test.note || "")}`, "How it works and how reliable it is");
+    h += `<div class="tbl"><table class="cards"><thead><tr><th class="l">Theme</th><th class="l">Status</th><th>vs S&amp;P 1 month</th><th>vs S&amp;P 3 months</th><th>Stocks in uptrend</th><th class="l">News buzz</th><th class="l">Stocks</th></tr></thead><tbody>${show.map((t) => `<tr>
+      <td class="l c-main" style="min-width:180px;max-width:300px"><b>${esc(t.theme)}</b><div class="nm wrap">${esc(t.note)}</div></td>
+      <td class="l" data-l="Status"><span class="badge ${TH_BADGE[t.status] || ""}">${TH_ICON[t.status] || ""} ${esc(t.status)}</span>${t.since ? `<div class="nm">since ${esc(fmtDate(t.since.date))}: ${pct(t.since.basket_pct)} vs S&amp;P ${pct(t.since.spy_pct)}</div>` : ""}</td>
+      <td class="${cls(t.rs_1m_pct)}" data-l="vs S&amp;P 1 month">${pct(t.rs_1m_pct)}</td><td class="${cls(t.rs_3m_pct)}" data-l="vs S&amp;P 3 months">${pct(t.rs_3m_pct)}</td><td data-l="In uptrend">${t.breadth_pct}%</td>
+      <td class="l small c-wide" data-l="News buzz" style="max-width:220px">${t.buzz && t.buzz.level ? `${esc(t.buzz.level)} <span class="muted">(${isNum(t.buzz.per_week_recent) ? `~${num(t.buzz.per_week_recent, 0)}/week lately vs ~${num(t.buzz.per_week_before, 0)} before` : `${t.buzz.recent_14d} in 2 wks vs ${t.buzz.before_42d} in prior 6`})</span>${(t.buzz.examples || []).slice(0, 1).map((n) => `<div class="nm wrap">${n.url ? `<a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.title)}</a>` : esc(n.title)}</div>`).join("")}` : "–"}</td>
+      <td class="l small wrap c-wide" data-l="Stocks" style="max-width:220px">${(t.members || []).map((m) => `<a class="sym" href="${yahoo(m.symbol)}">${esc(m.symbol)}</a> <span class="${cls(m.ret_1m_pct)}">${pct(m.ret_1m_pct, 0)}</span>`).join(", ")}</td></tr>`).join("")}</tbody></table></div>`;
     if (!full) h += `<p class="small muted">Full radar with all ${T.length} themes in the Market tab.</p>`;
+    return h;
+  }
+
+  function recentEventsHtml() {
+    let h = "";
+    if (EVH && (EVH.days || []).length) {
+      h += `<h2>Big market days in the last 2 years</h2><p class="intro">Every S&amp;P 500 day that moved more than ${num(EVH.threshold_pct, 1)}% in the last ~2 years (a normal day moves ${num(EVH.normal_abs_move_pct, 1)}%), the news that day (Fed, government, tariffs, CEOs, wars, data…), and what happened next. ${esc(EVH.source || "")}</p>`;
+      const ls = EVH.lessons || [];
+      if (ls.length) h += `<div class="card"><h3>Lessons: how the market reacted to each kind of news</h3><div class="tbl flat"><table><thead><tr><th class="l">Kind of news</th><th class="l">Move</th><th>Times</th><th>Average move</th><th>Reversed within a week</th><th>4 weeks later</th></tr></thead><tbody>${ls.map((l) => `<tr><td class="l">${esc(l.cause)}</td><td class="l ${l.direction === "up" ? "up" : "down"}">${l.direction === "up" ? "▲ rally" : "▼ sell-off"}</td><td>${l.count}</td><td class="${cls(l.avg_move_pct)}">${pct(l.avg_move_pct)}</td><td>${l.with_5d ? `${l.reversed_5d} of ${l.with_5d}` : "–"}</td><td class="${cls(l.avg_next20_pct)}">${pct(l.avg_next20_pct)}</td></tr>`).join("")}</tbody></table></div>
+        <p class="small muted">"Reversed within a week" = over the next 5 trading days the market gave back at least half of the move. "4 weeks later" = average S&amp;P 500 change over the following 20 trading days.</p></div>`;
+      if ((EVH.scheduled || []).length) h += `<div class="card"><h3>Scheduled events</h3><table class="mini">${EVH.scheduled.map((e) => `<tr><td class="l">${esc(e.event)}</td><td>${e.count} days</td><td>average move ±${num(e.avg_abs_move_pct, 2)}%</td><td class="muted">normal day ±${num(e.normal_abs_move_pct, 2)}%</td></tr>`).join("")}</table></div>`;
+      h += `<details class="card"><summary><b>All big market days</b> (${EVH.days.length})</summary><div class="tbl flat"><table><thead><tr><th class="l">Date</th><th>S&amp;P 500</th><th class="l">Cause (from headlines)</th><th class="l">Sectors</th><th>Next week</th><th>Next month</th></tr></thead><tbody>${EVH.days.map((d) => `<tr class="prow" data-ev="${esc(d.date)}"><td class="l" data-sort="${esc(d.date)}">${esc(fmtDate(d.date))}</td><td class="${cls(d.move_pct)}"><b>${pct(d.move_pct)}</b></td><td class="l wrap">${esc(d.causes.join(", "))}${(d.headlines || []).length ? `<div class="nm">${esc(d.headlines[0].title)}</div>` : ""}</td><td class="l wrap small">best: ${(d.best_sectors || []).map((x) => `<span class="${cls(x.pct)}">${esc(x.sector)} ${pct(x.pct)}</span>`).join(", ")}<br>worst: ${(d.worst_sectors || []).map((x) => `<span class="${cls(x.pct)}">${esc(x.sector)} ${pct(x.pct)}</span>`).join(", ")}</td><td class="${cls(d.next5_pct)}">${pct(d.next5_pct)}</td><td class="${cls(d.next20_pct)}">${pct(d.next20_pct)}</td></tr>
+        <tr class="pdetail" id="ev-${esc(d.date)}" hidden><td colspan="6"><ul class="small">${(d.headlines || []).map((x) => `<li>${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)} <span class="muted">${esc(x.source || "")}</span></li>`).join("") || "<li>No headlines found for this day.</li>"}</ul></td></tr>`).join("")}</tbody></table></div><p class="small muted">Tap a day to see its headlines.</p></details>`;
+    }
     return h;
   }
 
@@ -699,16 +748,7 @@
       const rates = g === "Rates & credit";
       return `<div class="card"><h3>${g}</h3><table class="mini">${rows.map((r) => `<tr><td class="l">${esc(r.name.replace(" (FRED)", ""))}</td><td>${num(r.last, 2)}</td><td class="${cls(r.chg_1d)}">${rates ? (r.chg_1d > 0 ? "+" : "") + num(r.chg_1d, 2) : pct(r.chg_1d)}</td></tr>`).join("")}</table></div>`;
     }).join("") + `</div>`;
-    h += themeRadarHtml(true);
-    if (EVH && (EVH.days || []).length) {
-      h += `<h2>What moved the market in the past</h2><p class="intro">Every S&amp;P 500 day that moved more than ${num(EVH.threshold_pct, 1)}% in the last ~2 years (a normal day moves ${num(EVH.normal_abs_move_pct, 1)}%), the news that day (Fed, government, tariffs, CEOs, wars, data…), and what happened next. ${esc(EVH.source || "")}</p>`;
-      const ls = EVH.lessons || [];
-      if (ls.length) h += `<div class="card"><h3>Lessons: how the market reacted to each kind of news</h3><div class="tbl flat"><table><thead><tr><th class="l">Kind of news</th><th class="l">Move</th><th>Times</th><th>Average move</th><th>Reversed within a week</th><th>4 weeks later</th></tr></thead><tbody>${ls.map((l) => `<tr><td class="l">${esc(l.cause)}</td><td class="l ${l.direction === "up" ? "up" : "down"}">${l.direction === "up" ? "▲ rally" : "▼ sell-off"}</td><td>${l.count}</td><td class="${cls(l.avg_move_pct)}">${pct(l.avg_move_pct)}</td><td>${l.with_5d ? `${l.reversed_5d} of ${l.with_5d}` : "–"}</td><td class="${cls(l.avg_next20_pct)}">${pct(l.avg_next20_pct)}</td></tr>`).join("")}</tbody></table></div>
-        <p class="small muted">"Reversed within a week" = over the next 5 trading days the market gave back at least half of the move. "4 weeks later" = average S&amp;P 500 change over the following 20 trading days.</p></div>`;
-      if ((EVH.scheduled || []).length) h += `<div class="card"><h3>Scheduled events</h3><table class="mini">${EVH.scheduled.map((e) => `<tr><td class="l">${esc(e.event)}</td><td>${e.count} days</td><td>average move ±${num(e.avg_abs_move_pct, 2)}%</td><td class="muted">normal day ±${num(e.normal_abs_move_pct, 2)}%</td></tr>`).join("")}</table></div>`;
-      h += `<details class="card"><summary><b>All big market days</b> (${EVH.days.length})</summary><div class="tbl flat"><table><thead><tr><th class="l">Date</th><th>S&amp;P 500</th><th class="l">Cause (from headlines)</th><th class="l">Sectors</th><th>Next week</th><th>Next month</th></tr></thead><tbody>${EVH.days.map((d) => `<tr class="prow" data-ev="${esc(d.date)}"><td class="l" data-sort="${esc(d.date)}">${esc(fmtDate(d.date))}</td><td class="${cls(d.move_pct)}"><b>${pct(d.move_pct)}</b></td><td class="l wrap">${esc(d.causes.join(", "))}${(d.headlines || []).length ? `<div class="nm">${esc(d.headlines[0].title)}</div>` : ""}</td><td class="l wrap small">best: ${(d.best_sectors || []).map((x) => `<span class="${cls(x.pct)}">${esc(x.sector)} ${pct(x.pct)}</span>`).join(", ")}<br>worst: ${(d.worst_sectors || []).map((x) => `<span class="${cls(x.pct)}">${esc(x.sector)} ${pct(x.pct)}</span>`).join(", ")}</td><td class="${cls(d.next5_pct)}">${pct(d.next5_pct)}</td><td class="${cls(d.next20_pct)}">${pct(d.next20_pct)}</td></tr>
-        <tr class="pdetail" id="ev-${esc(d.date)}" hidden><td colspan="6"><ul class="small">${(d.headlines || []).map((x) => `<li>${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)} <span class="muted">${esc(x.source || "")}</span></li>`).join("") || "<li>No headlines found for this day.</li>"}</ul></td></tr>`).join("")}</tbody></table></div><p class="small muted">Tap a day to see its headlines.</p></details>`;
-    }
+    h += themeSummaryHtml();
     const sect = (m.sectors && m.sectors.sectors) || [];
     if (sect.length) h += `<h2>Sector ranking</h2><div class="tbl"><table><thead><tr><th class="l">Sector</th><th>1 month</th><th>3 months</th><th>6 months</th></tr></thead><tbody>${sect.filter((r) => r.market === "US").map((r) => `<tr><td class="l">${r.rank}. ${esc(r.sector)}${(m.sectors.favored || []).includes(r.sector) ? ' <span class="badge">favored now</span>' : ""}</td><td class="${cls(r.ret_1m)}">${pct(r.ret_1m)}</td><td class="${cls(r.ret_3m)}">${pct(r.ret_3m)}</td><td class="${cls(r.ret_6m)}">${pct(r.ret_6m)}</td></tr>`).join("")}</tbody></table></div>`;
     const src = DATA.sources || {};
@@ -768,7 +808,8 @@
     if (!H || !(H.events || []).length) return `<div class="card muted">The 5-year history appears after the next full scan.</div>`;
     const st = H.stats || {};
     let h = `<h2>5 years of market history, checked against real prices</h2>
-      <p class="intro">What moved markets and stocks from 2021 to early 2026: Fed speeches, inflation reports, tariffs, wars, bank failures, CEO comments, AI news, manias and crashes. Each story says <b>why</b> it happened (business, chart, mood, world events), <b>what happened next</b> (bounced, kept falling, rose then reversed…) and the <b>lesson</b>. ${esc(H.source || "")}</p>
+      <p class="intro">What moved markets and stocks from 2021 to 2026, why, what happened next and the lesson, each checked against real prices.</p>
+      ${info(`Covers Fed speeches, inflation reports, tariffs, wars, bank failures, CEO comments, AI news, manias and crashes. Each story explains the business, chart, mood and world picture, then what followed (bounced, kept falling, rose then reversed…). ${esc(H.source || "")}`)}
       <div class="stats"><div class="stat"><div class="l">Market events</div><div class="v">${st.events_confirmed || 0}<small>/${st.events || 0}</small></div><div class="l">confirmed by prices</div></div>
       <div class="stat"><div class="l">Stock stories</div><div class="v">${st.cases_confirmed || 0}<small>/${st.cases || 0}</small></div><div class="l">confirmed (${st.cases_partly || 0} partly)</div></div>
       <div class="stat"><div class="l">Rules tested</div><div class="v">${st.rules_tested || 0}</div><div class="l">on ${st.rule_universe || 0} stocks × 5 years</div></div>
@@ -792,6 +833,7 @@
       <td>${p.n_down ? `<span class="down">${pct(p.down_median_move_pct)}</span>` : ""}${p.n_down && p.n_up ? " / " : ""}${p.n_up ? `<span class="up">${pct(p.up_median_move_pct)}</span>` : ""}</td>
       <td>${p.n_down ? p.down_bounced_1m_pct + "%" : "–"}</td><td>${isNum(p.down_median_days_to_recover) ? p.down_median_days_to_recover : "–"}</td><td>${p.n_down ? p.down_stayed_down_3m_pct + "%" : "–"}</td><td>${p.n_up ? p.up_reversed_1m_pct + "%" : "–"}</td></tr>`).join("")}</tbody></table></div>
       <p class="small muted">Only events the prices confirmed are counted. "Recovered" = back to the price before the news. Small samples: treat as tendencies, not certainties.</p></div>`;
+    h += recentEventsHtml();
     // pattern lessons
     const pl = H.pattern_lessons || [];
     if (pl.length) h += `<div class="card"><h3>What the chart looked like at the turning points (measured)</h3><ul>${pl.map((p) => `<li>${esc(p.text)} <span class="muted">Examples: ${p.examples.map(esc).join(", ")}.${isNum(p.next_60d_median_pct) ? ` Next 60 days after the story ended: ${pct(p.next_60d_median_pct)} (median).` : ""}</span></li>`).join("")}</ul></div>`;
@@ -865,7 +907,7 @@
       const per = TR_MISS;
       const mw = (MK.missed || {})[per];
       const KIND = { picked: "✅ picked in time", picked_late: "⏰ picked late", news_jump: "📰 one-day news jump", no_setup: "↘ no setup yet", ranked_out: "🔢 ranked just outside", illiquid: "💧 too small / illiquid", data: "– not enough data" };
-      h += `<h2>Learning from the whole market</h2><p class="intro">Besides its own picks, every scan the app studies ${num(MK.n_samples || 0, 0)} real examples from all liquid stocks over the last 12 months: what each stock looked like and what happened next. The success model and the strategy trust are trained on these too, with recent months counting more.</p>`;
+      h += `<h2>Learning from the whole market</h2>${info(`Besides its own picks, every scan the app studies ${num(MK.n_samples || 0, 0)} real examples from all liquid stocks over the last 12 months: what each stock looked like and what happened next. The success model and the strategy trust are trained on these too, with recent months counting more.`)}`;
       if (mw) {
         const k = mw.kinds || {};
         h += `<div class="card"><h3>Biggest gainers: did we catch them?</h3><div class="chips">${[["week", "Last week"], ["month", "Last month"], ["quarter", "Last 3 months"]].map(([key, l]) => `<button class="chip" data-miss="${key}" aria-pressed="${key === per}">${l}</button>`).join("")}</div>
@@ -884,12 +926,12 @@
 
   // ------------------------------------------------------------------ shell
   function render() {
-    const fn = { analyze: analyzePage, admin: adminPage, today: todayPage, picks: picksPage, done: donePage, mine: minePage, app: appPage, market: marketPage, history: historyPage, track: trackPage }[page];
-    $("#main").innerHTML = fn();
-    $$("#tabs button").forEach((b) => {
-      b.setAttribute("aria-selected", b.dataset.p === page ? "true" : "false");
-      if (b.dataset.p === page && b.scrollIntoView) b.scrollIntoView({ block: "nearest", inline: "center" });
-    });
+    const fn = { analyze: analyzePage, admin: adminPage, today: todayPage, picks: picksPage, done: donePage, mine: minePage, app: appPage, market: marketPage, themes: themesPage, history: historyPage, track: trackPage }[page] || todayPage;
+    const grp = GROUPS.find((g) => g[0] === groupOf(page));
+    const sub = grp[2].length > 1 ? `<div class="subnav" role="tablist">${grp[2].map(([k, l]) => `<button role="tab" data-go="${k}" aria-selected="${k === page}">${l}</button>`).join("")}</div>` : "";
+    $("#main").innerHTML = sub + fn();
+    $$("#tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.g === grp[0] ? "true" : "false"));
+    $$("[data-go]").forEach((b) => (b.onclick = (e) => { e.preventDefault(); go(b.dataset.go); }));
     $$("[data-pt]").forEach((b) => {
       b.onclick = () => { F.list = b.dataset.pt; save(); render(); };
       if (b.dataset.pt === F.list && page === "picks" && b.scrollIntoView) b.scrollIntoView({ block: "nearest", inline: "center" });
@@ -1144,7 +1186,7 @@
     box.scrollTop = 0;
     $$("[data-close]", m).forEach((b) => (b.onclick = closeModal));
     const ad = $("#st-add", m); if (ad) ad.onclick = () => tradeDialog("buy", { symbol: sym, name: r.name, entry: now, target, stop, strategy_label: r.strategy_label });
-    const ra = $("#st-an", m); if (ra) ra.onclick = () => { closeModal(); page = "analyze"; save(); render(); startAnalysis(sym); };
+    const ra = $("#st-an", m); if (ra) ra.onclick = () => { closeModal(); go("analyze"); startAnalysis(sym); };
   }
   document.addEventListener("click", (e) => {
     const a = e.target.closest("a.sym");
@@ -1220,8 +1262,10 @@
     $("#pills").innerHTML = `<span class="pill ${rc}" title="${esc(m.banner || "")}">Market risk: ${esc(m.risk_level || "–")}</span>`;
     if (m.risk_level === "high") { $("#banner").hidden = false; $("#banner").textContent = "⚠ " + (m.banner || "Market risk is high."); }
     $("#disclaimer").textContent = DATA.disclaimer;
-    $("#tabs").innerHTML = PAGES.map(([k, l]) => `<button role="tab" data-p="${k}">${l}</button>`).join("");
-    $$("#tabs button").forEach((b) => (b.onclick = () => { page = b.dataset.p; save(); render(); window.scrollTo(0, 0); }));
+    $("#tabs").innerHTML = GROUPS.map(([k, l]) => `<button role="tab" data-g="${k}">${l}</button>`).join("");
+    $$("#tabs button").forEach((b) => (b.onclick = () => { const g = GROUPS.find((x) => x[0] === b.dataset.g); go(LAST[g[0]] || g[2][0][0]); }));
+    const hs = $("#hsearch");
+    if (hs) hs.onsubmit = (e) => { e.preventDefault(); const v = $("#hs").value.trim(); if (!v) return; $("#hs").value = ""; $("#hs").blur(); go("analyze"); startAnalysis(v); };
   }
 
   async function load() {
@@ -1238,7 +1282,7 @@
     }
     try {
       const p = localStorage.getItem("page");
-      if (p && PAGES.some(([k]) => k === p)) page = p;
+      if (p && PAGES.some(([k]) => k === p)) { page = p; LAST[groupOf(p)] = p; }
       const f = JSON.parse(localStorage.getItem("pickFilters") || "null");
       if (f && typeof f === "object") F = { ...F_DEFAULT, ...f };
     } catch (e) { /* ignore */ }
