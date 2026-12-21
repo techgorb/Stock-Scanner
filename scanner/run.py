@@ -192,7 +192,7 @@ def _context_reason(r, fit_w, labels) -> str:
 
 
 def score_tab(feat, sig, fsc, tab, horizon, strategies, weights, regime, mac, earn, model, close, n=TOP_N, sector_cap=3,
-              etf_info=None, fit_w=None, trait_labels=None):
+              etf_info=None, fit_w=None, trait_labels=None, hist_rules=None):
     wts = weights["strategy"].get(regime, {})
     fw = weights["factor"].get(tab, weights["factor"].get(horizon, {}))
     strat_mat = pd.DataFrame({s: sig[s] * wts.get(s, 1.0) for s in strategies})
@@ -209,6 +209,15 @@ def score_tab(feat, sig, fsc, tab, horizon, strategies, weights, regime, mac, ea
     # what's working now: traits that led the whole market over the last 3 months
     tfit = pd.to_numeric(feat.get("trend_fit", pd.Series(0.5, index=feat.index)), errors="coerce").fillna(0.5)
     comp = comp * (0.90 + 0.20 * tfit)
+    # 5-year history: patterns that kept failing (or working) across years nudge the score; risky patterns get a note
+    hist_notes = {}
+    if hist_rules and tab != "etf":
+        from .history import apply_rules
+        try:
+            hmult, hist_notes = apply_rules(feat, hist_rules)
+            comp = comp * hmult.reindex(comp.index).fillna(1.0)
+        except Exception as e:
+            log.warning("history rules failed: %s", e)
     if tab == "etf" and etf_info:
         # what the fund holds matters as much as its chart: fees, size, concentration and the health of its holdings
         q = pd.Series({k: v.get("quality", 0.5) for k, v in etf_info.items()}).reindex(comp.index).fillna(0.45)
@@ -262,7 +271,9 @@ def score_tab(feat, sig, fsc, tab, horizon, strategies, weights, regime, mac, ea
             "confidence": conf, "score": round(float(r.score) * 100, 1), "strategy": r.strategy,
             "strategy_label": STRATEGIES[r.strategy]["label"],
             "reason": ((etf.describe(etf_info[sym]) + " ") if (etf_info and sym in etf_info) else "") + reasons(r, r.strategy)
-                      + _context_reason(r, fit_w, trait_labels),
+                      + _context_reason(r, fit_w, trait_labels)
+                      + ((" " + "; ".join(hist_notes[sym])[0].upper() + "; ".join(hist_notes[sym])[1:] + ".") if sym in hist_notes else ""),
+            "history_notes": hist_notes.get(sym, []),
             "sector_rank": None if pd.isna(r.get("sector_rank")) else round(float(r.get("sector_rank")), 2),
             "sector_etf": r.get("sector_etf"), "trend_fit": round(float(r.get("trend_fit", 0.5)), 2),
             "warnings": list(r.warn_flags), "position_size_pct": portfolio.position_size(lv["entry"], lv["stop"], mac["risk_score"], spec),
@@ -406,6 +417,19 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
     fsc = factor_scores(feat)
     model = learning.load_model()
 
+    # ---------------- 5-year market history (events, stock stories, rules tested on real prices)
+    hist_rules = None
+    try:
+        from . import history
+        liq = snap[(snap.bucket == "main") & (snap.close > 3) & (snap.dollar_vol > 1e6) & (snap.etf != True)]  # noqa: E712
+        pool = list(liq.index)
+        rng = np.random.default_rng(11)          # a random spread of liquid stocks, not only today's biggest winners
+        pool = sorted(rng.choice(pool, min(1500, len(pool)), replace=False)) if len(pool) else []
+        hres = history.update(pool)
+        hist_rules = hres.get("rules")
+    except Exception as e:
+        log.warning("market history failed: %s", e)
+
     # ---------------- tabs
     stocks = feat.loc[[s for s in cand if s in feat.index]]
     out_tabs = {}
@@ -414,7 +438,7 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
         strats = [s for s, v in STRATEGIES.items() if hz in v["horizons"]]
         pool = stocks.loc[[s for s in stocks.index if s not in used]]      # each stock in one horizon tab only
         out_tabs[hz] = score_tab(pool, sig.loc[pool.index], fsc.loc[pool.index], hz, hz, strats, weights, regime, mac, earn, model, close,
-                                 fit_w=fit_w, trait_labels=trait_labels)
+                                 fit_w=fit_w, trait_labels=trait_labels, hist_rules=hist_rules)
         used |= {r["symbol"] for r in out_tabs[hz]}
     etfs = feat.loc[etf_c]
     fav = set(rot["favored"])
@@ -431,7 +455,7 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
     out_tabs["speculative"] = score_tab(spec, sig.loc[spec.index], fsc.loc[spec.index], "speculative", "short",
                                         ["momentum_breakout", "post_earnings_drift", "oversold_bounce", "revisions_insider"],
                                         weights, regime, mac, earn, model, close, n=TOP_N, sector_cap=4,
-                                        fit_w=fit_w, trait_labels=trait_labels)
+                                        fit_w=fit_w, trait_labels=trait_labels, hist_rules=hist_rules)
     for r in out_tabs["speculative"]:
         r["warnings"] = ["SPECULATIVE: penny stock, high risk of large losses"] + r["warnings"]
     # dip & reversal

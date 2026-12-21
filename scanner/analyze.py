@@ -263,6 +263,20 @@ def run(raw: str) -> dict:
     except Exception as e:
         log.warning("big moves failed: %s", e)
         big_moves = {}
+    history_out = {}
+    try:   # 5-year history: this stock's own story + the tested rules it matches today
+        from . import history as mh
+        hres = mh.load()
+        history_out = mh.lookup(sym, hres)
+        _, notes = mh.apply_rules(row, hres.get("rules") or [])
+        history_out["rule_notes"] = [x for v in notes.values() for x in v]
+        if history_out["rule_notes"]:
+            find.append(("5-year history", "; ".join(history_out["rule_notes"]).capitalize() + "."))
+        if history_out.get("cases"):
+            c0 = history_out["cases"][0]
+            find.append(("Its own history", f"{c0['start'][:7]} to {c0['end'][:7]}: {c0['headline']} Lesson: {c0['lesson']}"))
+    except Exception as e:
+        log.warning("history lookup failed: %s", e)
     hist = panel["Close"][sym].dropna().tail(130)
     out = {"ok": True, "symbol": sym, "name": f.get("name") or sym, "sector": r.get("sector"), "is_etf": is_etf,
            "currency": "CAD" if is_ca else "USD", "price": float(r.close), "generated_et": now.strftime("%Y-%m-%d %H:%M ET"),
@@ -270,7 +284,7 @@ def run(raw: str) -> dict:
            "plans": plans, "findings": [{"title": t, "text": x} for t, x in find], "warnings": warns,
            "factor_scores": {k: round(float(x) * 100) for k, x in fs.items()},
            "best_reason": reasons(r, max(plans, key=lambda p: p["score"])["strategy"]) if plans else "",
-           "dip": dip_out, "etf": etf_info, "big_moves": big_moves, "headlines": ev.get("headlines", []),
+           "dip": dip_out, "etf": etf_info, "big_moves": big_moves, "history": history_out, "headlines": ev.get("headlines", []),
            "chart": {"dates": [str(x.date()) for x in hist.index], "close": [round(float(x), 4) for x in hist.values]},
            "disclaimer": DISCLAIMER}
     return save(out)

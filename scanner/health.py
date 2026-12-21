@@ -143,6 +143,28 @@ def run() -> dict:
                 f"{len(bm)} big moves, {fh:.0%} explained by company news or the market", warn=True)
         except ValueError:
             pass
+    # ---------------- 5-year market history
+    H = _load("market_history.json") or {}
+    hs = H.get("stats") or {}
+    if not H:
+        add("5-year history", "History file built", False, "data/market_history.json missing - built by the next full scan")
+    else:
+        add("5-year history", "History file up to date", _days_old(H.get("updated")) <= 8, f"built {H.get('updated')}", warn=True)
+        ev_ok = (hs.get("events_confirmed", 0) + hs.get("events_weak", 0)) / max(hs.get("events", 1), 1)
+        add("5-year history", "Past events confirmed by real prices", ev_ok >= 0.85,
+            f"{hs.get('events_confirmed', 0)} confirmed, {hs.get('events_weak', 0)} weak, {hs.get('events_not_confirmed', 0)} not confirmed, "
+            f"{hs.get('events_no_data', 0)} without price data (of {hs.get('events', 0)})", warn=ev_ok >= 0.7)
+        cs_ok = (hs.get("cases_confirmed", 0) + hs.get("cases_partly", 0)) / max(hs.get("cases", 1), 1)
+        add("5-year history", "Stock stories confirmed by real prices", cs_ok >= 0.85,
+            f"{hs.get('cases_confirmed', 0)} confirmed, {hs.get('cases_partly', 0)} partly, {hs.get('cases_not_confirmed', 0)} not confirmed (of {hs.get('cases', 0)})",
+            warn=cs_ok >= 0.7)
+        add("5-year history", "Rules tested on 5 years of prices", hs.get("rules_tested", 0) >= 5 and hs.get("rule_universe", 0) >= 300,
+            f"{hs.get('rules_tested', 0)} rules tested on {hs.get('rule_universe', 0)} stocks; {hs.get('rules_active', 0)} passed and are used in ranking",
+            warn=hs.get("rules_tested", 0) >= 3)
+        hn = frac(stock_picks, lambda r: "history_notes" in r)
+        add("5-year history", "History applied to picks", hn >= 0.9 or not stock_picks,
+            f"{hn:.0%} of picks were checked against the tested rules; "
+            f"{sum(1 for r in stock_picks if r.get('history_notes'))} carry a history note", warn=True)
     # ---------------- daily tracking
     picks = T.get("picks", [])
     open_p = [p for p in picks if p.get("status") == "open" and p.get("tab") != "dip" and _days_old(p.get("date")) >= 2]

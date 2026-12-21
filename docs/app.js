@@ -29,9 +29,10 @@
     dip: ["Dip & Reversal", "Good stocks that fell hard, mostly because of the market rather than the company. Only act at the 'Buy signal' stage."],
   };
   const PAGES = [
-    ["today", "Today"], ["picks", "Picks"], ["done", "Finished Picks"], ["mine", "My Portfolio"], ["app", "App's Test Portfolio"], ["analyze", "Analyze a Stock"], ["market", "Market"], ["track", "Track Record"], ["admin", "⚙ Admin"],
+    ["today", "Today"], ["picks", "Picks"], ["done", "Finished Picks"], ["mine", "My Portfolio"], ["app", "App's Test Portfolio"], ["analyze", "Analyze a Stock"], ["market", "Market"], ["history", "5-Year History"], ["track", "Track Record"], ["admin", "⚙ Admin"],
   ];
-  let DATA = null, TRACK = null, PF = null, REPORTS = null, WATCH = null, EVH = null, HEALTH = null;
+  let DATA = null, TRACK = null, PF = null, REPORTS = null, WATCH = null, EVH = null, HEALTH = null, MHIST = null;
+  let HF = { type: "", q: "", pat: "" };
   let page = "today";
   const ROWS = {};   // rows by key for buttons
 
@@ -197,6 +198,8 @@
       <div class="tbl"><table><thead><tr><th class="l">Date</th><th>Move</th><th>Market that day</th><th class="l">Cause</th><th>Next week</th><th>Next month</th></tr></thead><tbody>${bm.rows.map((x) => `<tr><td class="l" data-sort="${esc(x.date)}">${esc(fmtDate(x.date))}</td><td class="${cls(x.move_pct)}"><b>${pct(x.move_pct)}</b></td><td class="${cls(x.market_pct)}">${pct(x.market_pct)}</td>
         <td class="l wrap">${esc(x.causes.join(", "))}${(x.headlines || []).map((n) => `<div class="nm">${n.url ? `<a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.title)}</a>` : esc(n.title)}</div>`).join("")}</td>
         <td class="${cls(x.next5_pct)}">${pct(x.next5_pct)}</td><td class="${cls(x.next20_pct)}">${pct(x.next20_pct)}</td></tr>`).join("")}</tbody></table></div>`;
+    const ahb = historyBlock(a.symbol, (a.history && a.history.rule_notes) || []);
+    if (ahb) h += `<h2>What history says</h2>${ahb}`;
     h += `<div class="grid"><div class="card"><h3>What we found</h3><dl class="find">${(a.findings || []).map((f) => `<dt>${esc(f.title)}</dt><dd>${esc(f.text)}</dd>`).join("")}</dl></div>
       <div class="card"><h3>Scores</h3><div class="bars">${Object.entries(a.factor_scores || {}).map(([k, v]) => `<div><span>${esc(k.replace("_", " "))} ${v}</span><div class="bar"><i style="width:${v}%"></i></div></div>`).join("")}</div>
       ${a.dip ? `<h3>Dip check</h3><p class="small">Fell ${pct(a.dip.drop_pct)}; about ${a.dip.external_share}% explained by the market/sector/global moves. ${esc(a.dip.cause_label)}. Stage: <b>${esc(a.dip.stage)}</b>.</p>` : ""}
@@ -682,6 +685,116 @@
     return h;
   }
 
+
+  // ------------------------------------------------------------------ 5-year history
+  const CHECK_BADGE = { confirmed: ["good", "✓ confirmed by prices"], weak: ["warn", "~ weak in prices"], partly: ["warn", "~ partly confirmed"],
+    "not confirmed": ["bad", "✗ prices disagree"] };
+  function checkBadge(c) { const b = CHECK_BADGE[c] || ["", c || "no data"]; return `<span class="badge ${b[0]}">${esc(b[1])}</span>`; }
+  function techLine(t) {
+    if (!t || !Object.keys(t).length) return "–";
+    const out = [];
+    if (isNum(t.rsi14)) out.push(`RSI ${num(t.rsi14, 0)}`);
+    if (isNum(t.dist_sma200)) out.push(`${pct(t.dist_sma200, 0)} vs 200-day avg`);
+    if (isNum(t.ret63)) out.push(`${pct(t.ret63, 0)} in prior 3 months`);
+    if (isNum(t.dist_52w_high)) out.push(`${pct(t.dist_52w_high, 0)} from 52-week high`);
+    if (isNum(t.vol_surge)) out.push(`volume ${num(t.vol_surge, 1)}× normal`);
+    return out.join(" · ");
+  }
+  function playbookFor(cause) {
+    return ((MHIST && MHIST.playbooks) || []).filter((p) => p.type === cause && p.scope === "market")[0];
+  }
+  function historyFor(sym) {
+    if (!MHIST) return { cases: [], events: [] };
+    const base = sym.split(".")[0];
+    const isIt = (s) => s === sym || s === base;
+    return {
+      cases: (MHIST.cases || []).filter((c) => isIt(c.symbol) && c.check !== "not confirmed"),
+      events: (MHIST.events || []).filter((e) => e.check !== "not confirmed" && [e.proxy, ...(e.hit || []), ...(e.helped || [])].some(isIt)),
+    };
+  }
+  function historyBlock(sym, notes) {
+    const hh = historyFor(sym);
+    let h = "";
+    if ((notes || []).length) h += `<ul class="small">${notes.map((n) => `<li>📜 ${esc(n)}</li>`).join("")}</ul>`;
+    hh.cases.forEach((c) => {
+      h += `<div class="card"><b>${esc(fmtDate(c.start))} → ${esc(fmtDate(c.end))}: ${esc(c.pattern)}</b> ${checkBadge(c.check)}
+        <p class="small">${esc(c.headline)} <span class="muted">(measured: ${esc(c.pattern_measured || "")}, ${pct(c.total_pct, 0)} overall, best ${pct(c.peak_gain_pct, 0)}, worst ${pct(c.worst_pct, 0)})</span></p>
+        <dl class="find small"><dt>Business</dt><dd>${esc(c.fundamentals)}</dd><dt>Chart</dt><dd>${esc(c.technicals)}</dd><dt>Mood</dt><dd>${esc(c.sentiment)}</dd><dt>World</dt><dd>${esc(c.global || "")}</dd>
+        <dt>Warning signs</dt><dd>${esc(c.warning_signs)}</dd><dt>Lesson</dt><dd><b>${esc(c.lesson)}</b></dd></dl></div>`;
+    });
+    if (hh.events.length) h += `<ul class="small">${hh.events.map((e) => {
+      const re = (e.reactions || []).find((x) => x.symbol === sym || x.symbol === sym.split(".")[0]);
+      const mv = re ? re.move_pct : (e.proxy === sym ? e.move_pct : null);
+      return `<li><b>${esc(fmtDate(e.date))}</b> ${esc(e.title)}${isNum(mv) ? ` — this stock <span class="${cls(mv)}">${pct(mv)}</span>` : ""}. <span class="muted">${esc(e.lesson)}</span></li>`;
+    }).join("")}</ul>`;
+    return h;
+  }
+  function historyPage() {
+    const H = MHIST;
+    if (!H || !(H.events || []).length) return `<div class="card muted">The 5-year history appears after the next full scan.</div>`;
+    const st = H.stats || {};
+    let h = `<h2>5 years of market history, checked against real prices</h2>
+      <p class="intro">What moved markets and stocks from 2021 to early 2026: Fed speeches, inflation reports, tariffs, wars, bank failures, CEO comments, AI news, manias and crashes. Each story says <b>why</b> it happened (business, chart, mood, world events), <b>what happened next</b> (bounced, kept falling, rose then reversed…) and the <b>lesson</b>. ${esc(H.source || "")}</p>
+      <div class="stats"><div class="stat"><div class="l">Market events</div><div class="v">${st.events_confirmed || 0}<small>/${st.events || 0}</small></div><div class="l">confirmed by prices</div></div>
+      <div class="stat"><div class="l">Stock stories</div><div class="v">${st.cases_confirmed || 0}<small>/${st.cases || 0}</small></div><div class="l">confirmed (${st.cases_partly || 0} partly)</div></div>
+      <div class="stat"><div class="l">Rules tested</div><div class="v">${st.rules_tested || 0}</div><div class="l">on ${st.rule_universe || 0} stocks × 5 years</div></div>
+      <div class="stat"><div class="l">Rules used in ranking</div><div class="v">${st.rules_active || 0}</div><div class="l">passed the test</div></div></div>`;
+    // today vs history
+    const recent = ((EVH && EVH.days) || []).slice(0, 6).filter((d) => (d.causes || []).length);
+    const seen = new Set(), today = [];
+    const pbText = (c, up) => {
+      const all = (H.playbooks || []).filter((p) => p.type === c && (up ? p.n_up : p.n_down));
+      const p = all.find((x) => x.scope === "market") || all[0];
+      if (!p) return null;
+      const who = p.scope === "market" ? "" : " (single stocks)";
+      return up ? `${p.n_up} similar jump(s)${who} in the last 5 years, median ${pct(p.up_median_move_pct)}; ${p.up_reversed_1m_pct}% were fully given back within a month${isNum(p.up_after60_median_pct) ? `, median ${pct(p.up_after60_median_pct)} three months later` : ""}.`
+        : `${p.n_down} similar drop(s)${who} in the last 5 years, median ${pct(p.down_median_move_pct)}; ${p.down_bounced_1m_pct}% fully recovered within a month${isNum(p.down_median_days_to_recover) ? ` (median ${p.down_median_days_to_recover} trading days)` : ""}, ${p.down_stayed_down_3m_pct}% were still lower 3 months later.`;
+    };
+    recent.forEach((d) => d.causes.forEach((c) => { const k = c + (d.move_pct > 0); const t = pbText(c, d.move_pct > 0); if (t && !seen.has(k)) { seen.add(k); today.push([d, c, t]); } }));
+    if (today.length) h += `<div class="card note"><h3>Recent market moves vs. history</h3><ul>${today.map(([d, c, t]) => `<li><b>${esc(fmtDate(d.date))}</b>: S&amp;P 500 <span class="${cls(d.move_pct)}">${pct(d.move_pct)}</span> on <b>${esc(c)}</b> news. ${esc(t)}</li>`).join("")}</ul></div>`;
+    // playbooks
+    const pbs = H.playbooks || [];
+    if (pbs.length) h += `<div class="card"><h3>Playbook: what usually happened after each kind of news</h3><div class="tbl flat"><table><thead><tr><th class="l">Kind of news</th><th class="l">Hit</th><th>Times</th><th>Typical move</th><th>Recovered in a month</th><th>Days to recover</th><th>Still down 3 months later</th><th>Jumps given back in a month</th></tr></thead><tbody>${pbs.map((p) => `<tr><td class="l">${esc(p.type)}</td><td class="l">${p.scope === "market" ? "whole market / sector" : "single stock"}</td><td>${p.n}</td>
+      <td>${p.n_down ? `<span class="down">${pct(p.down_median_move_pct)}</span>` : ""}${p.n_down && p.n_up ? " / " : ""}${p.n_up ? `<span class="up">${pct(p.up_median_move_pct)}</span>` : ""}</td>
+      <td>${p.n_down ? p.down_bounced_1m_pct + "%" : "–"}</td><td>${isNum(p.down_median_days_to_recover) ? p.down_median_days_to_recover : "–"}</td><td>${p.n_down ? p.down_stayed_down_3m_pct + "%" : "–"}</td><td>${p.n_up ? p.up_reversed_1m_pct + "%" : "–"}</td></tr>`).join("")}</tbody></table></div>
+      <p class="small muted">Only events the prices confirmed are counted. "Recovered" = back to the price before the news. Small samples: treat as tendencies, not certainties.</p></div>`;
+    // pattern lessons
+    const pl = H.pattern_lessons || [];
+    if (pl.length) h += `<div class="card"><h3>What the chart looked like at the turning points (measured)</h3><ul>${pl.map((p) => `<li>${esc(p.text)} <span class="muted">Examples: ${p.examples.map(esc).join(", ")}.${isNum(p.next_60d_median_pct) ? ` Next 60 days after the story ended: ${pct(p.next_60d_median_pct)} (median).` : ""}</span></li>`).join("")}</ul></div>`;
+    // rules
+    const rules = H.rules || [];
+    if (rules.length) h += `<div class="card"><h3>Lessons turned into rules, tested on 5 years of prices</h3><p class="small">Each rule came from the stories below. The app tested it on every liquid stock, every week since 2021: did stocks matching the rule do better or worse than the average stock over the next 60 days? Only rules that held up year after year change the ranking (by a small, capped amount); risky patterns add a caution note to the pick.</p>
+      <div class="tbl flat"><table><thead><tr><th class="l">Rule</th><th>Examples</th><th>vs average stock (60 days)</th><th>Same direction</th><th>Fell 30%+ in 60 days</th><th class="l">Used?</th></tr></thead><tbody>${rules.map((r) => `<tr><td class="l wrap">${esc(r.label)}<div class="nm">from: ${(r.from_cases || []).map(esc).join(", ")}</div></td><td>${r.n}</td>
+        <td class="${cls(r.excess_60d_pct)}">${isNum(r.excess_60d_pct) ? pct(r.excess_60d_pct) : "–"}</td><td>${isNum(r.years_tested) ? `${r.years_same_direction} of ${r.years_tested} years` : "–"}</td>
+        <td>${isNum(r.blowup_rate_pct) ? `${num(r.blowup_rate_pct, 0)}% <span class="muted">(all: ${num(r.blowup_rate_all_pct, 0)}%)</span>` : "–"}</td>
+        <td class="l">${r.active ? `<span class="badge ${r.tilt < 0 ? "bad" : "good"}">${r.tilt < 0 ? "yes: lowers score" : "yes: raises score"}</span>` : `<span class="badge">info only</span>`}</td></tr>`).join("")}</tbody></table></div>
+      <p class="small muted">The test only includes stocks that still trade today, so rules that buy beaten-down or hot stocks look better than they really were. That is why "raise the score" rules need stronger proof.</p></div>`;
+    // events
+    const types = [...new Set((H.events || []).map((e) => e.type))].sort();
+    const q = HF.q.trim().toLowerCase();
+    const evs = (H.events || []).filter((e) => (!HF.type || e.type === HF.type) && (!q || (e.title + " " + e.what + " " + [e.proxy, ...(e.hit || []), ...(e.helped || [])].join(" ")).toLowerCase().includes(q)));
+    h += `<h2>Market events</h2><div class="filters"><select id="h-type"><option value="">All kinds of news</option>${types.map((t) => `<option ${HF.type === t ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>
+      <input id="h-q" type="search" placeholder="Search (e.g. tariff, NVDA, Powell)" value="${esc(HF.q)}"></div>
+      <div class="tbl"><table><thead><tr><th class="l">Date</th><th class="l">What happened</th><th class="l">Kind</th><th>Move</th><th class="l">Then</th><th>1 month later</th><th>3 months later</th><th class="l">Check</th></tr></thead><tbody>${evs.map((e, i) => `<tr class="prow" data-ev="h${i}"><td class="l" data-sort="${esc(e.date)}">${esc(fmtDate(e.date))}</td><td class="l wrap"><b>${esc(e.title)}</b><div class="nm">${esc(e.proxy)}</div></td><td class="l small">${esc(e.type)}</td>
+        <td class="${cls(e.move_pct)}"><b>${isNum(e.move_pct) ? pct(e.move_pct) : "–"}</b></td><td class="l small wrap">${esc(e.pattern_measured || "")}</td><td class="${cls(e.after20_pct)}">${isNum(e.after20_pct) ? pct(e.after20_pct) : "–"}</td><td class="${cls(e.after60_pct)}">${isNum(e.after60_pct) ? pct(e.after60_pct) : "–"}</td><td class="l">${checkBadge(e.check)}</td></tr>
+        <tr class="pdetail" id="ev-h${i}" hidden><td colspan="8"><dl class="find small"><dt>What happened</dt><dd>${esc(e.what)}</dd><dt>Why</dt><dd>${esc(e.why)}</dd><dt>Mood</dt><dd>${esc(e.sentiment)}</dd><dt>World</dt><dd>${esc(e.global || "")}</dd>
+          ${(e.reactions || []).length ? `<dt>Who moved (2 days)</dt><dd>${e.reactions.map((r) => `<a class="sym" href="${yahoo(r.symbol)}">${esc(r.symbol)}</a> <span class="${cls(r.move_pct)}">${pct(r.move_pct)}</span>${r.as_expected ? "" : ' <span class="muted">(not as expected)</span>'}`).join(", ")}${isNum(e.market_2day_pct) ? ` <span class="muted">· S&amp;P 500 ${pct(e.market_2day_pct)}</span>` : ""}</dd>` : ""}
+          ${isNum(e.days_to_recover) ? `<dt>Recovery</dt><dd>back to the pre-news price after ${e.days_to_recover} trading days (worst point ${pct(e.worst_after_pct)})</dd>` : ""}
+          <dt>Lesson</dt><dd><b>${esc(e.lesson)}</b></dd></dl></td></tr>`).join("")}</tbody></table></div><p class="small muted">Tap a row for the full story. Tap a heading to sort.</p>`;
+    // cases
+    const pats = [...new Set((H.cases || []).map((c) => c.pattern))].sort();
+    const cs = (H.cases || []).filter((c) => (!HF.pat || c.pattern === HF.pat) && (!q || (c.symbol + " " + c.name + " " + c.headline).toLowerCase().includes(q)));
+    h += `<h2>Stock stories: risers, fallers, reversals and comebacks</h2><div class="filters"><select id="h-pat"><option value="">All patterns</option>${pats.map((t) => `<option ${HF.pat === t ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></div>
+      <div class="tbl"><table><thead><tr><th class="l">Stock</th><th class="l">Period</th><th class="l">Pattern</th><th>Overall</th><th>Best point</th><th>Worst point</th><th>60 days after</th><th class="l">Check</th></tr></thead><tbody>${cs.map((c, i) => `<tr class="prow" data-ev="c${i}"><td class="l"><a class="sym" href="${yahoo(c.symbol)}">${esc(c.symbol)}</a><div class="nm">${esc(c.name)}</div></td><td class="l small" data-sort="${esc(c.start)}">${esc(fmtDate(c.start))} → ${esc(fmtDate(c.end))}</td><td class="l small">${esc(c.pattern)}</td>
+        <td class="${cls(c.total_pct)}"><b>${isNum(c.total_pct) ? pct(c.total_pct, 0) : "–"}</b></td><td class="up">${isNum(c.peak_gain_pct) ? pct(c.peak_gain_pct, 0) : "–"}</td><td class="down">${isNum(c.worst_pct) ? pct(c.worst_pct, 0) : "–"}</td><td class="${cls(c.after_end_60d_pct)}">${isNum(c.after_end_60d_pct) ? pct(c.after_end_60d_pct, 0) : "–"}</td><td class="l">${checkBadge(c.check)}</td></tr>
+        <tr class="pdetail" id="ev-c${i}" hidden><td colspan="8"><p><b>${esc(c.headline)}</b></p><dl class="find small"><dt>Business (fundamentals)</dt><dd>${esc(c.fundamentals)}</dd><dt>Chart (technicals)</dt><dd>${esc(c.technicals)}</dd>
+          <dt>Measured at the start</dt><dd>${techLine(c.tech_start)}</dd><dt>Measured at the turn (${esc(fmtDate(c.turn_date || ""))})</dt><dd>${techLine(c.tech_turn)}</dd>
+          <dt>Mood (sentiment)</dt><dd>${esc(c.sentiment)}</dd><dt>World / economy</dt><dd>${esc(c.global || "")}</dd><dt>Key events</dt><dd>${(c.catalysts || []).map(esc).join("<br>")}</dd>
+          <dt>Warning signs</dt><dd>${esc(c.warning_signs)}</dd><dt>Lesson</dt><dd><b>${esc(c.lesson)}</b></dd></dl>
+          <p class="small muted">Measured path: ${esc(c.pattern_measured || "")}; peak ${esc(fmtDate(c.peak_date || ""))}, low ${esc(fmtDate(c.low_date || ""))}.</p></td></tr>`).join("")}</tbody></table></div>`;
+    return h;
+  }
+
   // ------------------------------------------------------------------ track record
   function statTable(title, obj) {
     const rows = Object.entries(obj || {});
@@ -737,7 +850,7 @@
 
   // ------------------------------------------------------------------ shell
   function render() {
-    const fn = { analyze: analyzePage, admin: adminPage, today: todayPage, picks: picksPage, done: donePage, mine: minePage, app: appPage, market: marketPage, track: trackPage }[page];
+    const fn = { analyze: analyzePage, admin: adminPage, today: todayPage, picks: picksPage, done: donePage, mine: minePage, app: appPage, market: marketPage, history: historyPage, track: trackPage }[page];
     $("#main").innerHTML = fn();
     $$("#tabs button").forEach((b) => {
       b.setAttribute("aria-selected", b.dataset.p === page ? "true" : "false");
@@ -752,10 +865,12 @@
     $$("[data-per]").forEach((b) => (b.onclick = () => { DF.period = b.dataset.per; render(); }));
     $$("tr[data-ev]").forEach((tr) => (tr.onclick = () => { const d = document.getElementById("ev-" + tr.dataset.ev); if (d) d.hidden = !d.hidden; }));
     $$("[data-miss]").forEach((b) => (b.onclick = () => { TR_MISS = b.dataset.miss; render(); }));
+    const hbind = (id, key, ev) => { const el = $(id); if (el) el.addEventListener(ev, () => { HF[key] = el.value; render(); const again = $(id); if (again && ev === "input") { again.focus(); again.setSelectionRange && again.setSelectionRange(again.value.length, again.value.length); } }); };
+    hbind("#h-type", "type", "change"); hbind("#h-pat", "pat", "change"); hbind("#h-q", "q", "input");
     const dl = $("#df-list"); if (dl) dl.onchange = () => { DF.list = dl.value; render(); };
     const ds = $("#df-sort"); if (ds) ds.onchange = () => { DF.sort = ds.value; render(); };
     const rs = $("#f-reset"); if (rs) rs.onclick = () => { F = { ...F_DEFAULT }; save(); render(); };
-    $$("tr.prow").forEach((tr) => (tr.onclick = (e) => {
+    $$("tr.prow[data-row]").forEach((tr) => (tr.onclick = (e) => {
       if (e.target.closest("a") || e.target.closest("button")) return;
       const d = $("#d-" + tr.dataset.row.split(":")[1]);
       if (d) d.hidden = !d.hidden;
@@ -981,6 +1096,8 @@
     const ft = fundText(r.price ? r : null);
     if (ft.length) h += `<h3>Company numbers</h3><ul class="small">${ft.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`;
     if (r.etf) h += `<h3>What this fund holds</h3>${etfSummary(r.etf)}${etfDetails(r.etf)}`;
+    const hb = historyBlock(sym, r.history_notes || (an && an.history && an.history.rule_notes) || []);
+    if (hb) h += `<h3>What history says</h3>${hb}`;
     const news = r.headlines || (an && an.headlines) || [];
     if (news.length) h += `<h3>Recent news</h3><ul class="small">${news.map((n) => `<li>${n.url ? `<a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.title)}</a>` : esc(n.title)} <span class="muted">${esc(fmtDate(n.date))}</span></li>`).join("")}</ul>`;
     h += `<div class="mbtns">${p && p.status === "open" || !p ? `<button class="btn" id="st-add">+ Add to my portfolio</button>` : ""}<button class="btn ghost" id="st-an">Run a fresh full analysis</button>
@@ -1074,10 +1191,10 @@
   async function load() {
     try {
       const bust = "?t=" + Date.now();
-      const res = await Promise.all(["latest", "track_record", "portfolio", "daily_reports", "watch", "event_history", "health"].map((f) => fetch(`data/${f}.json` + bust)));
+      const res = await Promise.all(["latest", "track_record", "portfolio", "daily_reports", "watch", "event_history", "health", "market_history"].map((f) => fetch(`data/${f}.json` + bust)));
       if (!res[0].ok) throw new Error("latest.json " + res[0].status);
       DATA = await res[0].json();
-      [TRACK, PF, REPORTS, WATCH, EVH, HEALTH] = await Promise.all(res.slice(1).map((r) => (r.ok ? r.json().catch(() => null) : null)));
+      [TRACK, PF, REPORTS, WATCH, EVH, HEALTH, MHIST] = await Promise.all(res.slice(1).map((r) => (r.ok ? r.json().catch(() => null) : null)));
     } catch (e) {
       $("#main").innerHTML = `<div class="card">No results yet. They appear after the first scan runs.<br><span class="muted small">${esc(e.message)}</span></div>`;
       $("#meta").textContent = "";

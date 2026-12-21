@@ -159,3 +159,27 @@ def test_context_reason_mentions_working_traits():
     r = pd.Series({"sector": "Healthcare", "sector_rank": 0.9, "trend_fit": 0.85, "_z_dist_52w_high": 1.4, "_z_adx": 0.1})
     txt = _context_reason(r, {"dist_52w_high": 0.08, "adx": 0.05}, {"dist_52w_high": "close to 52-week high", "adx": "strong trend (ADX)"})
     assert "strongest" in txt and "close to 52-week high" in txt and "strong trend" not in txt
+
+
+def test_history_checks():
+    from scanner import history
+    idx = pd.bdate_range("2022-01-03", periods=200)
+    # rise to 2x then fall back: rose then reversed
+    s = pd.Series(np.r_[np.linspace(10, 20, 100), np.linspace(20, 11, 100)], index=idx)
+    assert history.classify_path(s)[0] == "rose then reversed"
+    s2 = pd.Series(np.r_[np.linspace(20, 10, 100), np.linspace(10, 16, 100)], index=idx)
+    assert history.classify_path(s2)[0] == "fell then bounced"
+    # a -5% day that is recovered within 10 days
+    px = np.full(200, 100.0); px[50:] = 95.0; px[60:] = 101.0
+    C = pd.DataFrame({"SPY": px, "QQQ": px}, index=idx)
+    e = dict(date=str(idx[50].date()), title="t", type="Tariffs / trade", proxy="QQQ", expect="down", what="", why="",
+              sentiment="", global_="", hit=[], helped=[], lesson="")
+    r = history.check_event(e, C)
+    assert r["check"] == "confirmed" and r["days_to_recover"] == 10 and "bounced" in r["pattern_measured"]
+    e["expect"] = "up"
+    assert history.check_event(e, C)["check"] == "not confirmed"
+    feat = pd.DataFrame({"ret63": [1.0, 0.1], "dist_sma200": [0.9, 0.1], "rsi14": [70, 50], "ret21": [0.1, 0.0], "slope200": [0.1, 0.0],
+                         "dist_52w_high": [-0.7, -0.1], "rs63": [0.5, 0.0], "vol_surge": [1, 1], "ret5": [0, 0]}, index=["A", "B"])
+    rules = [{"key": "parabolic", "active": True, "tilt": -0.1, "excess_60d_pct": -8.0, "blowup_rate_pct": 20, "blowup_rate_all_pct": 3}]
+    m, notes = history.apply_rules(feat, rules)
+    assert m["A"] < 1 and m["B"] == 1 and "A" in notes and "B" not in notes
