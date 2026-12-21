@@ -192,3 +192,22 @@ def test_theme_status():
     assert price_status(0.20, -0.20, 1.0, 0.25) == "Rebounding"
     assert price_status(-0.05, 0.10, 0.3, -0.08) == "Cooling"
     assert price_status(-0.02, -0.10, 0.2, 0.01) == "Weak"
+
+
+def test_turnaround_rule():
+    from scanner import turnaround
+    idx = pd.bdate_range("2024-01-01", periods=500)
+    # crash from 100 to 40 by day 250, base until day 440, then recovery above the 200-day on higher volume
+    px = np.r_[np.full(150, 100.0), np.linspace(100, 40, 100), np.full(235, 41.0) + np.sin(np.arange(235)) * 0.5, np.linspace(42, 62, 15)]
+    vol = np.r_[np.full(480, 1e6), np.full(20, 2e6)]
+    # a spike that fades is NOT a turnaround: low first, then +300%, then -45%
+    spike = np.r_[np.full(250, 10.0), np.linspace(10, 40, 20), np.linspace(40, 22, 230)]
+    C = pd.DataFrame({"T": px, "S": spike}, index=idx)
+    V = pd.DataFrame({"T": vol, "S": vol}, index=idx)
+    f = turnaround.features(C, V, ["T", "S"])
+    sig = turnaround.signal(f)
+    assert bool(sig["T"]) and not bool(sig["S"])
+    r = pd.concat([pd.Series({"close": 62.0, "altman_z": 0.8}), f.loc["T"]])
+    assert turnaround.health(r)[0] is False                    # bankruptcy risk is filtered out
+    lv = turnaround.levels(pd.concat([pd.Series({"close": 62.0}), f.loc["T"]]))
+    assert lv["stop"] < 62 * 0.885 and lv["stop"] >= 62 * 0.8 - 1e-9 and lv["target"] > 62

@@ -143,6 +143,13 @@ def run() -> dict:
                 f"{len(bm)} big moves, {fh:.0%} explained by company news or the market", warn=True)
         except ValueError:
             pass
+    # ---------------- turnaround list
+    if "turnaround" in tabs:
+        ta = tabs.get("turnaround", [])
+        add("Turnaround", "Turnaround list built", True, f"{len(ta)} turnaround candidate(s) passed the price rule and the health check"
+            + (" (none today is normal: the pattern is rare)" if not ta else ""))
+    else:
+        add("Turnaround", "Turnaround list built", False, "not in the latest scan yet", warn=True)
     # ---------------- 5-year market history
     H = _load("market_history.json") or {}
     hs = H.get("stats") or {}

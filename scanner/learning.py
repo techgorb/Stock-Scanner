@@ -158,7 +158,7 @@ def update_weights(samples: pd.DataFrame, prior: pd.DataFrame | None = None, pri
         for tab, g in samples.groupby("tab"):
             if len(g) < 15:
                 continue
-            hz = {"etf": "medium", "speculative": "short", "dip": "short"}.get(tab, tab)
+            hz = {"etf": "medium", "speculative": "short", "dip": "short", "turnaround": "medium"}.get(tab, tab)
             base = rr.get(tab, REWARD_R.get(hz, 2.0))
             hit = float((g["status"] == "target").mean())
             flat = float(((g["status"] == "expired") & (g["return_pct"].abs() < 2)).mean())

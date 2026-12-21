@@ -27,6 +27,7 @@
     etf: ["ETFs", "Funds ranked on their trend AND on what they hold: the markets and sectors you get, fees, size, concentration and how healthy the stocks inside are. Similar funds are not picked twice. Leveraged, inverse and cash-like funds are left out."],
     speculative: ["Speculative", "Penny stocks (under $5) that passed extra safety checks. High risk: small amounts only."],
     dip: ["Dip & Reversal", "Good stocks that fell hard, mostly because of the market rather than the company. Only act at the 'Buy signal' stage."],
+    turnaround: ["Turnaround", "Stocks that crashed 40%+, stopped falling and just climbed back above their 200-day average on rising volume. In a 6-year test they beat the market by ~3% over 3 months (with a 20% stop), but fewer than half were winners: small positions only."],
   };
   // 5 sections; each has one or more pages shown as a sub-menu
   const GROUPS = [
@@ -417,7 +418,7 @@
       const L = latest[k] && pickedOn(latest[k]) === p.date ? latest[k] : (p.status === "open" ? latest[k] : null);
       const q = quotes[p.symbol] || {};
       const open = p.status === "open";
-      const now = open ? (isNum(q.price) ? q.price : p.last_price) : p.exit_price;
+      const now = open ? (isNum(q.price) ? q.price : isNum(p.last_price) ? p.last_price : p.entry) : p.exit_price;
       out.push({ ...(L || {}), symbol: p.symbol, name: (L && L.name) || p.name, tab: p.tab, picked: p.date, entry: p.entry, target: p.target,
         stop: p.stop, confidence: isNum(p.confidence) ? p.confidence : L && L.confidence, strategy: p.strategy, status: p.status,
         now, nowTime: open ? q.time || p.last_checked : p.exit_date, session: open ? q.session : "",
@@ -650,7 +651,7 @@
     const alerts = reps.length ? ((reps[0].sections || {}).alerts || []) : [];
     if (alerts.length) h += `<div class="card note"><h3>⚠ Alerts</h3><ul>${alerts.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>`;
     // top ideas from the latest scan
-    const ideas = allPicks().filter((r) => r.inLatest && r.status === "open" && !["dip", "speculative"].includes(r.tab) && r.picked === pickedOn(r) && isNum(r.confidence))
+    const ideas = allPicks().filter((r) => r.inLatest && r.status === "open" && !["dip", "speculative", "turnaround"].includes(r.tab) && r.picked === pickedOn(r) && isNum(r.confidence))
       .sort((a, b) => (b.picked || "").localeCompare(a.picked || "") || b.confidence - a.confidence).slice(0, 6);
     if (ideas.length) {
       h += `<div class="card"><div class="ch"><h3>Latest top ideas</h3><button class="btn sm ghost" data-go="picks">All picks →</button></div>

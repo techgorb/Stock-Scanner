@@ -24,7 +24,7 @@ from .universe import load_universe
 log = logging.getLogger("scanner")
 MIN_UPSIDE = {"short": 4.0, "medium": 8.0, "long": 12.0}
 TABS = {"short": "Short term", "medium": "Medium term", "long": "Long term", "etf": "ETFs",
-        "speculative": "Speculative", "dip": "Dip & Reversal"}
+        "speculative": "Speculative", "dip": "Dip & Reversal", "turnaround": "Turnaround"}
 
 
 def _s(v):
@@ -353,6 +353,17 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
     dipc = main[(main.drop_atr >= 2) & (main.was_above200 > 0) & (main.drawdown20 <= -0.06)]
     cand = list(pre.loc[main.index].nlargest(PASS2_CANDIDATES - 60).index)
     cand += [s for s in dipc.sort_values("drop_atr", ascending=False).index[:60] if s not in cand]
+    # turnarounds: crashed stocks climbing back above their 200-day average (tested rule, see turnaround.py)
+    from . import turnaround
+    ta_feat = pd.DataFrame()
+    try:
+        liq_main = main[(main.dollar_vol > MIN_DOLLAR_VOL) & (main.close > 3)]
+        ta_feat = turnaround.features(close, panel["Volume"], list(liq_main.index))
+        ta_hit = ta_feat[turnaround.signal(ta_feat)].sort_values("ta_vol_ratio", ascending=False)
+        cand += [s for s in ta_hit.index[:40] if s not in cand]
+        log.info("Turnaround: %d stocks match the rule", len(ta_hit))
+    except Exception as e:
+        log.warning("turnaround scan failed: %s", e)
     spec_c = list(pre.loc[snap.index[snap.bucket == "speculative"]].nlargest(40).index)
     etf_c = list(pre.loc[snap.index[snap.bucket == "etf"]].nlargest(60).index)
     pass2 = cand + spec_c
@@ -503,6 +514,37 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
                              "rsi14": round(float(r.rsi14), 1), "drop_atr": round(float(r.drop_atr), 1), "reason": reason_txt,
                              "warnings": ["company-specific problem: avoid until it stabilises"] if d.company_bad else []})
     out_tabs["dip"] = dip_rows
+    # turnaround list
+    ta_rows = []
+    try:
+        if len(ta_feat):
+            tf = ta_feat[turnaround.signal(ta_feat)]
+            tf = tf[tf.index.isin(feat.index)]
+            for sym in tf.index:
+                r = pd.concat([feat.loc[sym], tf.loc[sym]])
+                ok, good, warn = turnaround.health(r)
+                if not ok:
+                    continue
+                lv = turnaround.levels(r)
+                if not lv:
+                    continue
+                sc = turnaround.score(r, len(good), len(warn))
+                ta_rows.append({"symbol": sym, "name": _s(r.get("name")) or _s(r.get("uname")), "sector": r.get("sector"),
+                                "country": r.get("country"), "exchange": r.get("exchange"), **lv,
+                                "confidence": int(np.clip(round(100 * (0.38 + 0.15 * sc)), 30, 60)),
+                                "score": round(sc * 100, 1), "strategy": "turnaround", "strategy_label": "Turnaround",
+                                "reason": turnaround.reason(r, good), "warnings": warn,
+                                "position_size_pct": round(0.5 * portfolio.position_size(lv["entry"], lv["stop"], mac["risk_score"], True), 2),
+                                "crash_pct": round(float(r.ta_worst_dd) * 100, 1), "days_since_low": int(r.ta_days_since_low),
+                                "volume_ratio": round(float(r.ta_vol_ratio), 2), "up_from_low_pct": round(float(r.ta_up_from_low) * 100, 1),
+                                "rsi14": round(float(r.rsi14), 1) if pd.notna(r.get("rsi14")) else None,
+                                "headlines": (r.get("headlines") or [])[:4] if isinstance(r.get("headlines"), list) else [],
+                                "pe": r.get("pe"), "piotroski": r.get("piotroski"), "altman_z": r.get("altman_z"),
+                                "dollar_volume_m": round(float(r.dollar_vol) / 1e6, 1)})
+            ta_rows = sorted(ta_rows, key=lambda x: -x["score"])[:10]
+    except Exception as e:
+        log.warning("turnaround list failed: %s", e)
+    out_tabs["turnaround"] = ta_rows
     panic = dip.panic_etfs(snap, mac)
 
     # ---------------- learning: evaluate, record, update
@@ -516,7 +558,7 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
             fs = dict(r.get("_ml", {}))
             fs.update({g: v / 100 for g, v in (r.get("factor_scores") or {}).items()})
             new.append({"id": f"{today}-{tab}-{r['symbol']}", "date": today, "tab": tab,
-                        "horizon": {"etf": "medium", "speculative": "short", "dip": "short"}.get(tab, tab),
+                        "horizon": {"etf": "medium", "speculative": "short", "dip": "short", "turnaround": "medium"}.get(tab, tab),
                         "symbol": r["symbol"], "name": r.get("name"), "strategy": r["strategy"], "regime": regime,
                         "entry": r["entry"], "target": r["target"], "stop": r["stop"], "hold_days": r["hold_days"],
                         "score": r["score"], "confidence": r["confidence"], "features": json.dumps(_clean(fs)),
