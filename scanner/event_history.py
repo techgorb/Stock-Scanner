@@ -195,7 +195,8 @@ def update(px: pd.DataFrame, fomc: list[date], force: bool = False) -> dict:
     """Refresh at most once every 6 days (past days never change; their headlines are cached)."""
     try:
         old = json.loads(OUT.read_text())
-        if not force and (date.today() - date.fromisoformat(old.get("updated", "2000-01-01"))).days < 6:
+        has_news = any(d.get("headlines") for d in old.get("days", []))
+        if not force and has_news and (date.today() - date.fromisoformat(old.get("updated", "2000-01-01"))).days < 6:
             return old
     except (OSError, ValueError):
         pass

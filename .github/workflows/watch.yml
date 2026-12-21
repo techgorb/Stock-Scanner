@@ -41,6 +41,7 @@ jobs:
         if: steps.guard.outputs.run == 'true'
         env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+          FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
         run: python -m scanner.watch
       - name: Commit results
         if: steps.guard.outputs.run == 'true'
