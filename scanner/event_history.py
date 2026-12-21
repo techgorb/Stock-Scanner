@@ -33,10 +33,11 @@ MARKET_CAUSES = [
     ("Tariffs / trade", r"tariff|trade war|trade deal|import dut|export (ban|control)|trade talks"),
     ("Government / politics", r"white house|president|congress|senate|shutdown|debt ceiling|election|executive order|regulat|antitrust|stimulus|budget|tax (cut|bill|plan)"),
     ("War / geopolitics", r"\bwar\b|missile|military|attack|invasion|ceasefire|israel|iran|russia|ukraine|taiwan|sanction|middle east|strike on"),
-    ("Earnings / CEO news", r"earnings|quarterly results|guidance|\bceo\b|chief executive|forecast|outlook|profit warning|nvidia|apple|microsoft|tesla|amazon|meta|alphabet"),
+    ("Earnings / CEO news", r"earnings (beat|miss|season|report)|quarterly results|cuts? guidance|raises? guidance|\bceo\b|chief executive|profit warning"),
     ("Oil / energy", r"\boil\b|crude|opec|gasoline|natural gas"),
     ("Banking / credit stress", r"bank (run|failure|collapse)|banking crisis|credit (crunch|crisis)|default|bankrupt|regional banks?"),
-    ("AI / tech", r"\bai\b|artificial intelligence|chip|semiconductor|data cent"),
+    ("AI / tech", r"\bai (stocks|trade|bubble|spending|sell-?off|rally)|artificial intelligence|chip stocks|semiconductor|data cent|tech (stocks|sell-?off|rally|rout)"),
+    ("IPO / big listing", r"\bipo\b|trading debut|goes public|listing"),
     ("China economy", r"china'?s economy|chinese (economy|stocks)|yuan|beijing stimulus|property crisis|evergrande"),
 ]
 STOCK_CAUSES = [
@@ -52,7 +53,9 @@ STOCK_CAUSES = [
 
 
 def classify(titles: list[str], table) -> list[str]:
-    text = " | ".join(titles).lower()
+    # headlines that are about the market as a whole count three times
+    broad = [t for t in titles if re.search(r"stock market|wall street|s&p 500|dow|nasdaq|stocks (fall|rise|slide|jump|tumble|rally|sink|surge|end)|futures", t, re.I)]
+    text = " | ".join(titles + broad * 2).lower()
     hits = [(name, len(re.findall(pat, text))) for name, pat in table]
     hits = [h for h in hits if h[1] > 0]
     hits.sort(key=lambda h: -h[1])
@@ -191,18 +194,44 @@ def scheduled_event_reaction(px: pd.DataFrame, fomc: list[date]) -> list[dict]:
     return out
 
 
+def _lessons(rows: list[dict]) -> list[dict]:
+    lessons = []
+    df = pd.DataFrame(rows)
+    if not len(df):
+        return lessons
+    ex = df.explode("causes")
+    for (cause, up), g in ex.groupby([ex["causes"], ex["move_pct"] > 0]):
+        done = g[g["next5_pct"].notna()]
+        lessons.append({"cause": cause, "direction": "up" if up else "down", "count": int(len(g)),
+                        "avg_move_pct": round(float(g.move_pct.mean()), 2),
+                        "reversed_5d": int(done.reversed_5d.sum()), "with_5d": int(len(done)),
+                        "avg_next20_pct": round(float(g.next20_pct.dropna().mean()), 2) if g.next20_pct.notna().any() else None})
+    lessons.sort(key=lambda x: (x["cause"] == "Unclear from headlines", -x["count"], x["cause"]))
+    return lessons
+
+
+def relabel(res: dict) -> dict:
+    for d in res.get("days", []):
+        d["causes"] = classify([h["title"] for h in d.get("headlines", [])], MARKET_CAUSES) or ["Unclear from headlines"]
+    res["lessons"] = _lessons(res.get("days", []))
+    return res
+
+
 def update(px: pd.DataFrame, fomc: list[date], force: bool = False) -> dict:
     """Refresh at most once every 6 days (past days never change; their headlines are cached)."""
     try:
         old = json.loads(OUT.read_text())
         has_news = any(d.get("headlines") for d in old.get("days", []))
         if not force and has_news and (date.today() - date.fromisoformat(old.get("updated", "2000-01-01"))).days < 6:
+            old = relabel(old)
+            OUT.write_text(json.dumps(old, separators=(",", ":")))
             return old
     except (OSError, ValueError):
         pass
     res = market_event_study(px)
     if not res:
         return {}
+    res = relabel(res)
     res["scheduled"] = scheduled_event_reaction(px, fomc)
     res["updated"] = date.today().isoformat()
     res["source"] = "Headlines: GDELT global news archive, or market stories from Finnhub. Causes are assigned automatically from headline keywords."
