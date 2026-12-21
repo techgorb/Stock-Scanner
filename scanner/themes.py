@@ -27,6 +27,7 @@ from .config import DATA_DIR, FINNHUB_KEY
 
 log = logging.getLogger(__name__)
 OUT = DATA_DIR / "themes.json"
+VERSION = 2            # bump when the radar's logic changes so a fresh file is rebuilt at once
 
 THEMES = [
     ("AI chips", r"\bai\b|artificial intelligence|gpu|ai chip|accelerator|\bhbm\b|nvidia|blackwell", ["NVDA", "AMD", "AVGO", "TSM", "MRVL", "ARM", "SMH"]),
@@ -206,7 +207,7 @@ def run() -> dict:
     rows.sort(key=lambda r: (order[r["status"]], -r["rs_1m_pct"]))
     hist_log = [h for h in old.get("history", []) if h.get("date") != str(date.today())]
     hist_log.append({"date": str(date.today()), "status": {r["theme"]: r["status"] for r in rows}})
-    res = {"updated": datetime.now().strftime("%Y-%m-%d %H:%M"), "themes": rows,
+    res = {"updated": datetime.now().strftime("%Y-%m-%d %H:%M"), "version": VERSION, "themes": rows,
            "test": _test(samples),
            "symbol_themes": {s: [n for n, _, b in THEMES if s in b] for s in syms if s != "SPY"},
            "history": hist_log[-400:]}

@@ -287,7 +287,7 @@ def run() -> dict:
     try:
         from . import themes
         tj = _load(themes.OUT, {})
-        fresh = tj.get("updated") and (datetime.now() - datetime.strptime(tj["updated"], "%Y-%m-%d %H:%M")).total_seconds() < 6 * 3600
+        fresh = tj.get("version") == themes.VERSION and tj.get("updated") and (datetime.now() - datetime.strptime(tj["updated"], "%Y-%m-%d %H:%M")).total_seconds() < 6 * 3600
         if not fresh:
             tj = themes.run() or tj
         h = tj.get("history", [])
