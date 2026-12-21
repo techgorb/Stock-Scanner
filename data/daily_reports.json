@@ -3991,13 +3991,13 @@
 }
 },
 {
-"time": "2026-12-21 15:25 ET",
+"time": "2026-12-21 15:22 ET",
 "session": "regular",
-"portfolio_total": 203517.14,
+"portfolio_total": 203479.17,
 "holdings": [
 {
 "symbol": "LSCC",
-"price": 187.68
+"price": 187.32
 },
 {
 "symbol": "SILC",
@@ -4005,19 +4005,19 @@
 },
 {
 "symbol": "SN",
-"price": 255.22
+"price": 254.9
 },
 {
 "symbol": "CPX.TO",
-"price": 82.81
+"price": 82.8
 },
 {
 "symbol": "SLDE",
-"price": 25.875
+"price": 25.87
 },
 {
 "symbol": "IBEX",
-"price": 62.27
+"price": 62.25
 },
 {
 "symbol": "ZUT.TO",
@@ -4029,11 +4029,11 @@
 },
 {
 "symbol": "WOR",
-"price": 66.54
+"price": 66.67
 },
 {
 "symbol": "NAVN",
-"price": 31.7365
+"price": 31.69
 },
 {
 "symbol": "IRDM",
@@ -4041,7 +4041,7 @@
 },
 {
 "symbol": "S",
-"price": 34.25
+"price": 34.22
 },
 {
 "symbol": "H.TO",
@@ -4049,7 +4049,7 @@
 },
 {
 "symbol": "CHP-UN.TO",
-"price": 16.06
+"price": 16.07
 },
 {
 "symbol": "XHAK.TO",
@@ -4057,11 +4057,11 @@
 },
 {
 "symbol": "HACK",
-"price": 151.065
+"price": 150.98
 },
 {
 "symbol": "FLYW",
-"price": 22.165
+"price": 22.15
 },
 {
 "symbol": "FEIM",
@@ -4069,55 +4069,193 @@
 },
 {
 "symbol": "TLS",
-"price": 11.73
+"price": 11.72
 },
 {
 "symbol": "HNGE",
-"price": 132.5
+"price": 132.31
 }
 ],
-"risk_score": 22.5,
+"risk_score": 22.6,
 "regime": "sideways_low",
 "sections": {
 "headline": [
-"Mon Dec 21, 03:25 PM ET (regular). US market +0.5%. Portfolio up C$154 since last check."
+"Mon Dec 21, 03:22 PM ET (regular). US market +0.5%. Portfolio up C$116 since last check."
 ],
 "market": [
-"S&P 500 (SPY): +0.5% vs previous close (731.26).",
+"S&P 500 (SPY): +0.5% vs previous close (731.14).",
 "TSX 60 (XIU): +0.3% vs previous close (52.17).",
-"Nasdaq 100 (QQQ): -0.1% vs previous close (677.13).",
-"VIX fear index: -2.4% vs previous close (16.97).",
+"Nasdaq 100 (QQQ): -0.1% vs previous close (677.04).",
+"VIX fear index: -2.1% vs previous close (17.02).",
+"Risk score 23/100 (normal), regime sideways / low vol.",
+"Fear vs greed: 60/100 (Greed).",
+"Leading themes now: Cybersecurity, Biotech, Defence."
+],
+"portfolio": [
+"App's test portfolio: 20 holding(s) worth C$103,240; +C$3,240 (+3.2%) since bought; today -C$123.",
+"Change since last check (2026-12-21 14:53 ET): +C$116 (+0.06%)."
+],
+"gainers": [
+"FEIM (app test): +4.1% today (regular), +0.4% since last check; position +4.8% / +C$239 since bought.",
+"TLS (app test): +1.4% today (regular), +0.6% since last check; position +1.4% / +C$69 since bought.",
+"LSCC (app test): +1.2% today (regular), +0.4% since last check; position +17.4% / +C$871 since bought.",
+"HACK (app test): +1.1% today (regular), +0.4% since last check; position +6.4% / +C$322 since bought.",
+"HNGE (app test): +0.9% today (regular), +0.0% since last check; position +1.6% / +C$82 since bought.",
+"SN (app test): +0.7% today (regular), -0.1% since last check; position +3.7% / +C$187 since bought.",
+"S (app test): +0.6% today (regular), +0.5% since last check; position +6.7% / +C$334 since bought.",
+"H.TO (app test): +0.5% today (regular), -0.1% since last check; position +0.1% / +C$7 since bought.",
+"FLYW (app test): +0.5% today (regular), -0.1% since last check; position -1.0% / -C$50 since bought.",
+"ZUT.TO (app test): +0.4% today (regular), +0.2% since last check; position -0.3% / -C$15 since bought.",
+"XHAK.TO (app test): +0.3% today (regular), +0.5% since last check; position +6.7% / +C$334 since bought.",
+"CPX.TO (app test): +0.3% today (regular), +0.0% since last check; position +0.1% / +C$7 since bought.",
+"XUT.TO (app test): +0.3% today (regular), +0.2% since last check; position -0.5% / -C$25 since bought."
+],
+"losers": [
+"WOR (app test): -0.3% today (regular), -0.4% since last check; position +0.7% / +C$36 since bought.",
+"IBEX (app test): -0.5% today (regular), +0.2% since last check; position +2.6% / +C$129 since bought.",
+"CHP-UN.TO (app test): -0.6% today (regular), -0.1% since last check; position -0.2% / -C$9 since bought.",
+"IRDM (app test): -0.7% today (after-hours), +0.0% since last check; position -0.5% / -C$25 since bought.",
+"SILC (app test): -2.4% today (regular), -0.5% since last check; position +15.9% / +C$793 since bought.",
+"SLDE (app test): -3.0% today (regular), -0.5% since last check; position +0.5% / +C$25 since bought.",
+"NAVN (app test): -6.9% today (regular), +0.4% since last check; position -1.4% / -C$72 since bought."
+],
+"picks": [
+"100 open picks: average +3.2% since picked, +0.1% vs market; 63 in profit.",
+"Best open picks: JLHL +32.3%, SILC +22.8%, LSCC +20.4%.",
+"Weakest open picks: SKIL -10.0%, XENE -7.2%, GRGD.TO -3.4%."
+],
+"trades": [],
+"alerts": []
+}
+},
+{
+"time": "2026-12-21 15:28 ET",
+"session": "regular",
+"portfolio_total": 203555.99,
+"holdings": [
+{
+"symbol": "LSCC",
+"price": 187.69
+},
+{
+"symbol": "SILC",
+"price": 52.02
+},
+{
+"symbol": "SN",
+"price": 254.265
+},
+{
+"symbol": "CPX.TO",
+"price": 82.82
+},
+{
+"symbol": "SLDE",
+"price": 25.91
+},
+{
+"symbol": "IBEX",
+"price": 62.51
+},
+{
+"symbol": "ZUT.TO",
+"price": 33.17
+},
+{
+"symbol": "XUT.TO",
+"price": 40.0
+},
+{
+"symbol": "WOR",
+"price": 66.5
+},
+{
+"symbol": "NAVN",
+"price": 31.9
+},
+{
+"symbol": "IRDM",
+"price": 48.12
+},
+{
+"symbol": "S",
+"price": 34.235
+},
+{
+"symbol": "H.TO",
+"price": 57.14
+},
+{
+"symbol": "CHP-UN.TO",
+"price": 16.055
+},
+{
+"symbol": "XHAK.TO",
+"price": 92.45
+},
+{
+"symbol": "HACK",
+"price": 151.005
+},
+{
+"symbol": "FLYW",
+"price": 22.2
+},
+{
+"symbol": "FEIM",
+"price": 107.2
+},
+{
+"symbol": "TLS",
+"price": 11.74
+},
+{
+"symbol": "HNGE",
+"price": 132.67
+}
+],
+"risk_score": 22.4,
+"regime": "sideways_low",
+"sections": {
+"headline": [
+"Mon Dec 21, 03:28 PM ET (regular). US market +0.5%. Portfolio up C$77 since last check."
+],
+"market": [
+"S&P 500 (SPY): +0.5% vs previous close (731.08).",
+"TSX 60 (XIU): +0.4% vs previous close (52.19).",
+"Nasdaq 100 (QQQ): -0.2% vs previous close (676.76).",
+"VIX fear index: -2.9% vs previous close (16.88).",
 "Risk score 22/100 (normal), regime sideways / low vol.",
 "Fear vs greed: 60/100 (Greed).",
 "Leading themes now: Cybersecurity, Biotech, Defence."
 ],
 "portfolio": [
-"App's test portfolio: 20 holding(s) worth C$103,277; +C$3,277 (+3.3%) since bought; today -C$84.",
-"Change since last check (2026-12-21 14:53 ET): +C$154 (+0.08%)."
+"App's test portfolio: 20 holding(s) worth C$103,316; +C$3,316 (+3.3%) since bought; today -C$30.",
+"Change since last check (2026-12-21 15:22 ET): +C$77 (+0.04%)."
 ],
 "gainers": [
-"FEIM (app test): +4.1% today (regular), +0.4% since last check; position +4.8% / +C$239 since bought.",
-"TLS (app test): +1.5% today (regular), +0.7% since last check; position +1.5% / +C$74 since bought.",
-"LSCC (app test): +1.4% today (regular), +0.6% since last check; position +17.6% / +C$882 since bought.",
-"HACK (app test): +1.2% today (regular), +0.5% since last check; position +6.5% / +C$325 since bought.",
-"HNGE (app test): +1.0% today (regular), +0.2% since last check; position +1.8% / +C$90 since bought.",
-"SN (app test): +0.9% today (regular), -0.0% since last check; position +3.9% / +C$193 since bought.",
-"S (app test): +0.7% today (regular), +0.5% since last check; position +6.8% / +C$339 since bought.",
-"FLYW (app test): +0.6% today (regular), -0.0% since last check; position -0.9% / -C$47 since bought.",
-"H.TO (app test): +0.5% today (regular), -0.1% since last check; position +0.1% / +C$7 since bought.",
-"ZUT.TO (app test): +0.4% today (regular), +0.2% since last check; position -0.3% / -C$15 since bought.",
+"FEIM (app test): +4.3% today (regular), +0.2% since last check; position +4.9% / +C$246 since bought.",
+"TLS (app test): +1.6% today (regular), +0.2% since last check; position +1.5% / +C$77 since bought.",
+"LSCC (app test): +1.4% today (regular), +0.2% since last check; position +17.6% / +C$881 since bought.",
+"HNGE (app test): +1.2% today (regular), +0.3% since last check; position +1.9% / +C$95 since bought.",
+"HACK (app test): +1.1% today (regular), +0.0% since last check; position +6.4% / +C$322 since bought.",
+"FLYW (app test): +0.8% today (regular), +0.2% since last check; position -0.8% / -C$40 since bought.",
+"S (app test): +0.7% today (regular), +0.0% since last check; position +6.7% / +C$335 since bought.",
+"H.TO (app test): +0.6% today (regular), +0.1% since last check; position +0.2% / +C$10 since bought.",
+"SN (app test): +0.5% today (regular), -0.2% since last check; position +3.5% / +C$173 since bought.",
+"ZUT.TO (app test): +0.4% today (regular), +0.0% since last check; position -0.3% / -C$15 since bought.",
 "CPX.TO (app test): +0.3% today (regular), +0.0% since last check; position +0.2% / +C$8 since bought.",
-"XHAK.TO (app test): +0.3% today (regular), +0.5% since last check; position +6.7% / +C$334 since bought.",
-"XUT.TO (app test): +0.3% today (regular), +0.2% since last check; position -0.5% / -C$25 since bought."
+"XHAK.TO (app test): +0.3% today (regular), +0.0% since last check; position +6.7% / +C$334 since bought.",
+"XUT.TO (app test): +0.3% today (regular), +0.0% since last check; position -0.5% / -C$25 since bought."
 ],
 "losers": [
-"IBEX (app test): -0.4% today (regular), +0.3% since last check; position +2.6% / +C$131 since bought.",
-"WOR (app test): -0.5% today (regular), -0.6% since last check; position +0.5% / +C$27 since bought.",
-"CHP-UN.TO (app test): -0.6% today (regular), -0.2% since last check; position -0.2% / -C$12 since bought.",
-"IRDM (app test): -0.7% today (after-hours), +0.0% since last check; position -0.5% / -C$25 since bought.",
-"SILC (app test): -2.4% today (regular), -0.5% since last check; position +15.9% / +C$793 since bought.",
-"SLDE (app test): -3.0% today (regular), -0.5% since last check; position +0.5% / +C$26 since bought.",
-"NAVN (app test): -6.8% today (regular), +0.6% since last check; position -1.3% / -C$65 since bought."
+"IBEX (app test): -0.1% today (regular), +0.4% since last check; position +3.0% / +C$150 since bought.",
+"WOR (app test): -0.6% today (regular), -0.3% since last check; position +0.5% / +C$23 since bought.",
+"CHP-UN.TO (app test): -0.7% today (regular), -0.1% since last check; position -0.3% / -C$14 since bought.",
+"IRDM (app test): -0.7% today (after-hours), +0.0% since last check; position -0.5% / -C$26 since bought.",
+"SILC (app test): -2.4% today (regular), +0.0% since last check; position +15.8% / +C$792 since bought.",
+"SLDE (app test): -2.9% today (regular), +0.2% since last check; position +0.6% / +C$32 since bought.",
+"NAVN (app test): -6.3% today (regular), +0.7% since last check; position -0.8% / -C$40 since bought."
 ],
 "picks": [
 "100 open picks: average +3.2% since picked, +0.1% vs market; 63 in profit.",
