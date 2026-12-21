@@ -17,10 +17,13 @@
    "tab": "short",
    "strategy": "post_earnings_drift",
    "target": 197.4672,
-   "stop": 131.8464,
+   "stop": 159.22,
    "hold_until": "2027-01-13",
    "reason": "short pick: Gapped up 14% on heavy volume recently and is holding the gain; last earnings surprise +28%; uptrend (above 50- and 200-day averages); outperforming the market ",
-   "bench_at_buy": 694.74
+   "bench_at_buy": 694.74,
+   "stop0": 131.8464,
+   "high": 187.96,
+   "stop_note": "break-even stop (price reached +1R)"
   },
   {
    "id": "bb3afc58",
@@ -39,7 +42,9 @@
    "stop": 34.7182,
    "hold_until": "2027-01-13",
    "reason": "short pick: Gapped up 18% on heavy volume recently and is holding the gain; last earnings surprise +198%; uptrend (above 50- and 200-day averages); outperforming the market",
-   "bench_at_buy": 694.74
+   "bench_at_buy": 694.74,
+   "stop0": 34.7182,
+   "high": 52.11
   },
   {
    "id": "7da95cd6",
@@ -58,7 +63,9 @@
    "stop": 213.27,
    "hold_until": "2027-04-24",
    "reason": "medium pick: Strong 12-month momentum (+93% excl. last month); uptrend (above 50- and 200-day averages); outperforming the market by 51% over 3 months; Piotroski 7/9; revenu",
-   "bench_at_buy": 694.74
+   "bench_at_buy": 694.74,
+   "stop0": 213.27,
+   "high": 253.96
   },
   {
    "id": "6eb26101",
@@ -77,7 +84,9 @@
    "stop": 78.3522,
    "hold_until": "2027-04-24",
    "reason": "medium pick: Gapped up 19% on heavy volume recently and is holding the gain; uptrend (above 50- and 200-day averages); outperforming the market by 47% over 3 months; positiv",
-   "bench_at_buy": 51.25
+   "bench_at_buy": 51.25,
+   "stop0": 78.3522,
+   "high": 82.81
   },
   {
    "id": "3d2865b3",
@@ -96,7 +105,9 @@
    "stop": 21.804,
    "hold_until": "2027-12-12",
    "reason": "long pick: High-quality business at a reasonable price; uptrend (above 50- and 200-day averages); outperforming the market by 8% over 3 months; Piotroski 8/9; revenue grow",
-   "bench_at_buy": 694.74
+   "bench_at_buy": 694.74,
+   "stop0": 21.804,
+   "high": 26.0
   },
   {
    "id": "337f4c0c",
@@ -115,7 +126,9 @@
    "stop": 52.6305,
    "hold_until": "2027-12-12",
    "reason": "long pick: High-quality business at a reasonable price; uptrend (above 50- and 200-day averages); outperforming the market by 55% over 3 months; Piotroski 9/9; revenue gro",
-   "bench_at_buy": 694.74
+   "bench_at_buy": 694.74,
+   "stop0": 52.6305,
+   "high": 62.51
   },
   {
    "id": "58510df3",
@@ -134,7 +147,9 @@
    "stop": 32.207,
    "hold_until": "2027-04-24",
    "reason": "etf pick: Low-volatility defensive name (12% annual vol); uptrend (above 50- and 200-day averages); outperforming the market by 26% over 3 months.",
-   "bench_at_buy": 51.25
+   "bench_at_buy": 51.25,
+   "stop0": 32.207,
+   "high": 33.27
   },
   {
    "id": "c4b4e006",
@@ -153,7 +168,9 @@
    "stop": 38.9767,
    "hold_until": "2027-04-24",
    "reason": "etf pick: Low-volatility defensive name (10% annual vol); uptrend (above 50- and 200-day averages); outperforming the market by 24% over 3 months.",
-   "bench_at_buy": 51.25
+   "bench_at_buy": 51.25,
+   "stop0": 38.9767,
+   "high": 40.2
   },
   {
    "id": "62e0cac4",
@@ -172,7 +189,9 @@
    "stop": 59.7692,
    "hold_until": "2027-01-15",
    "reason": "short pick: Gapped up 15% on heavy volume recently and is holding the gain; last earnings surprise +26%; uptrend (above 50- and 200-day averages); outperforming the market ",
-   "bench_at_buy": 712.6
+   "bench_at_buy": 712.6,
+   "stop0": 59.7692,
+   "high": 66.755
   },
   {
    "id": "879984a7",
@@ -191,7 +210,9 @@
    "stop": 28.9737,
    "hold_until": "2027-01-15",
    "reason": "short pick: Gapped up 15% on heavy volume recently and is holding the gain; last earnings surprise +35%; uptrend (above 50- and 200-day averages); outperforming the market ",
-   "bench_at_buy": 712.6
+   "bench_at_buy": 712.6,
+   "stop0": 28.9737,
+   "high": 31.995
   },
   {
    "id": "e75cc36a",
@@ -210,7 +231,9 @@
    "stop": 44.6068,
    "hold_until": "2027-04-26",
    "reason": "medium pick: Strong 12-month momentum (+159% excl. last month); uptrend (above 50- and 200-day averages); outperforming the market by 11% over 3 months; Piotroski 8/9.",
-   "bench_at_buy": 712.6
+   "bench_at_buy": 712.6,
+   "stop0": 44.6068,
+   "high": 48.12
   },
   {
    "id": "ea2cc9f3",
@@ -229,7 +252,9 @@
    "stop": 26.9708,
    "hold_until": "2027-04-26",
    "reason": "medium pick: Gapped up 10% on heavy volume recently and is holding the gain; last earnings surprise +17%; uptrend (above 50- and 200-day averages); outperforming the market ",
-   "bench_at_buy": 712.6
+   "bench_at_buy": 712.6,
+   "stop0": 26.9708,
+   "high": 34.1599
   },
   {
    "id": "076c8190",
@@ -248,7 +273,9 @@
    "stop": 54.1356,
    "hold_until": "2027-12-14",
    "reason": "long pick: Low-volatility defensive name (15% annual vol); uptrend (above 50- and 200-day averages); outperforming the market by 15% over 3 months; quiet accumulation (vol",
-   "bench_at_buy": 51.55
+   "bench_at_buy": 51.55,
+   "stop0": 54.1356,
+   "high": 57.1
   },
   {
    "id": "d166ed40",
@@ -267,7 +294,9 @@
    "stop": 15.0911,
    "hold_until": "2027-12-14",
    "reason": "long pick: Low-volatility defensive name (17% annual vol); uptrend (above 50- and 200-day averages); outperforming the market by 12% over 3 months; positive news flow.",
-   "bench_at_buy": 51.55
+   "bench_at_buy": 51.55,
+   "stop0": 15.0911,
+   "high": 16.1
   },
   {
    "id": "2d0f04db",
@@ -286,7 +315,9 @@
    "stop": 79.8821,
    "hold_until": "2027-04-26",
    "reason": "etf pick: Exposure: US 83%, Canada 17%; mostly Technology 97%, Industrials 3%; top holdings NTSK, ZS, QLYS, OKTA; 100% of its top holdings are in uptrends; fee 0.44%/yr. ",
-   "bench_at_buy": 51.55
+   "bench_at_buy": 51.55,
+   "stop0": 79.8821,
+   "high": 91.69
   },
   {
    "id": "2bd2cabe",
@@ -305,7 +336,9 @@
    "stop": 124.0449,
    "hold_until": "2027-04-26",
    "reason": "etf pick: Exposure: US; mostly Technology 91%, Industrials 9%; top holdings AVGO, NTSK, PANW, ZS; 80% of its top holdings are in uptrends; fee 0.60%/yr. Strong 12-month m",
-   "bench_at_buy": 712.6
+   "bench_at_buy": 712.6,
+   "stop0": 124.0449,
+   "high": 150.57
   },
   {
    "id": "656d351e",
@@ -324,7 +357,9 @@
    "stop": 21.3803,
    "hold_until": "2027-02-13",
    "reason": "dip pick: Fell 8% in 8 days (2.2x ATR); ~84% of the drop explained by market/sector/global moves; confirmations: higher low, reclaimed 5/10-day average, relative strength",
-   "bench_at_buy": 712.6
+   "bench_at_buy": 712.6,
+   "stop0": 21.3803,
+   "high": 22.265
   },
   {
    "id": "70125ae9",
@@ -343,7 +378,9 @@
    "stop": 84.7687,
    "hold_until": "2027-01-16",
    "reason": "short pick: Gapped up 26% on heavy volume recently and is holding the gain after its earnings report; last earnings surprise +73%; uptrend (above 50- and 200-day averages);",
-   "bench_at_buy": 726.06
+   "bench_at_buy": 726.06,
+   "stop0": 84.7687,
+   "high": 105.7111
   },
   {
    "id": "4cc08694",
@@ -362,7 +399,9 @@
    "stop": 9.5533,
    "hold_until": "2027-01-16",
    "reason": "short pick: Breaking out to a 55-day high on 1.9x normal volume; uptrend (above 50- and 200-day averages); outperforming the market by 173% over 3 months; revenue growth 37",
-   "bench_at_buy": 726.06
+   "bench_at_buy": 726.06,
+   "stop0": 9.5533,
+   "high": 11.57
   },
   {
    "id": "fe7818e8",
@@ -381,7 +420,9 @@
    "stop": 113.373,
    "hold_until": "2027-04-27",
    "reason": "medium pick: Strong 12-month momentum (+136% excl. last month); uptrend (above 50- and 200-day averages); outperforming the market by 40% over 3 months; positive news flow.",
-   "bench_at_buy": 726.06
+   "bench_at_buy": 726.06,
+   "stop0": 113.373,
+   "high": 132.4076
   }
  ],
  "trades": [
@@ -859,21 +900,27 @@
    "total_cad": 203506.87,
    "spy": 730.58,
    "xiu": 52.1
+  },
+  {
+   "time": "2026-12-21 14:30 ET",
+   "total_cad": 203346.44,
+   "spy": 730.5,
+   "xiu": 52.17
   }
  ],
- "last_auto_scan": "2026-12-21T18:00Z",
+ "last_auto_scan": "2026-12-21T19:30Z",
  "created": "2026-12-15",
  "orders": [],
  "summary": {
-  "as_of": "2026-12-21 13:06 ET",
-  "usd_cad": 1.4381,
+  "as_of": "2026-12-21 14:30 ET",
+  "usd_cad": 1.4382,
   "cash_cad": 100239.65,
   "cash_manual": 100117.32,
   "cash_auto": 122.33,
-  "invested_cad": 103267.22,
-  "total_cad": 203506.87,
-  "total_return_pct": 1.75,
-  "open_pnl_cad": 3267.21,
+  "invested_cad": 103106.79,
+  "total_cad": 203346.44,
+  "total_return_pct": 1.67,
+  "open_pnl_cad": 3106.77,
   "realized_pnl_cad": 239.66,
   "closed_trades": 3,
   "winning_trades": 3,
@@ -892,21 +939,24 @@
     "tab": "short",
     "strategy": "post_earnings_drift",
     "target": 197.4672,
-    "stop": 131.8464,
+    "stop": 159.22,
     "hold_until": "2027-01-13",
     "reason": "short pick: Gapped up 14% on heavy volume recently and is holding the gain; last earnings surprise +28%; uptrend (above 50- and 200-day averages); outperforming the market ",
     "bench_at_buy": 694.74,
-    "price": 187.46,
-    "price_time": "2026-12-21 13:05 ET",
+    "stop0": 131.8464,
+    "high": 187.96,
+    "stop_note": "break-even stop (price reached +1R)",
+    "price": 187.96,
+    "price_time": "2026-12-21 14:30 ET",
     "session": "regular",
-    "day_change_pct": 1.28,
+    "day_change_pct": 1.55,
     "ext_move_pct": null,
-    "value_cad": 5875.79,
-    "pnl_cad": 875.79,
-    "pnl_pct": 17.52,
-    "progress_pct": 84.7,
-    "bench_return_pct": 5.16,
-    "excess_pct": 12.36
+    "value_cad": 5891.88,
+    "pnl_cad": 891.88,
+    "pnl_pct": 17.84,
+    "progress_pct": 75.1,
+    "bench_return_pct": 5.15,
+    "excess_pct": 12.69
    },
    {
     "id": "bb3afc58",
@@ -926,17 +976,19 @@
     "hold_until": "2027-01-13",
     "reason": "short pick: Gapped up 18% on heavy volume recently and is holding the gain; last earnings surprise +198%; uptrend (above 50- and 200-day averages); outperforming the market",
     "bench_at_buy": 694.74,
-    "price": 52.68,
-    "price_time": "2026-12-21 13:00 ET",
+    "stop0": 34.7182,
+    "high": 52.11,
+    "price": 52.11,
+    "price_time": "2026-12-21 14:25 ET",
     "session": "regular",
-    "day_change_pct": -1.13,
+    "day_change_pct": -2.2,
     "ext_move_pct": null,
-    "value_cad": 5867.13,
-    "pnl_cad": 867.13,
-    "pnl_pct": 17.34,
-    "progress_pct": 69.0,
-    "bench_return_pct": 5.16,
-    "excess_pct": 12.18
+    "value_cad": 5804.05,
+    "pnl_cad": 804.05,
+    "pnl_pct": 16.08,
+    "progress_pct": 66.8,
+    "bench_return_pct": 5.15,
+    "excess_pct": 10.93
    },
    {
     "id": "7da95cd6",
@@ -956,17 +1008,19 @@
     "hold_until": "2027-04-24",
     "reason": "medium pick: Strong 12-month momentum (+93% excl. last month); uptrend (above 50- and 200-day averages); outperforming the market by 51% over 3 months; Piotroski 7/9; revenu",
     "bench_at_buy": 694.74,
-    "price": 254.92,
-    "price_time": "2026-12-21 13:05 ET",
+    "stop0": 213.27,
+    "high": 253.96,
+    "price": 253.96,
+    "price_time": "2026-12-21 14:30 ET",
     "session": "regular",
-    "day_change_pct": 0.75,
+    "day_change_pct": 0.37,
     "ext_move_pct": null,
-    "value_cad": 5188.06,
-    "pnl_cad": 188.05,
-    "pnl_pct": 3.76,
-    "progress_pct": 45.8,
-    "bench_return_pct": 5.16,
-    "excess_pct": -1.4
+    "value_cad": 5168.88,
+    "pnl_cad": 168.87,
+    "pnl_pct": 3.38,
+    "progress_pct": 44.7,
+    "bench_return_pct": 5.15,
+    "excess_pct": -1.77
    },
    {
     "id": "6eb26101",
@@ -986,17 +1040,19 @@
     "hold_until": "2027-04-24",
     "reason": "medium pick: Gapped up 19% on heavy volume recently and is holding the gain; uptrend (above 50- and 200-day averages); outperforming the market by 47% over 3 months; positiv",
     "bench_at_buy": 51.25,
-    "price": 82.63,
-    "price_time": "2026-12-21 13:05 ET",
+    "stop0": 78.3522,
+    "high": 82.81,
+    "price": 82.81,
+    "price_time": "2026-12-21 14:30 ET",
     "session": "regular",
-    "day_change_pct": 0.1,
+    "day_change_pct": 0.31,
     "ext_move_pct": null,
-    "value_cad": 4996.97,
-    "pnl_cad": -3.03,
-    "pnl_pct": -0.06,
-    "progress_pct": 27.5,
-    "bench_return_pct": 1.66,
-    "excess_pct": -1.72
+    "value_cad": 5007.86,
+    "pnl_cad": 7.86,
+    "pnl_pct": 0.16,
+    "progress_pct": 28.7,
+    "bench_return_pct": 1.8,
+    "excess_pct": -1.64
    },
    {
     "id": "3d2865b3",
@@ -1016,17 +1072,19 @@
     "hold_until": "2027-12-12",
     "reason": "long pick: High-quality business at a reasonable price; uptrend (above 50- and 200-day averages); outperforming the market by 8% over 3 months; Piotroski 8/9; revenue grow",
     "bench_at_buy": 694.74,
-    "price": 26.05,
-    "price_time": "2026-12-21 13:05 ET",
+    "stop0": 21.804,
+    "high": 26.0,
+    "price": 26.0,
+    "price_time": "2026-12-21 14:30 ET",
     "session": "regular",
-    "day_change_pct": -2.32,
+    "day_change_pct": -2.51,
     "ext_move_pct": null,
-    "value_cad": 5060.57,
-    "pnl_cad": 60.57,
-    "pnl_pct": 1.21,
-    "progress_pct": 32.3,
-    "bench_return_pct": 5.16,
-    "excess_pct": -3.95
+    "value_cad": 5051.2,
+    "pnl_cad": 51.2,
+    "pnl_pct": 1.02,
+    "progress_pct": 31.9,
+    "bench_return_pct": 5.15,
+    "excess_pct": -4.13
    },
    {
     "id": "337f4c0c",
@@ -1046,17 +1104,19 @@
     "hold_until": "2027-12-12",
     "reason": "long pick: High-quality business at a reasonable price; uptrend (above 50- and 200-day averages); outperforming the market by 55% over 3 months; Piotroski 9/9; revenue gro",
     "bench_at_buy": 694.74,
-    "price": 62.27,
-    "price_time": "2026-12-21 13:05 ET",
+    "stop0": 52.6305,
+    "high": 62.51,
+    "price": 62.51,
+    "price_time": "2026-12-21 14:25 ET",
     "session": "regular",
-    "day_change_pct": -0.43,
+    "day_change_pct": -0.05,
     "ext_move_pct": null,
-    "value_cad": 5131.55,
-    "pnl_cad": 131.55,
-    "pnl_pct": 2.63,
-    "progress_pct": 31.7,
-    "bench_return_pct": 5.16,
-    "excess_pct": -2.53
+    "value_cad": 5151.68,
+    "pnl_cad": 151.68,
+    "pnl_pct": 3.03,
+    "progress_pct": 32.5,
+    "bench_return_pct": 5.15,
+    "excess_pct": -2.12
    },
    {
     "id": "58510df3",
@@ -1076,17 +1136,19 @@
     "hold_until": "2027-04-24",
     "reason": "etf pick: Low-volatility defensive name (12% annual vol); uptrend (above 50- and 200-day averages); outperforming the market by 26% over 3 months.",
     "bench_at_buy": 51.25,
-    "price": 33.07,
-    "price_time": "2026-12-21 12:30 ET",
+    "stop0": 32.207,
+    "high": 33.27,
+    "price": 33.02,
+    "price_time": "2026-12-21 13:25 ET",
     "session": "regular",
-    "day_change_pct": 0.12,
+    "day_change_pct": -0.03,
     "ext_move_pct": null,
-    "value_cad": 4969.94,
-    "pnl_cad": -30.06,
-    "pnl_pct": -0.6,
-    "progress_pct": 24.3,
-    "bench_return_pct": 1.66,
-    "excess_pct": -2.26
+    "value_cad": 4962.43,
+    "pnl_cad": -37.57,
+    "pnl_pct": -0.75,
+    "progress_pct": 22.9,
+    "bench_return_pct": 1.8,
+    "excess_pct": -2.55
    },
    {
     "id": "c4b4e006",
@@ -1106,8 +1168,10 @@
     "hold_until": "2027-04-24",
     "reason": "etf pick: Low-volatility defensive name (10% annual vol); uptrend (above 50- and 200-day averages); outperforming the market by 24% over 3 months.",
     "bench_at_buy": 51.25,
+    "stop0": 38.9767,
+    "high": 40.2,
     "price": 39.87,
-    "price_time": "2026-12-21 12:25 ET",
+    "price_time": "2026-12-21 14:25 ET",
     "session": "regular",
     "day_change_pct": -0.03,
     "ext_move_pct": null,
@@ -1115,8 +1179,8 @@
     "pnl_cad": -41.05,
     "pnl_pct": -0.82,
     "progress_pct": 20.5,
-    "bench_return_pct": 1.66,
-    "excess_pct": -2.48
+    "bench_return_pct": 1.8,
+    "excess_pct": -2.62
    },
    {
     "id": "62e0cac4",
@@ -1136,17 +1200,19 @@
     "hold_until": "2027-01-15",
     "reason": "short pick: Gapped up 15% on heavy volume recently and is holding the gain; last earnings surprise +26%; uptrend (above 50- and 200-day averages); outperforming the market ",
     "bench_at_buy": 712.6,
-    "price": 66.85,
-    "price_time": "2026-12-21 13:00 ET",
+    "stop0": 59.7692,
+    "high": 66.755,
+    "price": 66.755,
+    "price_time": "2026-12-21 14:30 ET",
     "session": "regular",
-    "day_change_pct": -0.03,
+    "day_change_pct": -0.17,
     "ext_move_pct": null,
-    "value_cad": 5050.73,
-    "pnl_cad": 50.73,
-    "pnl_pct": 1.01,
-    "progress_pct": 45.6,
-    "bench_return_pct": 2.52,
-    "excess_pct": -1.51
+    "value_cad": 5043.9,
+    "pnl_cad": 43.9,
+    "pnl_pct": 0.88,
+    "progress_pct": 44.9,
+    "bench_return_pct": 2.51,
+    "excess_pct": -1.63
    },
    {
     "id": "879984a7",
@@ -1166,17 +1232,19 @@
     "hold_until": "2027-01-15",
     "reason": "short pick: Gapped up 15% on heavy volume recently and is holding the gain; last earnings surprise +35%; uptrend (above 50- and 200-day averages); outperforming the market ",
     "bench_at_buy": 712.6,
-    "price": 32.17,
-    "price_time": "2026-12-21 13:05 ET",
+    "stop0": 28.9737,
+    "high": 31.995,
+    "price": 31.765,
+    "price_time": "2026-12-21 14:30 ET",
     "session": "regular",
-    "day_change_pct": -5.49,
+    "day_change_pct": -6.68,
     "ext_move_pct": null,
-    "value_cad": 5003.34,
-    "pnl_cad": 3.34,
-    "pnl_pct": 0.07,
-    "progress_pct": 31.5,
-    "bench_return_pct": 2.52,
-    "excess_pct": -2.45
+    "value_cad": 4940.7,
+    "pnl_cad": -59.3,
+    "pnl_pct": -1.19,
+    "progress_pct": 27.5,
+    "bench_return_pct": 2.51,
+    "excess_pct": -3.7
    },
    {
     "id": "e75cc36a",
@@ -1196,17 +1264,19 @@
     "hold_until": "2027-04-26",
     "reason": "medium pick: Strong 12-month momentum (+159% excl. last month); uptrend (above 50- and 200-day averages); outperforming the market by 11% over 3 months; Piotroski 8/9.",
     "bench_at_buy": 712.6,
+    "stop0": 44.6068,
+    "high": 48.12,
     "price": 48.12,
     "price_time": "2026-12-16 16:00 ET",
     "session": "after-hours",
     "day_change_pct": -0.7,
     "ext_move_pct": null,
-    "value_cad": 4976.13,
-    "pnl_cad": -23.87,
-    "pnl_pct": -0.48,
+    "value_cad": 4976.47,
+    "pnl_cad": -23.53,
+    "pnl_pct": -0.47,
     "progress_pct": 26.1,
-    "bench_return_pct": 2.52,
-    "excess_pct": -3.0
+    "bench_return_pct": 2.51,
+    "excess_pct": -2.98
    },
    {
     "id": "ea2cc9f3",
@@ -1226,17 +1296,19 @@
     "hold_until": "2027-04-26",
     "reason": "medium pick: Gapped up 10% on heavy volume recently and is holding the gain; last earnings surprise +17%; uptrend (above 50- and 200-day averages); outperforming the market ",
     "bench_at_buy": 712.6,
-    "price": 34.115,
-    "price_time": "2026-12-21 13:05 ET",
+    "stop0": 26.9708,
+    "high": 34.1599,
+    "price": 34.1599,
+    "price_time": "2026-12-21 14:30 ET",
     "session": "regular",
-    "day_change_pct": 0.31,
+    "day_change_pct": 0.44,
     "ext_move_pct": null,
-    "value_cad": 5318.3,
-    "pnl_cad": 318.3,
-    "pnl_pct": 6.37,
-    "progress_pct": 41.8,
-    "bench_return_pct": 2.52,
-    "excess_pct": 3.85
+    "value_cad": 5325.67,
+    "pnl_cad": 325.67,
+    "pnl_pct": 6.51,
+    "progress_pct": 42.1,
+    "bench_return_pct": 2.51,
+    "excess_pct": 4.0
    },
    {
     "id": "076c8190",
@@ -1256,17 +1328,19 @@
     "hold_until": "2027-12-14",
     "reason": "long pick: Low-volatility defensive name (15% annual vol); uptrend (above 50- and 200-day averages); outperforming the market by 15% over 3 months; quiet accumulation (vol",
     "bench_at_buy": 51.55,
-    "price": 56.8,
-    "price_time": "2026-12-21 13:05 ET",
+    "stop0": 54.1356,
+    "high": 57.1,
+    "price": 57.1,
+    "price_time": "2026-12-21 14:30 ET",
     "session": "regular",
-    "day_change_pct": -0.02,
+    "day_change_pct": 0.51,
     "ext_move_pct": null,
-    "value_cad": 4979.84,
-    "pnl_cad": -20.16,
-    "pnl_pct": -0.4,
-    "progress_pct": 19.9,
-    "bench_return_pct": 1.07,
-    "excess_pct": -1.47
+    "value_cad": 5006.14,
+    "pnl_cad": 6.14,
+    "pnl_pct": 0.12,
+    "progress_pct": 22.1,
+    "bench_return_pct": 1.2,
+    "excess_pct": -1.08
    },
    {
     "id": "d166ed40",
@@ -1286,17 +1360,19 @@
     "hold_until": "2027-12-14",
     "reason": "long pick: Low-volatility defensive name (17% annual vol); uptrend (above 50- and 200-day averages); outperforming the market by 12% over 3 months; positive news flow.",
     "bench_at_buy": 51.55,
-    "price": 16.03,
-    "price_time": "2026-12-21 13:00 ET",
+    "stop0": 15.0911,
+    "high": 16.1,
+    "price": 16.08,
+    "price_time": "2026-12-21 14:30 ET",
     "session": "regular",
-    "day_change_pct": -0.8,
+    "day_change_pct": -0.5,
     "ext_move_pct": null,
-    "value_cad": 4978.26,
-    "pnl_cad": -21.74,
-    "pnl_pct": -0.43,
-    "progress_pct": 26.4,
-    "bench_return_pct": 1.07,
-    "excess_pct": -1.5
+    "value_cad": 4993.79,
+    "pnl_cad": -6.21,
+    "pnl_pct": -0.12,
+    "progress_pct": 27.8,
+    "bench_return_pct": 1.2,
+    "excess_pct": -1.32
    },
    {
     "id": "2d0f04db",
@@ -1316,6 +1392,8 @@
     "hold_until": "2027-04-26",
     "reason": "etf pick: Exposure: US 83%, Canada 17%; mostly Technology 97%, Industrials 3%; top holdings NTSK, ZS, QLYS, OKTA; 100% of its top holdings are in uptrends; fee 0.44%/yr. ",
     "bench_at_buy": 51.55,
+    "stop0": 79.8821,
+    "high": 91.69,
     "price": 91.69,
     "price_time": "2026-12-21 12:05 ET",
     "session": "regular",
@@ -1325,8 +1403,8 @@
     "pnl_cad": 290.21,
     "pnl_pct": 5.8,
     "progress_pct": 53.1,
-    "bench_return_pct": 1.07,
-    "excess_pct": 4.73
+    "bench_return_pct": 1.2,
+    "excess_pct": 4.6
    },
    {
     "id": "2bd2cabe",
@@ -1346,17 +1424,19 @@
     "hold_until": "2027-04-26",
     "reason": "etf pick: Exposure: US; mostly Technology 91%, Industrials 9%; top holdings AVGO, NTSK, PANW, ZS; 80% of its top holdings are in uptrends; fee 0.60%/yr. Strong 12-month m",
     "bench_at_buy": 712.6,
-    "price": 150.41,
-    "price_time": "2026-12-21 13:00 ET",
+    "stop0": 124.0449,
+    "high": 150.57,
+    "price": 150.57,
+    "price_time": "2026-12-21 14:30 ET",
     "session": "regular",
-    "day_change_pct": 0.75,
+    "day_change_pct": 0.86,
     "ext_move_pct": null,
-    "value_cad": 5302.58,
-    "pnl_cad": 302.58,
-    "pnl_pct": 6.05,
-    "progress_pct": 50.3,
-    "bench_return_pct": 2.52,
-    "excess_pct": 3.53
+    "value_cad": 5308.59,
+    "pnl_cad": 308.59,
+    "pnl_pct": 6.17,
+    "progress_pct": 50.6,
+    "bench_return_pct": 2.51,
+    "excess_pct": 3.66
    },
    {
     "id": "656d351e",
@@ -1376,17 +1456,19 @@
     "hold_until": "2027-02-13",
     "reason": "dip pick: Fell 8% in 8 days (2.2x ATR); ~84% of the drop explained by market/sector/global moves; confirmations: higher low, reclaimed 5/10-day average, relative strength",
     "bench_at_buy": 712.6,
-    "price": 22.28,
-    "price_time": "2026-12-21 13:00 ET",
+    "stop0": 21.3803,
+    "high": 22.265,
+    "price": 22.175,
+    "price_time": "2026-12-21 14:30 ET",
     "session": "regular",
-    "day_change_pct": 1.11,
+    "day_change_pct": 0.64,
     "ext_move_pct": null,
-    "value_cad": 4979.48,
-    "pnl_cad": -20.52,
-    "pnl_pct": -0.41,
-    "progress_pct": 33.5,
-    "bench_return_pct": 2.52,
-    "excess_pct": -2.93
+    "value_cad": 4956.36,
+    "pnl_cad": -43.64,
+    "pnl_pct": -0.87,
+    "progress_pct": 29.6,
+    "bench_return_pct": 2.51,
+    "excess_pct": -3.38
    },
    {
     "id": "70125ae9",
@@ -1406,17 +1488,19 @@
     "hold_until": "2027-01-16",
     "reason": "short pick: Gapped up 26% on heavy volume recently and is holding the gain after its earnings report; last earnings surprise +73%; uptrend (above 50- and 200-day averages);",
     "bench_at_buy": 726.06,
-    "price": 105.68,
-    "price_time": "2026-12-21 13:00 ET",
+    "stop0": 84.7687,
+    "high": 105.7111,
+    "price": 105.7111,
+    "price_time": "2026-12-21 14:30 ET",
     "session": "regular",
-    "day_change_pct": 2.81,
+    "day_change_pct": 2.84,
     "ext_move_pct": null,
-    "value_cad": 5173.39,
-    "pnl_cad": 173.39,
-    "pnl_pct": 3.47,
-    "progress_pct": 63.9,
-    "bench_return_pct": 0.62,
-    "excess_pct": 2.85
+    "value_cad": 5175.27,
+    "pnl_cad": 175.27,
+    "pnl_pct": 3.51,
+    "progress_pct": 64.0,
+    "bench_return_pct": 0.61,
+    "excess_pct": 2.9
    },
    {
     "id": "4cc08694",
@@ -1436,17 +1520,19 @@
     "hold_until": "2027-01-16",
     "reason": "short pick: Breaking out to a 55-day high on 1.9x normal volume; uptrend (above 50- and 200-day averages); outperforming the market by 173% over 3 months; revenue growth 37",
     "bench_at_buy": 726.06,
-    "price": 11.675,
-    "price_time": "2026-12-21 13:00 ET",
+    "stop0": 9.5533,
+    "high": 11.57,
+    "price": 11.57,
+    "price_time": "2026-12-21 14:25 ET",
     "session": "regular",
-    "day_change_pct": 0.99,
+    "day_change_pct": 0.09,
     "ext_move_pct": null,
-    "value_cad": 5050.59,
-    "pnl_cad": 50.59,
-    "pnl_pct": 1.01,
-    "progress_pct": 53.7,
-    "bench_return_pct": 0.62,
-    "excess_pct": 0.39
+    "value_cad": 5005.51,
+    "pnl_cad": 5.51,
+    "pnl_pct": 0.11,
+    "progress_pct": 51.1,
+    "bench_return_pct": 0.61,
+    "excess_pct": -0.5
    },
    {
     "id": "fe7818e8",
@@ -1466,17 +1552,19 @@
     "hold_until": "2027-04-27",
     "reason": "medium pick: Strong 12-month momentum (+136% excl. last month); uptrend (above 50- and 200-day averages); outperforming the market by 40% over 3 months; positive news flow.",
     "bench_at_buy": 726.06,
-    "price": 133.15,
-    "price_time": "2026-12-21 13:00 ET",
+    "stop0": 113.373,
+    "high": 132.4076,
+    "price": 132.4076,
+    "price_time": "2026-12-21 14:30 ET",
     "session": "regular",
-    "day_change_pct": 1.52,
+    "day_change_pct": 0.96,
     "ext_move_pct": null,
-    "value_cad": 5115.41,
-    "pnl_cad": 115.41,
-    "pnl_pct": 2.31,
-    "progress_pct": 38.9,
-    "bench_return_pct": 0.62,
-    "excess_pct": 1.69
+    "value_cad": 5087.24,
+    "pnl_cad": 87.24,
+    "pnl_pct": 1.74,
+    "progress_pct": 37.4,
+    "bench_return_pct": 0.61,
+    "excess_pct": 1.13
    }
   ]
  },

@@ -1,0 +1,280 @@
+{
+"checked": "2026-12-21 14:31 ET",
+"counts": {
+"ok": 40,
+"warn": 5,
+"fail": 0
+},
+"checks": [
+{
+"area": "Full scan",
+"check": "Whole market scanned",
+"status": "ok",
+"detail": "15,392 listings, 5,783 liquid enough to trade"
+},
+{
+"area": "Full scan",
+"check": "Picks are recent",
+"status": "ok",
+"detail": "last full scan 2026-12-21 14:02 ET"
+},
+{
+"area": "Full scan",
+"check": "Every list has picks",
+"status": "ok",
+"detail": "short 15, medium 9, long 14, etf 10, speculative 7, dip 25"
+},
+{
+"area": "Company data",
+"check": "Financials found for picks",
+"status": "ok",
+"detail": "100% of stock picks have company financials"
+},
+{
+"area": "News & sentiment",
+"check": "Recent news found for picks",
+"status": "ok",
+"detail": "100% of stock picks have recent headlines"
+},
+{
+"area": "News & sentiment",
+"check": "Headline tone scored",
+"status": "ok",
+"detail": "100% of picks have a news-tone score"
+},
+{
+"area": "Smart money",
+"check": "Insider trades checked (US)",
+"status": "ok",
+"detail": "100% of US picks have insider-trade data"
+},
+{
+"area": "Earnings",
+"check": "Earnings dates known",
+"status": "warn",
+"detail": "13% of picks have a next earnings date"
+},
+{
+"area": "Data sources",
+"check": "FINNHUB_API_KEY",
+"status": "ok",
+"detail": "working: 399 ok / 0 failed"
+},
+{
+"area": "Data sources",
+"check": "FMP_API_KEY",
+"status": "warn",
+"detail": "rejected: 0 ok / 6 failed (known provider limit, backups cover it)"
+},
+{
+"area": "Data sources",
+"check": "ALPHAVANTAGE_API_KEY",
+"status": "ok",
+"detail": "working: 10 ok / 0 failed"
+},
+{
+"area": "Data sources",
+"check": "FRED_API_KEY",
+"status": "ok",
+"detail": "working: 5 ok / 0 failed"
+},
+{
+"area": "Data sources",
+"check": "SEC_USER_AGENT",
+"status": "ok",
+"detail": "working: 348 ok / 0 failed"
+},
+{
+"area": "Data sources",
+"check": "Yahoo Finance (no key)",
+"status": "warn",
+"detail": "rejected: 0 ok / 35 failed (known provider limit, backups cover it)"
+},
+{
+"area": "Global risk",
+"check": "Risk score & market mood",
+"status": "ok",
+"detail": "risk 22.7, mood sideways_low, 7 components"
+},
+{
+"area": "Global risk",
+"check": "Asia, Europe, FX & commodities tracked",
+"status": "ok",
+"detail": "8/8 key global markets present"
+},
+{
+"area": "Global risk",
+"check": "Rates & credit (FRED)",
+"status": "ok",
+"detail": "4/4 FRED series present"
+},
+{
+"area": "Global risk",
+"check": "Market refreshed today",
+"status": "ok",
+"detail": "last refresh 2026-12-21 14:31 ET"
+},
+{
+"area": "Sentiment",
+"check": "Fear vs greed gauge",
+"status": "ok",
+"detail": "59/100 Greed, 7 gauges"
+},
+{
+"area": "Sentiment",
+"check": "News tone of the market",
+"status": "warn",
+"detail": "news tone None"
+},
+{
+"area": "Sectors",
+"check": "Sector rotation ranked",
+"status": "ok",
+"detail": "19 sectors ranked, cycle: late"
+},
+{
+"area": "Sectors",
+"check": "Sector strength used in ranking",
+"status": "ok",
+"detail": "100% of picks scored; average sector strength of picks 0.68 (0.5 = average sector)"
+},
+{
+"area": "Global risk",
+"check": "Shock sensitivities (betas) measured",
+"status": "ok",
+"detail": "100% of picks have market/China/oil/USD/rates sensitivities"
+},
+{
+"area": "Learning",
+"check": "Whole-market examples",
+"status": "ok",
+"detail": "57,600 real examples from the last 12 months"
+},
+{
+"area": "Learning",
+"check": "'What's working now' used in ranking",
+"status": "ok",
+"detail": "12 traits measured; average fit of picks 0.55 (0.5 = average stock)"
+},
+{
+"area": "Learning",
+"check": "Success model trained this week",
+"status": "ok",
+"detail": "64,622 examples, accuracy 0.535 (0.5 = guessing); switched off because it does not beat guessing yet (expected)"
+},
+{
+"area": "Learning",
+"check": "Strategy trust updated",
+"status": "ok",
+"detail": "last update 2026-12-21T19:30Z"
+},
+{
+"area": "Learning",
+"check": "Missed-winners report",
+"status": "ok",
+"detail": "periods: week, month, quarter"
+},
+{
+"area": "ETFs",
+"check": "Fund holdings looked through",
+"status": "ok",
+"detail": "100% of ETF picks have their holdings"
+},
+{
+"area": "Dip & Reversal",
+"check": "Drops split into market / sector / company",
+"status": "ok",
+"detail": "100% of dip candidates decomposed"
+},
+{
+"area": "Past events",
+"check": "Big market days found",
+"status": "ok",
+"detail": "45 big S&P 500 days in ~2 years"
+},
+{
+"area": "Past events",
+"check": "News found for big days (last year)",
+"status": "ok",
+"detail": "100% of the last year's big days have headlines"
+},
+{
+"area": "Past events",
+"check": "Causes identified (Fed, government, tariffs, war, CEO\u2026)",
+"status": "ok",
+"detail": "44% of big days have a clear cause"
+},
+{
+"area": "Past events",
+"check": "Fed / CPI / jobs day reactions",
+"status": "ok",
+"detail": "3 scheduled event types measured"
+},
+{
+"area": "Past events",
+"check": "Stock event check (REPL)",
+"status": "ok",
+"detail": "0 big moves, 0% explained by company news or the market"
+},
+{
+"area": "Daily tracking",
+"check": "Open picks checked against prices",
+"status": "ok",
+"detail": "100% of 93 open picks (older than 1 day) checked in the last 2 trading days"
+},
+{
+"area": "Daily tracking",
+"check": "Finished picks scored",
+"status": "ok",
+"detail": "7 finished picks scored so far"
+},
+{
+"area": "Daily tracking",
+"check": "Live prices (incl. pre/after-hours)",
+"status": "ok",
+"detail": "151 live quotes at 2026-12-21 14:31 ET"
+},
+{
+"area": "Daily tracking",
+"check": "Daily summary written",
+"status": "ok",
+"detail": "last summary 2026-12-21 14:31 ET"
+},
+{
+"area": "Stock pages",
+"check": "Chart data for the stock pages",
+"status": "ok",
+"detail": "145 stocks have chart data"
+},
+{
+"area": "Portfolios",
+"check": "Portfolios revalued today",
+"status": "ok",
+"detail": "last valued 2026-12-21 14:30 ET"
+},
+{
+"area": "Portfolios",
+"check": "Separate cash pots",
+"status": "ok",
+"detail": "yours C$100,117, app's test pot C$122"
+},
+{
+"area": "Portfolios",
+"check": "App's test positions within the limit",
+"status": "warn",
+"detail": "20 open test positions (limit 18); bought before the limit existed, no new buys until below 18"
+},
+{
+"area": "Portfolios",
+"check": "Trailing stops only move up",
+"status": "ok",
+"detail": "1 stops raised so far"
+},
+{
+"area": "Portfolios",
+"check": "All your trades applied",
+"status": "ok",
+"detail": "0 trades in your permanent log, 0 not yet applied"
+}
+]
+}
