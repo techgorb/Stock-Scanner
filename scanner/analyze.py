@@ -258,7 +258,8 @@ def run(raw: str) -> dict:
             pass
     try:
         from .event_history import stock_big_moves
-        big_moves = stock_big_moves(sym, panel["Close"][sym], panel["Close"][bench] if bench in panel["Close"] else None)
+        big_moves = stock_big_moves(sym, panel["Close"][sym], panel["Close"][bench] if bench in panel["Close"] else None,
+                                    name=f.get("name"))
     except Exception as e:
         log.warning("big moves failed: %s", e)
         big_moves = {}

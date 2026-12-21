@@ -186,7 +186,20 @@ def update(px: pd.DataFrame, fomc: list[date], force: bool = False) -> dict:
 
 
 # ------------------------------------------------------------------ single stock (Analyze a stock)
-def stock_big_moves(sym: str, close: pd.Series, market: pd.Series | None = None, n: int = 8) -> dict:
+def _about(title: str, sym: str, name: str | None) -> bool:
+    t = title.lower()
+    base = sym.split(".")[0].lower()
+    if re.search(rf"\b{re.escape(base)}\b", t) and len(base) >= 2:
+        return True
+    if name:
+        words = [w for w in re.findall(r"[a-z0-9]+", name.lower()) if len(w) >= 3 and w not in
+                 {"inc", "corp", "corporation", "company", "ltd", "limited", "holdings", "group", "the", "class", "plc", "trust", "common", "shares", "ordinary"}]
+        if words and words[0] in t:
+            return True
+    return False
+
+
+def stock_big_moves(sym: str, close: pd.Series, market: pd.Series | None = None, n: int = 8, name: str | None = None) -> dict:
     c = close.dropna().tail(260)
     if len(c) < 40:
         return {}
@@ -205,7 +218,8 @@ def stock_big_moves(sym: str, close: pd.Series, market: pd.Series | None = None,
             js = http.get("https://finnhub.io/api/v1/company-news",
                           {"symbol": sym, "from": (d - timedelta(days=1)).date().isoformat(), "to": d.date().isoformat(), "token": FINNHUB_KEY},
                           ttl=30 * 86400)
-            heads = [{"title": x.get("headline", "")[:160], "url": x.get("url")} for x in (js or [])[:6] if x.get("headline")]
+            allh = [{"title": x.get("headline", "")[:160], "url": x.get("url")} for x in (js or []) if x.get("headline")]
+            heads = [h for h in allh if _about(h["title"], sym, name)][:6]      # only news actually about this company
         mkt = float(mk.loc[d]) if mk is not None and d in mk.index and pd.notna(mk.loc[d]) else None
         causes = classify([h["title"] for h in heads], STOCK_CAUSES)
         if not causes:
