@@ -3567,5 +3567,142 @@
 "trades": [],
 "alerts": []
 }
+},
+{
+"time": "2026-12-21 13:13 ET",
+"session": "regular",
+"portfolio_total": 203506.87,
+"holdings": [
+{
+"symbol": "LSCC",
+"price": 187.46
+},
+{
+"symbol": "SILC",
+"price": 52.68
+},
+{
+"symbol": "SN",
+"price": 254.92
+},
+{
+"symbol": "CPX.TO",
+"price": 82.63
+},
+{
+"symbol": "SLDE",
+"price": 26.05
+},
+{
+"symbol": "IBEX",
+"price": 62.27
+},
+{
+"symbol": "ZUT.TO",
+"price": 33.07
+},
+{
+"symbol": "XUT.TO",
+"price": 39.87
+},
+{
+"symbol": "WOR",
+"price": 66.85
+},
+{
+"symbol": "NAVN",
+"price": 32.17
+},
+{
+"symbol": "IRDM",
+"price": 48.12
+},
+{
+"symbol": "S",
+"price": 34.115
+},
+{
+"symbol": "H.TO",
+"price": 56.8
+},
+{
+"symbol": "CHP-UN.TO",
+"price": 16.03
+},
+{
+"symbol": "XHAK.TO",
+"price": 91.69
+},
+{
+"symbol": "HACK",
+"price": 150.41
+},
+{
+"symbol": "FLYW",
+"price": 22.28
+},
+{
+"symbol": "FEIM",
+"price": 105.68
+},
+{
+"symbol": "TLS",
+"price": 11.675
+},
+{
+"symbol": "HNGE",
+"price": 133.15
+}
+],
+"risk_score": 22.9,
+"regime": "sideways_low",
+"sections": {
+"headline": [
+"Mon Dec 21, 01:13 PM ET (regular). US market +0.4%. Portfolio up C$81 since last check."
+],
+"market": [
+"S&P 500 (SPY): +0.4% vs previous close (730.58).",
+"TSX 60 (XIU): +0.2% vs previous close (52.10).",
+"Nasdaq 100 (QQQ): -0.3% vs previous close (675.98).",
+"VIX fear index: -0.3% vs previous close (17.34).",
+"Risk score 23/100 (normal), regime sideways / low vol.",
+"Fear vs greed: 58/100 (Greed)."
+],
+"portfolio": [
+"App's test portfolio: 20 holding(s) worth C$103,267; +C$3,267 (+3.3%) since bought; today -C$104.",
+"Change since last check (2026-12-21 13:03 ET): +C$81 (+0.04%)."
+],
+"gainers": [
+"FEIM (app test): +2.8% today (regular), +0.2% since last check; position +3.5% / +C$173 since bought.",
+"HNGE (app test): +1.5% today (regular), -0.0% since last check; position +2.3% / +C$115 since bought.",
+"LSCC (app test): +1.3% today (regular), -0.0% since last check; position +17.5% / +C$876 since bought.",
+"FLYW (app test): +1.1% today (regular), -0.1% since last check; position -0.4% / -C$21 since bought.",
+"TLS (app test): +1.0% today (regular), +0.4% since last check; position +1.0% / +C$51 since bought.",
+"SN (app test): +0.8% today (regular), +0.0% since last check; position +3.8% / +C$188 since bought.",
+"HACK (app test): +0.8% today (regular), +0.0% since last check; position +6.0% / +C$303 since bought.",
+"S (app test): +0.3% today (regular), +0.0% since last check; position +6.4% / +C$318 since bought.",
+"ZUT.TO (app test): +0.1% today (regular), +0.0% since last check; position -0.6% / -C$30 since bought.",
+"CPX.TO (app test): +0.1% today (regular), +0.0% since last check; position -0.1% / -C$3 since bought."
+],
+"losers": [
+"H.TO (app test): -0.0% today (regular), -0.0% since last check; position -0.4% / -C$20 since bought.",
+"XUT.TO (app test): -0.0% today (regular), +0.0% since last check; position -0.8% / -C$41 since bought.",
+"WOR (app test): -0.0% today (regular), +0.2% since last check; position +1.0% / +C$51 since bought.",
+"IBEX (app test): -0.4% today (regular), +0.7% since last check; position +2.6% / +C$132 since bought.",
+"XHAK.TO (app test): -0.5% today (regular), +0.0% since last check; position +5.8% / +C$290 since bought.",
+"IRDM (app test): -0.7% today (after-hours), +0.0% since last check; position -0.5% / -C$24 since bought.",
+"CHP-UN.TO (app test): -0.8% today (regular), +0.0% since last check; position -0.4% / -C$22 since bought.",
+"SILC (app test): -1.1% today (regular), +0.3% since last check; position +17.3% / +C$867 since bought.",
+"SLDE (app test): -2.3% today (regular), -0.1% since last check; position +1.2% / +C$61 since bought.",
+"NAVN (app test): -5.5% today (regular), +0.1% since last check; position +0.1% / +C$3 since bought."
+],
+"picks": [
+"100 open picks: average +3.2% since picked, +0.1% vs market; 63 in profit.",
+"Best open picks: JLHL +32.3%, SILC +22.8%, LSCC +20.4%.",
+"Weakest open picks: SKIL -10.0%, XENE -7.2%, GRGD.TO -3.4%."
+],
+"trades": [],
+"alerts": []
+}
 }
 ]
