@@ -4988,5 +4988,156 @@
 "Pick SFIX moved -5.5% in pre-market trading."
 ]
 }
+},
+{
+"time": "2026-12-22 12:05 ET",
+"session": "regular",
+"portfolio_total": 202049.14,
+"holdings": [
+{
+"symbol": "LSCC",
+"price": 182.925
+},
+{
+"symbol": "SILC",
+"price": 48.19
+},
+{
+"symbol": "SN",
+"price": 251.08
+},
+{
+"symbol": "CPX.TO",
+"price": 82.84
+},
+{
+"symbol": "SLDE",
+"price": 26.45
+},
+{
+"symbol": "IBEX",
+"price": 61.78
+},
+{
+"symbol": "ZUT.TO",
+"price": 33.17
+},
+{
+"symbol": "XUT.TO",
+"price": 40.11
+},
+{
+"symbol": "WOR",
+"price": 65.81
+},
+{
+"symbol": "NAVN",
+"price": 31.685
+},
+{
+"symbol": "IRDM",
+"price": 48.12
+},
+{
+"symbol": "S",
+"price": 34.055
+},
+{
+"symbol": "H.TO",
+"price": 57.41
+},
+{
+"symbol": "CHP-UN.TO",
+"price": 16.01
+},
+{
+"symbol": "XHAK.TO",
+"price": 91.0
+},
+{
+"symbol": "HACK",
+"price": 149.2
+},
+{
+"symbol": "FLYW",
+"price": 21.88
+},
+{
+"symbol": "FEIM",
+"price": 99.16
+},
+{
+"symbol": "TLS",
+"price": 11.59
+},
+{
+"symbol": "HNGE",
+"price": 132.29
+},
+{
+"symbol": "HRL",
+"price": 18.4374
+},
+{
+"symbol": "FISV",
+"price": 48.8
+}
+],
+"risk_score": 21.8,
+"regime": "sideways_low",
+"sections": {
+"headline": [
+"Tue Dec 22, 12:05 PM ET (regular). US market -0.8%. Portfolio down C$255 since last check."
+],
+"market": [
+"S&P 500 (SPY): -0.8% vs previous close (725.70).",
+"TSX 60 (XIU): -0.1% vs previous close (52.19).",
+"Nasdaq 100 (QQQ): -2.0% vs previous close (664.60).",
+"VIX fear index: +3.4% vs previous close (17.57).",
+"Risk score 22/100 (normal), regime sideways / low vol.",
+"Fear vs greed: 59/100 (Greed).",
+"Theme radar: Consumer staples (FMCG) changed from Quiet to Cooling.",
+"Theme radar: Shoppers & retail changed from Quiet to Cooling.",
+"Leading themes now: Cybersecurity, Biotech, Defence."
+],
+"portfolio": [
+"Your portfolio: 2 holding(s) worth C$10,014; +C$14 (+0.1%) since bought; today +C$15.",
+"App's test portfolio: 20 holding(s) worth C$101,795; +C$1,795 (+1.8%) since bought; today -C$1,208.",
+"Change since last check (2026-12-22 08:42 ET): -C$255 (-0.13%)."
+],
+"gainers": [
+"SLDE (app test): +2.6% today (regular), +1.0% since last check; position +2.5% / +C$126 since bought.",
+"H.TO (app test): +0.5% today (regular), +0.5% since last check; position +0.7% / +C$33 since bought.",
+"XUT.TO (app test): +0.4% today (regular), +0.4% since last check; position -0.2% / -C$11 since bought.",
+"FISV: +0.2% today (regular); position +0.1% / +C$8 since bought.",
+"ZUT.TO (app test): +0.1% today (regular), +0.2% since last check; position -0.3% / -C$15 since bought.",
+"HRL: +0.1% today (regular); position +0.1% / +C$7 since bought.",
+"S (app test): +0.0% today (regular), +0.6% since last check; position +5.9% / +C$296 since bought."
+],
+"losers": [
+"CPX.TO (app test): -0.0% today (regular), -0.0% since last check; position +0.2% / +C$10 since bought.",
+"CHP-UN.TO (app test): -0.3% today (regular), -0.3% since last check; position -0.6% / -C$28 since bought.",
+"NAVN (app test): -0.3% today (regular), -0.3% since last check; position -1.7% / -C$84 since bought.",
+"HNGE (app test): -0.6% today (regular), +1.0% since last check; position +1.4% / +C$70 since bought.",
+"IRDM (app test): -0.7% today (after-hours), -0.9% since last check; position -0.7% / -C$36 since bought.",
+"IBEX (app test): -0.8% today (regular), -0.8% since last check; position +1.6% / +C$79 since bought.",
+"SN (app test): -0.9% today (regular), -2.7% since last check; position +2.0% / +C$98 since bought.",
+"HACK (app test): -1.0% today (regular), +0.1% since last check; position +5.0% / +C$247 since bought.",
+"WOR (app test): -1.2% today (regular), -1.5% since last check; position -0.8% / -C$40 since bought.",
+"XHAK.TO (app test): -1.6% today (regular), -1.5% since last check; position +5.0% / +C$250 since bought.",
+"TLS (app test): -1.9% today (regular), +0.0% since last check; position +0.0% / +C$2 since bought.",
+"FLYW (app test): -2.1% today (regular), -0.5% since last check; position -2.4% / -C$121 since bought.",
+"LSCC (app test): -3.8% today (regular), +2.0% since last check; position +14.4% / +C$720 since bought.",
+"FEIM (app test): -5.0% today (regular), -2.3% since last check; position -3.1% / -C$157 since bought.",
+"SILC (app test): -5.8% today (regular), -0.4% since last check; position +7.1% / +C$354 since bought."
+],
+"picks": [
+"123 open picks: average +2.9% since picked, -0.2% vs market; 76 in profit.",
+"Best open picks: LSCC +23.6%, JLHL +20.1%, NTSK +18.0%.",
+"Weakest open picks: UPBD -9.6%, HAS -8.8%, PSQL -8.7%."
+],
+"trades": [],
+"alerts": []
+}
 }
 ]
