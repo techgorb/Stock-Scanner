@@ -405,7 +405,7 @@
 
   // Picks: one table of every pick still running (all scans) + this scan's dip watch-list,
   // with sorting and filters. Current prices come from the latest daily check.
-  const F_DEFAULT = { list: "all", sort: "new", q: "", pmin: "", pmax: "", cmin: "", umin: "", done: false };
+  const F_DEFAULT = { list: "all", sort: "new", q: "", date: "", pmin: "", pmax: "", cmin: "", umin: "", done: false };
   let F = { ...F_DEFAULT };
 
   function allPicks() {
@@ -427,7 +427,9 @@
         chg: isNum(now) && p.entry ? (now / p.entry - 1) * 100 : null, excess: p.excess_pct,
         upside: p.entry ? (p.target / p.entry - 1) * 100 : null, downside: p.entry ? (p.stop / p.entry - 1) * 100 : null,
         until: holdUntil(p.date, p.hold_days), progress: isNum(now) && p.target > p.stop ? (100 * (now - p.stop)) / (p.target - p.stop) : null,
-        reason: (L && L.reason) || "", inLatest: !!L });
+        reason: (L && L.reason) || "", inLatest: !!L,
+        high: open && isNum(now) ? Math.max(isNum(p.high_since) ? p.high_since : now, now) : p.high_since, high_date: p.high_date,
+        low: open && isNum(now) ? Math.min(isNum(p.low_since) ? p.low_since : now, now) : p.low_since, low_date: p.low_date });
       if (L) L._listed = true;
     }
     for (const [tab, rows] of Object.entries(DATA.tabs || {})) for (const r of rows) {
@@ -461,6 +463,7 @@
     return allPicks().filter((r) => {
       if (F.list !== "all" && r.tab !== F.list) return false;
       if (!(r.status === "open" || r.tab === "dip")) return false;
+      if (F.date && r.picked !== F.date) return false;
       if (F.q && !(r.symbol + " " + (r.name || "")).toLowerCase().includes(F.q.toLowerCase())) return false;
       if (n(F.pmin) !== null && !(r.now >= n(F.pmin))) return false;
       if (n(F.pmax) !== null && !(r.now <= n(F.pmax))) return false;
@@ -483,8 +486,13 @@
     const count = (k) => all.filter((r) => (k === "all" || r.tab === k) && (r.status === "open" || r.tab === "dip")).length;
     const chips = [["all", "All"], ...Object.entries(PICK_TABS).map(([k, v]) => [k, v[0]])].map(([k, l]) => `<button class="chip" data-pt="${k}" aria-pressed="${k === F.list}">${l} <span>${count(k)}</span></button>`).join("");
     const rows = filtered();
+    const byDate = {};
+    all.filter((r) => (F.list === "all" || r.tab === F.list) && (r.status === "open" || r.tab === "dip") && r.picked)
+      .forEach((r) => (byDate[r.picked] = (byDate[r.picked] || 0) + 1));
+    const dates = Object.keys(byDate).sort().reverse();
     let h = `<div class="chips">${chips}</div>
       <div class="filters">
+        <label>Picked on<select id="f-date"><option value="">All dates</option>${dates.map((d) => `<option value="${esc(d)}" ${d === F.date ? "selected" : ""}>${esc(fmtDate(d))} (${byDate[d]})</option>`).join("")}${F.date && !byDate[F.date] ? `<option value="${esc(F.date)}" selected>${esc(fmtDate(F.date))} (0)</option>` : ""}</select></label>
         <label>Sort<select id="f-sort">${Object.entries(SORTS).map(([k, v]) => `<option value="${k}" ${k === F.sort ? "selected" : ""}>${v[0]}</option>`).join("")}</select></label>
         <label>Search<input id="f-q" type="search" placeholder="Ticker or name" value="${esc(F.q)}"></label>
         <details class="more-f" ${F.pmin || F.pmax || F.cmin || F.umin ? "open" : ""}><summary>More filters${[F.pmin, F.pmax, F.cmin, F.umin].filter((x) => x !== "").length ? " •" : ""}</summary><div class="filters">
@@ -496,7 +504,7 @@
       </div>
       <p class="intro">${F.list === "all" ? "Every pick still running, from all scans." : esc(PICK_TABS[F.list][1])} Tap a ticker for its full page. Prices as of ${esc(WATCH && WATCH.as_of ? fmtDate(WATCH.as_of) + " " + WATCH.as_of.slice(11) : "the latest close")}.</p>`;
     if (!rows.length) return h + `<div class="card muted">No picks match these filters.</div>`;
-    h += `<div class="tbl"><table class="picks"><thead><tr><th class="l">Picked</th><th class="l">Stock</th><th>Price then</th><th>Price now</th><th>Since picked</th><th>Target</th><th>Stop</th><th>Confidence</th><th class="l">Status</th><th></th></tr></thead><tbody>`;
+    h += `<div class="tbl"><table class="picks"><thead><tr><th class="l">Picked</th><th class="l">Stock</th><th>Price then</th><th>Price now</th><th>Since picked</th><th>High since picked</th><th>Low since picked</th><th>Target</th><th>Stop</th><th>Confidence</th><th class="l">Status</th><th></th></tr></thead><tbody>`;
     rows.forEach((r, i) => {
       const key = "p:" + i, c = cur(r);
       ROWS[key] = r;
@@ -506,12 +514,14 @@
         <td data-l="Price then">${c}${price(r.entry)}</td>
         <td data-l="Price now">${c}${price(r.now)}<div class="nm">${esc(r.session && r.session !== "regular" ? r.session : "")}</div></td>
         <td data-l="Since picked" class="${cls(r.chg)}"><b>${pct(r.chg)}</b>${isNum(r.excess) ? `<div class="nm">${pct(r.excess)} vs mkt</div>` : ""}</td>
+        <td data-l="High since picked" data-sort="${isNum(r.high) && r.entry ? ((r.high / r.entry - 1) * 100).toFixed(2) : ""}">${isNum(r.high) ? `${c}${price(r.high)}<div class="nm up">${pct((r.high / r.entry - 1) * 100)}${r.high_date ? " · " + esc(fmtDate(r.high_date).replace(/, \d{4}$/, "")) : ""}</div>` : "–"}</td>
+        <td data-l="Low since picked" data-sort="${isNum(r.low) && r.entry ? ((r.low / r.entry - 1) * 100).toFixed(2) : ""}">${isNum(r.low) ? `${c}${price(r.low)}<div class="nm down">${pct((r.low / r.entry - 1) * 100)}${r.low_date ? " · " + esc(fmtDate(r.low_date).replace(/, \d{4}$/, "")) : ""}</div>` : "–"}</td>
         <td data-l="Target" class="up">${c}${price(r.target)}<div class="nm up">${pct(r.upside, 0)}</div></td>
         <td data-l="Stop" class="down">${c}${price(r.stop)}<div class="nm down">${pct(r.downside, 0)}</div></td>
         <td data-l="Confidence">${isNum(r.confidence) ? r.confidence + "%" : "–"}</td>
         <td class="l" data-l="Status" data-sort="${isNum(r.progress) ? r.progress.toFixed(1) : -1}">${statusCell(r)}</td>
         <td class="act">${r.status === "open" || r.tab === "dip" ? `<button class="btn sm" data-buy="${key}">+ Add</button>` : ""}</td></tr>
-        <tr class="pdetail" id="d-${i}" hidden><td colspan="10">${details(r, r.tab === "dip")}</td></tr>`;
+        <tr class="pdetail" id="d-${i}" hidden><td colspan="12">${details(r, r.tab === "dip")}</td></tr>`;
     });
     return h + `</tbody></table></div><p class="muted small">${rows.length} picks shown.</p>`;
   }
@@ -554,12 +564,14 @@
       : DF.sort === "best" ? (a, b) => (b.return_pct || 0) - (a.return_pct || 0) : (a, b) => (a.return_pct || 0) - (b.return_pct || 0));
     h += `<div class="filters"><label>Show<select id="df-list"><option value="all">All lists</option>${Object.entries(PICK_TABS).map(([k, v]) => `<option value="${k}" ${k === DF.list ? "selected" : ""}>${v[0]}</option>`).join("")}</select></label>
       <label>Sort<select id="df-sort">${[["new", "Most recently finished"], ["best", "Best return"], ["worst", "Worst return"]].map(([k, l]) => `<option value="${k}" ${k === DF.sort ? "selected" : ""}>${l}</option>`).join("")}</select></label></div>`;
-    h += `<div class="tbl"><table class="picks"><thead><tr><th class="l">Picked</th><th class="l">Stock</th><th>Price then</th><th>Exit price</th><th>Return</th><th>vs market</th><th class="l">Finished</th><th class="l">Result</th></tr></thead><tbody>${listed.map((p) => {
+    h += `<div class="tbl"><table class="picks"><thead><tr><th class="l">Picked</th><th class="l">Stock</th><th>Price then</th><th>Exit price</th><th>Return</th><th>vs market</th><th>High while running</th><th>Low while running</th><th class="l">Finished</th><th class="l">Result</th></tr></thead><tbody>${listed.map((p) => {
       const o = OUTCOMES[outcomeOf(p)];
       return `<tr class="prow"><td class="l" data-l="Picked" data-sort="${esc(p.date || "")}">${esc(fmtDate(p.date))}<div class="nm">${esc((PICK_TABS[p.tab] || [p.tab])[0])}</div></td>
         <td class="l stock"><a class="sym" href="${yahoo(p.symbol)}" target="_blank" rel="noopener">${esc(p.symbol)}</a><div class="nm">${esc(p.name || "")}</div></td>
         <td data-l="Price then">${price(p.entry)}</td><td data-l="Exit price">${price(p.exit_price)}</td>
         <td data-l="Return" class="${cls(p.return_pct)}"><b>${pct(p.return_pct)}</b></td><td data-l="vs market" class="${cls(p.excess_pct)}">${pct(p.excess_pct)}</td>
+        <td data-l="High while running">${isNum(p.high_since) ? `${price(p.high_since)}<div class="nm up">${pct((p.high_since / p.entry - 1) * 100)}</div>` : "–"}</td>
+        <td data-l="Low while running">${isNum(p.low_since) ? `${price(p.low_since)}<div class="nm down">${pct((p.low_since / p.entry - 1) * 100)}</div>` : "–"}</td>
         <td class="l" data-l="Finished" data-sort="${esc(p.exit_date || "")}">${esc(fmtDate(p.exit_date))}<div class="nm">${p.days_held ? p.days_held + " trading days" : ""}</div></td>
         <td class="l" data-l="Result" data-sort="${esc(p.return_pct ?? "")}"><span class="badge ${o[2]}">${o[0]} ${o[1]}</span></td></tr>`;
     }).join("")}</tbody></table></div>`;
@@ -588,11 +600,17 @@
     </div>`;
   }
 
+  function daysHeld(t) {
+    if (!t) return "";
+    const d = Math.floor((Date.now() - new Date(String(t).slice(0, 10) + "T12:00:00")) / 864e5);
+    return d <= 0 ? "today" : d === 1 ? "1 day ago" : d + " days ago";
+  }
   function holdingsTable(hs, mine) {
     if (!hs.length) return `<div class="card muted">${mine ? "Nothing here yet. Use “+ Add to my portfolio” on any pick, or the button above to add any stock." : "No open test trades right now."}</div>`;
-    return `<div class="tbl"><table class="hold"><thead><tr><th class="l">Stock</th><th>Bought</th><th>Now</th><th>Today</th><th>Gain / loss</th>${mine ? "" : "<th>Stop → Target</th>"}<th></th></tr></thead><tbody>${hs.map((r) => `<tr>
-      <td class="l"><a class="sym" href="${yahoo(r.symbol)}" target="_blank" rel="noopener">${esc(r.symbol)}</a><div class="nm">${num(r.qty, 2)} sh · ${esc(fmtDate(r.buy_time))}</div></td>
-      <td data-l="Bought">${cur(r)}${price(r.buy_price)}<div class="nm">${cad(r.cost_cad)}</div></td>
+    return `<div class="tbl"><table class="hold"><thead><tr><th class="l">Stock</th><th class="l">Bought on</th><th>Buy price</th><th>Now</th><th>Today</th><th>Gain / loss</th>${mine ? "" : "<th>Stop → Target</th>"}<th></th></tr></thead><tbody>${hs.map((r) => `<tr>
+      <td class="l"><a class="sym" href="${yahoo(r.symbol)}" target="_blank" rel="noopener">${esc(r.symbol)}</a><div class="nm">${num(r.qty, 2)} shares</div></td>
+      <td class="l" data-l="Bought on" data-sort="${esc(r.buy_time || "")}">${esc(fmtDate(r.buy_time))}<div class="nm">${daysHeld(r.buy_time)}</div></td>
+      <td data-l="Buy price">${cur(r)}${price(r.buy_price)}<div class="nm">${cad(r.cost_cad)}</div></td>
       <td data-l="Now">${cur(r)}${price(r.price)}<div class="nm">${esc(r.session === "regular" ? "" : r.session || "")}${isNum(r.ext_move_pct) && r.session !== "regular" ? " " + pct(r.ext_move_pct) : ""}</div></td>
       <td data-l="Today" class="${cls(r.day_change_pct)}">${pct(r.day_change_pct)}</td>
       <td data-l="Gain / loss" class="${cls(r.pnl_cad)}">${cadSigned(r.pnl_cad)}<div class="nm ${cls(r.pnl_pct)}">${pct(r.pnl_pct)}${isNum(r.excess_pct) ? " · " + pct(r.excess_pct) + " vs index" : ""}</div></td>
@@ -996,7 +1014,7 @@
       if (b.dataset.pt === F.list && page === "picks" && b.scrollIntoView) b.scrollIntoView({ block: "nearest", inline: "center" });
     });
     const bind = (id, key, ev = "change") => { const el = $(id); if (el) el.addEventListener(ev, () => { F[key] = el.type === "checkbox" ? el.checked : el.value; save(); render(); const again = $(id); if (again && ev === "input") { again.focus(); again.setSelectionRange && again.type === "search" && again.setSelectionRange(again.value.length, again.value.length); } }); };
-    bind("#f-sort", "sort"); bind("#f-q", "q", "input"); bind("#f-pmin", "pmin"); bind("#f-pmax", "pmax"); bind("#f-cmin", "cmin"); bind("#f-umin", "umin"); bind("#f-done", "done");
+    bind("#f-sort", "sort"); bind("#f-date", "date"); bind("#f-q", "q", "input"); bind("#f-pmin", "pmin"); bind("#f-pmax", "pmax"); bind("#f-cmin", "cmin"); bind("#f-umin", "umin"); bind("#f-done", "done");
     $$("[data-per]").forEach((b) => (b.onclick = () => { DF.period = b.dataset.per; render(); }));
     $$("tr[data-ev]").forEach((tr) => (tr.onclick = () => { const d = document.getElementById("ev-" + tr.dataset.ev); if (d) d.hidden = !d.hidden; }));
     $$("[data-miss]").forEach((b) => (b.onclick = () => { TR_MISS = b.dataset.miss; render(); }));

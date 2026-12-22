@@ -211,3 +211,21 @@ def test_turnaround_rule():
     assert turnaround.health(r)[0] is False                    # bankruptcy risk is filtered out
     lv = turnaround.levels(pd.concat([pd.Series({"close": 62.0}), f.loc["T"]]))
     assert lv["stop"] < 62 * 0.885 and lv["stop"] >= 62 * 0.8 - 1e-9 and lv["target"] > 62
+
+
+def test_high_low_since_pick():
+    from scanner.learning import _high_low
+    idx = pd.bdate_range("2026-01-05", periods=10)
+    H = pd.DataFrame({"A": [10, 11, 15, 12, 11, 10, 9, 13, 12, 11.0], "B": np.linspace(20, 29, 10)}, index=idx)
+    L = H - 1
+    hist = pd.DataFrame([
+        {"symbol": "A", "date": str(idx[1].date()), "status": "open", "exit_date": np.nan, "high_since": np.nan},
+        {"symbol": "B", "date": str(idx[0].date()), "status": "stop", "exit_date": str(idx[4].date()), "high_since": np.nan},
+    ])
+    for c in ("high_date", "low_since", "low_date"):
+        hist[c] = np.nan
+    hist[["high_date", "low_date"]] = hist[["high_date", "low_date"]].astype(object)
+    assert _high_low(hist, H, L) == 2
+    a, b = hist.iloc[0], hist.iloc[1]
+    assert a.high_since == 15 and a.high_date == str(idx[2].date()) and a.low_since == 8 and a.low_date == str(idx[6].date())
+    assert b.high_since == 24 and b.low_since == 20     # only bars after the pick, up to the exit date

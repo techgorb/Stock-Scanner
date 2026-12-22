@@ -29,9 +29,9 @@ ML_FEATURES = ["dist_sma20", "dist_sma50", "dist_sma200", "slope50", "slope200",
 PICK_COLS = ["id", "date", "tab", "horizon", "symbol", "name", "strategy", "regime", "entry", "target", "stop",
              "hold_days", "score", "confidence", "features", "status", "exit_date", "exit_price", "return_pct",
              "bench", "bench_return_pct", "excess_pct", "days_held", "cause_label",
-             "last_price", "last_checked", "progress_pct"]
+             "last_price", "last_checked", "progress_pct", "high_since", "high_date", "low_since", "low_date"]
 TEXT_COLS = ["id", "date", "tab", "horizon", "symbol", "name", "strategy", "regime", "features", "status", "exit_date",
-             "bench", "cause_label", "last_checked"]
+             "bench", "cause_label", "last_checked", "high_date", "low_date"]
 HALF_LIFE_DAYS = 180
 
 
@@ -207,6 +207,28 @@ def record_picks(new: list[dict]) -> pd.DataFrame:
     return out
 
 
+def _high_low(hist: pd.DataFrame, H: pd.DataFrame, L: pd.DataFrame) -> int:
+    """Highest and lowest price since each pick was made (until it finished), with the dates.
+    Open picks are refreshed every check; finished picks are filled in once."""
+    n = 0
+    for i, r in hist.iterrows():
+        sym = r.symbol
+        if sym not in H or sym not in L:
+            continue
+        if r.status != "open" and pd.notna(r.get("high_since")):
+            continue
+        start = pd.Timestamp(r.date)
+        end = pd.Timestamp(r.exit_date) if r.status != "open" and isinstance(r.exit_date, str) and r.exit_date else H.index[-1]
+        win = (H.index > start) & (H.index <= end)
+        hi, lo = H.loc[win, sym].dropna(), L.loc[win, sym].dropna()
+        if hi.empty or lo.empty:
+            continue
+        hist.loc[i, ["high_since", "high_date", "low_since", "low_date"]] = [
+            round(float(hi.max()), 4), str(hi.idxmax().date()), round(float(lo.min()), 4), str(lo.idxmin().date())]
+        n += 1
+    return n
+
+
 def evaluate_open(panel: dict[str, pd.DataFrame]) -> pd.DataFrame:
     """Close out open picks that hit target / stop / expiry. Uses bars AFTER the pick date."""
     hist = load_picks()
@@ -257,6 +279,7 @@ def evaluate_open(panel: dict[str, pd.DataFrame]) -> pd.DataFrame:
         hist.loc[i, ["last_price", "last_checked", "progress_pct"]] = [round(float(r.entry) * (1 + ret), 4), str(C.index[idx].date()),
                                                                        100.0 if st == "target" else (0.0 if st == "stop" else np.nan)]
         changed += 1
+    changed += _high_low(hist, H, L)
     if changed:
         hist.to_csv(PICKS_FILE, index=False)
     log.info("Evaluated picks: %d closed, %d still open", int(hist.status.isin(["target", "stop", "expired"]).sum()),
