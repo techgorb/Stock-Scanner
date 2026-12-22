@@ -266,6 +266,7 @@
       scan_days: DAY_NAMES.map(([k]) => k).filter((k) => $("#ad-d-" + k).checked),
       scan_session: ($('input[name="ad-sess"]:checked') || {}).value || "after_close",
       watch_sessions: WATCH_NAMES.map(([k]) => k).filter((k) => $("#ad-w-" + k).checked),
+      live_quotes: $("#ad-live") ? $("#ad-live").checked : true,
     };
     if (!getToken()) { setupDialog(); return; }
     ADM.msg = "Saving…"; render();
@@ -313,6 +314,7 @@
         <p class="small"><b>Scan time:</b></p><div class="radios"><label class="chk"><input type="radio" name="ad-sess" value="pre_market" ${st.scan_session === "pre_market" ? "checked" : ""}> Before the open (~7:45-8:45 AM ET)</label>
         <label class="chk"><input type="radio" name="ad-sess" value="after_close" ${st.scan_session !== "pre_market" ? "checked" : ""}> After the close (~5:15 PM ET)</label></div>
         <p class="small"><b>Daily price checks (Mon-Fri):</b></p>${WATCH_NAMES.map(([k, l]) => `<label class="chk"><input type="checkbox" id="ad-w-${k}" ${st.watch_sessions.includes(k) ? "checked" : ""}> ${l}</label>`).join("")}
+        <p class="small"><b>Near-live prices:</b></p><label class="chk"><input type="checkbox" id="ad-live" ${st.live_quotes !== false ? "checked" : ""}> Refresh prices every ~15 minutes on weekdays, 7 AM - 8 PM ET</label>
         <div class="mbtns"><button class="btn" id="ad-save">Save schedule</button></div>
         <p class="small muted">GitHub can start scheduled runs up to ~30-60 minutes late when it is busy.</p></div></div>
       ${healthHtml()}
@@ -640,7 +642,9 @@
 
   function todayPage() {
     const mine = group("manual"), app = group("auto"), m = DATA.market || {};
-    const spy = (m.rows || []).find((r) => r.symbol === "SPY");
+    const spy0 = (m.rows || []).find((r) => r.symbol === "SPY");
+    const spyq = WATCH && WATCH.quotes && WATCH.quotes.SPY;
+    const spy = spyq && isNum(spyq.change_pct) ? { chg_1d: spyq.change_pct } : spy0;
     let h = `<div class="stats">
       <div class="stat"><div class="l">My portfolio (gain/loss)</div><div class="v ${cls(mine.val - mine.cost)}">${cadSigned(mine.val - mine.cost)}</div><div class="l">today ${cadSigned(mine.day)}</div></div>
       <div class="stat"><div class="l">App's test portfolio (gain/loss)</div><div class="v ${cls(app.val - app.cost)}">${cadSigned(app.val - app.cost)}</div><div class="l">today ${cadSigned(app.day)}</div></div>
@@ -932,6 +936,51 @@
     const bt = DATA.learning && DATA.learning.backtest;
     if (bt && bt.by_strategy) h += `<details class="card"><summary><b>Historical test</b> (${bt.n_trades} simulated trades, ${bt.years} years)</summary><p class="small muted">${esc(bt.note)}</p><table class="mini"><tr><th class="l">Strategy</th><th>Trades</th><th>Hit target</th><th>Avg return</th></tr>${Object.entries(bt.by_strategy).map(([k, v]) => `<tr><td class="l">${esc(k.replace(/_/g, " "))}</td><td>${v.n}</td><td>${pct(v.target_rate * 100, 0, false)}</td><td class="${cls(v.avg_return_pct)}">${pct(v.avg_return_pct)}</td></tr>`).join("")}</table></details>`;
     return h;
+  }
+
+  // ------------------------------------------------------------------ near-live prices
+  // A GitHub job refreshes prices every ~15 minutes in market hours and publishes them to the "live" branch.
+  // The page re-reads that file every minute and updates prices in place (no page reload needed).
+  let LIVE = null;
+  const LIVE_URL = `https://raw.githubusercontent.com/${REPO}/live/quotes.json`;
+  async function refreshLive() {
+    let j = null;
+    try { const r = await fetch(LIVE_URL + "?t=" + Math.floor(Date.now() / 60000)); if (r.ok) j = await r.json(); } catch (e) { /* offline */ }
+    if (!j || !j.quotes) return;
+    const newer = !WATCH || !WATCH.as_of || String(j.as_of) > String(WATCH.as_of);
+    if (!newer || (LIVE && LIVE.as_of === j.as_of)) return;
+    LIVE = j;
+    WATCH = { ...(WATCH || {}), as_of: j.as_of, quotes: { ...((WATCH && WATCH.quotes) || {}), ...j.quotes } };
+    applyLiveToPortfolio();
+    liveLabel();
+    if (!["today", "picks", "mine", "app"].includes(page)) return;
+    const m = $("#modal");
+    if ((m && !m.hidden) || (document.activeElement && ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName))) return;
+    const open = $$("tr.pdetail:not([hidden]), .more:not([hidden])").map((e) => e.id);
+    const det = $$("details[open]").map((d, i) => i);
+    render();
+    open.forEach((id) => { const e = document.getElementById(id); if (e) e.hidden = false; });
+    $$("details").forEach((d, i) => { if (det.includes(i)) d.open = true; });
+  }
+  // portfolio rows carry the price of the last full price check: re-value them at the live price
+  function applyLiveToPortfolio() {
+    const hs = (PF && PF.summary && PF.summary.holdings) || [];
+    const q = (WATCH && WATCH.quotes) || {};
+    const fx = q["CAD=X"] && q["CAD=X"].price ? q["CAD=X"].price : null;
+    hs.forEach((h) => {
+      const x = q[h.symbol];
+      if (!x || !isNum(x.price) || !isNum(h.qty)) return;
+      const rate = h.currency === "USD" ? (fx || (h.value_cad && h.price ? h.value_cad / (h.qty * h.price) : 1)) : 1;
+      h.price = x.price; h.session = x.session;
+      h.value_cad = h.qty * x.price * rate;
+      h.pnl_cad = h.value_cad - (h.cost_cad || 0);
+      h.pnl_pct = h.buy_price ? (x.price / h.buy_price - 1) * 100 : h.pnl_pct;
+      if (isNum(x.change_pct)) h.day_change_pct = x.change_pct;
+    });
+  }
+  function liveLabel() {
+    const el = $("#livep");
+    if (el && LIVE) el.innerHTML = `<span class="dot"></span>Live prices ${esc(LIVE.as_of.slice(11))}`;
   }
 
   // ------------------------------------------------------------------ shell
@@ -1267,9 +1316,9 @@
   function header() {
     const m = DATA.market || {};
     $("#meta").innerHTML = `Picks from the scan on <b>${esc(fmtDate(DATA.generated_et))}</b>` +
-      (DATA.market_refreshed_et ? ` · prices checked ${esc(fmtDate(DATA.market_refreshed_et))} ${esc(DATA.market_refreshed_et.slice(11))}` : "");
+      (DATA.market_refreshed_et ? ` · last full check ${esc(fmtDate(DATA.market_refreshed_et))} ${esc(DATA.market_refreshed_et.slice(11))}` : "");
     const rc = m.risk_level === "high" ? "bad" : m.risk_level === "elevated" ? "warn" : "good";
-    $("#pills").innerHTML = `<span class="pill ${rc}" title="${esc(m.banner || "")}">Market risk: ${esc(m.risk_level || "–")}</span>`;
+    $("#pills").innerHTML = `<span class="pill live" id="livep" title="Prices refresh about every 15 minutes on weekdays, 7 AM - 8 PM ET"></span><span class="pill ${rc}" title="${esc(m.banner || "")}">Market risk: ${esc(m.risk_level || "–")}</span>`;
     if (m.risk_level === "high") { $("#banner").hidden = false; $("#banner").textContent = "⚠ " + (m.banner || "Market risk is high."); }
     $("#disclaimer").textContent = DATA.disclaimer;
     $("#tabs").innerHTML = GROUPS.map(([k, l]) => `<button role="tab" data-g="${k}">${l}</button>`).join("");
@@ -1298,6 +1347,8 @@
     } catch (e) { /* ignore */ }
     header();
     render();
+    refreshLive();
+    setInterval(refreshLive, 60000);
   }
   load();
 })();

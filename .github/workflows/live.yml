@@ -1,0 +1,41 @@
+name: Live prices
+
+# Every ~15 minutes on weekdays, 7 AM - 8 PM ET (pre-market, market hours and after-hours):
+# refreshes only the prices of running picks, holdings and benchmarks for the website.
+# No learning, no trading, no commits: the file goes to the "live" branch, which the page reads directly.
+on:
+  schedule:
+    - cron: "*/15 11-23 * * 1-5"
+    - cron: "*/15 0 * * 2-6"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: live-prices
+  cancel-in-progress: true
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Is it market time and switched on? (Admin panel settings)
+        id: guard
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; else python -m scanner.guard --live; fi
+      - name: Fetch prices
+        if: steps.guard.outputs.run == 'true'
+        run: python -m scanner.live
+      - name: Publish to the live branch
+        if: steps.guard.outputs.run == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/publish-live.sh

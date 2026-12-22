@@ -210,3 +210,8 @@ table.ideas td,table.ideas th{padding:7px 8px}
   .stat{padding:8px 10px}.stat .v{font-size:18px}
 }
 .nm.wrap{white-space:normal;overflow:visible;text-overflow:clip}
+
+.pill.live:empty{display:none}
+.pill.live .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--good);margin-right:6px;vertical-align:1px;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+@media (max-width:640px){.pills{display:flex}.pills .pill:not(.live){display:none}}

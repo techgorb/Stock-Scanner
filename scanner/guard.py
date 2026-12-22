@@ -17,7 +17,7 @@ from .config import DATA_DIR, ROOT
 SETTINGS_FILE = ROOT / "config" / "settings.json"
 DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 DEFAULTS = {"paused": False, "scan_days": ["mon", "thu"], "scan_session": "after_close",
-            "watch_sessions": ["pre_market", "midday", "after_close", "after_hours"]}
+            "watch_sessions": ["pre_market", "midday", "after_close", "after_hours"], "live_quotes": True}
 SCAN_WINDOWS = {"pre_market": ((7, 0), (9, 25)), "after_close": ((16, 25), (21, 0))}
 SESSION_LABEL = {"pre_market": "pre-market", "after_close": "after close"}
 
@@ -80,13 +80,21 @@ def watch_now() -> bool:
     return not s["paused"] and now.weekday() < 5 and watch_session(now) in s["watch_sessions"]
 
 
+def live_now(now=None) -> bool:
+    """Near-live price refresh: weekdays 7:00 AM - 8:00 PM ET, unless paused or switched off in Admin."""
+    s = settings()
+    now = now or _now()
+    return (not s["paused"] and s.get("live_quotes", True) and now.weekday() < 5
+            and (7, 0) <= (now.hour, now.minute) < (20, 0))
+
+
 def decide() -> bool:      # kept for compatibility
     return scan_now()
 
 
 if __name__ == "__main__":
     mode = sys.argv[1] if len(sys.argv) > 1 else "--scan"
-    ok = {"--scan": scan_now, "--scan-due": scan_due, "--watch": watch_now}[mode]()
+    ok = {"--scan": scan_now, "--scan-due": scan_due, "--watch": watch_now, "--live": live_now}[mode]()
     print("run" if ok else "skip")
     out = os.environ.get("GITHUB_OUTPUT")
     if out:
