@@ -215,3 +215,11 @@ table.ideas td,table.ideas th{padding:7px 8px}
 .pill.live .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--good);margin-right:6px;vertical-align:1px;animation:pulse 2s infinite}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
 @media (max-width:640px){.pills{display:flex}.pills .pill:not(.live){display:none}}
+/* wider layout: use more of large screens; tighter table cells so wide tables fit without sideways scrolling */
+.wrap-w,main,footer,.tabs{max-width:1560px}
+.banner{max-width:1528px}
+@media (min-width:900px){
+  th,td{padding:8px 7px}
+  table.picks td.stock .nm,table.hold td .nm{max-width:170px;white-space:normal}
+  table.picks .bar{min-width:70px}
+}
