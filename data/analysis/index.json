@@ -1,5 +1,12 @@
 [
 {
+"symbol": "ATEN",
+"name": "A10 Networks, Inc.",
+"verdict": "Buy candidate",
+"generated_et": "2026-12-23 11:38 ET",
+"requested": null
+},
+{
 "symbol": "TSLL",
 "name": "Direxion Daily TSLA Bull 2X Shares",
 "verdict": "Avoid for now",
