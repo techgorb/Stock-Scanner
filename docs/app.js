@@ -1097,8 +1097,22 @@
     return v.length ? Math.max(...v) : null;
   }
 
+  function livePx(sym, det) {
+    const q = WATCH && WATCH.quotes && WATCH.quotes[sym];
+    const dlast = det ? last(det) : null, dday = det ? String(det.updated || "").slice(0, 10) : "";
+    if (q && isNum(q.price) && (!dday || String(q.time || "").slice(0, 10) >= dday))
+      return { price: q.price, when: `${fmtDate(q.time)} ${String(q.time || "").slice(11)}${q.session && q.session !== "regular" ? " · " + q.session : ""}` };
+    return { price: dlast, when: det ? `${fmtDate(det.updated)} close` : "" };
+  }
+  // a Dip & Reversal stock that has not reached "Buy signal" yet is a watch-list idea, not a buy
+  function dipStage(ctx) {
+    const p = ctx.pick;
+    if (p && ["target", "stop", "expired"].includes(p.status)) return null;
+    return (ctx.row && ctx.row.tab === "dip" && ctx.row.stage) || (p && p.tab === "dip" && p.status !== "open" ? p.status : null);
+  }
   function advice(ctx, det) {
-    const p = ctx.pick, now = det ? last(det) : p && p.now, t = (det && det.tech) || {};
+    const p = ctx.pick, t = (det && det.tech) || {};
+    const lp = livePx(ctx.sym, det).price, now = isNum(lp) ? lp : p && p.now;
     const own = ctx.mine || ctx.app;
     const entry = own ? own.buy_price : p && p.entry, target = (p && p.target) || (own && own.target), stop = (p && p.stop) || (own && own.stop);
     if (p && ["target", "stop", "expired"].includes(p.status)) return ["", "This pick is finished (" + ({ target: "reached its target", stop: "hit its stop", expired: "its holding period ended" }[p.status]) + "). It is no longer an active idea."];
@@ -1118,9 +1132,9 @@
     if (isNum(t.dist_sma50) && t.dist_sma50 < 0 && now < entry && p && /momentum|breakout|earnings/.test(p.strategy || ""))
       return ["warn", "The upward trend is weakening (price fell below its 50-day average and below the entry). Consider exiting early or tightening the stop."];
     if (gainR >= 1) return ["good", `Working well (${pct(chg)}). Hold, and consider moving the stop up to the entry price (${price(entry)}) so this trade can no longer turn into a loss.`];
-    const stage = (ctx.row && ctx.row.tab === "dip" && ctx.row.stage) || (p && p.tab === "dip" && p.status !== "open" ? p.status : null);
+    const stage = dipStage(ctx);
     if (!own && stage && stage !== "Buy signal")
-      return ["warn", `Watch only for now: this dip has not confirmed a turn yet (stage: ${stage}). Wait for the "Buy signal" stage (a reversal on strong volume) before buying. Planned entry ${price(entry)}, stop ${price(stop)}.`];
+      return ["warn", `Watch only for now: this dip has not confirmed a turn yet (stage: ${stage}). Being a little above the planned entry is not enough: wait for the "Buy signal" stage (a strong up day on heavy volume, back above its short-term averages) before buying. Planned entry ${price(entry)}, stop ${price(stop)}. The stage is re-checked at every morning scan.`];
     if (!own && p && p.status === "open") {
       if (now <= entry * 1.03 && now >= stop * 1.05) return ["good", `Buy zone: the price (${price(now)}) is still close to the suggested entry (${price(entry)}). The plan still works: target ${price(target)}, stop ${price(stop)}.`];
       if (now > entry * 1.05) return ["warn", `The price has already run up ${pct(chg)} since it was picked. Buying now gives less upside and more risk. Consider waiting for a pullback towards ${price(entry)}.`];
@@ -1128,7 +1142,7 @@
     return ["", `Hold. The trade is within its plan: ${pct(chg)} so far, ${num(Math.max(0, Math.min(100, (100 * (now - stop)) / (target - stop))), 0)}% of the way from stop to target.`];
   }
 
-  function chartSvg(det, lines, pickDate) {
+  function chartSvg(det, lines, pickDate, markLabel) {
     const d = det.dates, c = det.close, n = c.length;
     const sma = c.map((_, i) => (i >= 49 ? c.slice(i - 49, i + 1).reduce((a, b) => a + b, 0) / 50 : null));
     const vals = c.concat(lines.map((l) => l.v)).filter(isNum);
@@ -1138,7 +1152,7 @@
     const path = (arr) => arr.map((v, i) => (v === null ? null : `${x(i).toFixed(1)},${y(v).toFixed(1)}`)).filter(Boolean).join(" ");
     let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" class="chart" role="img" aria-label="price chart with entry, target and stop">`;
     const pi = pickDate ? d.findIndex((v) => v >= pickDate) : -1;
-    if (pi >= 0) svg += `<rect x="${x(pi)}" y="${T}" width="${x(n - 1) - x(pi)}" height="${H - T - B}" fill="var(--accent)" opacity=".06"/><line x1="${x(pi)}" x2="${x(pi)}" y1="${T}" y2="${H - B}" stroke="var(--muted)" stroke-dasharray="3 3"/><text x="${x(pi) + 3}" y="${T + 10}" class="cl">picked</text>`;
+    if (pi >= 0) svg += `<rect x="${x(pi)}" y="${T}" width="${x(n - 1) - x(pi)}" height="${H - T - B}" fill="var(--accent)" opacity=".06"/><line x1="${x(pi)}" x2="${x(pi)}" y1="${T}" y2="${H - B}" stroke="var(--muted)" stroke-dasharray="3 3"/><text x="${x(pi) + 3}" y="${T + 10}" class="cl">${esc(markLabel || "picked")}</text>`;
     for (const l of lines) if (isNum(l.v)) svg += `<line x1="${L}" x2="${W - R}" y1="${y(l.v)}" y2="${y(l.v)}" stroke="${l.c}" stroke-dasharray="${l.dash || "6 4"}" stroke-width="1.3"/><text x="${W - R + 4}" y="${y(l.v) + 4}" class="cl" style="fill:${l.c}">${l.t} ${price(l.v)}</text>`;
     svg += `<polyline fill="none" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="2 3" points="${path(sma)}"/>`;
     svg += `<polyline fill="none" stroke="var(--ink)" stroke-width="1.8" points="${path(c)}"/>`;
@@ -1216,7 +1230,10 @@
     const det = DETAIL_CACHE[sym] || (DETAIL_CACHE[sym] = await getJSON(`data/details/${encodeURIComponent(sym)}.json`));
     const r = ctx.row || {}, p = ctx.pick, own = ctx.mine || ctx.app, an = ctx.analysis;
     const c = isCad(sym) ? "C$" : "US$";
-    const now = det ? last(det) : (p && p.now) || r.price;
+    const lp = livePx(sym, det);
+    const now = isNum(lp.price) ? lp.price : (p && p.now) || r.price;
+    const stage = dipStage(ctx), watchOnly = !own && stage && stage !== "Buy signal";
+    const flagged = (p && p.picked) || r.picked_on;
     const entry = own ? own.buy_price : (p && p.entry) || r.entry;
     const target = (p && p.target) || r.target || (own && own.target), stop = (p && p.stop) || r.stop || (own && own.stop);
     let [acls, atext] = advice(ctx, det);
@@ -1226,18 +1243,18 @@
     if (showTrail) atext += ` Suggested stop now: ${price(trail)} (raised from ${price(stop)}; ${tnote}). A stop that only moves up locks in gains.`;
     if (own && own.stop_note && own.stop0 && isNum(own.stop) && own.stop > own.stop0) atext += ` The app already raised this position's stop to ${price(own.stop)} (${own.stop_note}).`;
     let h = `<div class="sheet-h"><div><span class="sym">${esc(sym)}</span> <span class="nm" style="display:inline">${esc(r.name || (p && p.name) || (an && an.name) || "")}</span>
-        <div class="nm">${esc(r.sector || "")}${p ? " · " + esc((PICK_TABS[p.tab] || [p.tab])[0]) + " pick from " + esc(fmtDate(p.picked)) : ""}${own ? " · in " + (ctx.mine ? "your portfolio" : "the app's test portfolio") : ""}</div></div>
+        <div class="nm">${esc(r.sector || "")}${watchOnly ? ` · Dip &amp; Reversal <b>watch list</b> since ${esc(fmtDate(flagged))} <span class="badge ${stage === "Setting up" ? "warn" : ""}">${esc(stage)}</span>` : p ? " · " + esc((PICK_TABS[p.tab] || [p.tab])[0]) + " pick from " + esc(fmtDate(p.picked)) : ""}${own ? " · in " + (ctx.mine ? "your portfolio" : "the app's test portfolio") : ""}</div></div>
         <button class="btn sm ghost" data-close>✕</button></div>
-      <div class="levels"><div><span>Price now</span><b>${c}${price(now)}</b>${det ? `<i class="muted">${esc(fmtDate(det.updated))}</i>` : ""}</div>
-        <div><span>${own ? "Bought at" : "Price when picked"}</span><b>${c}${price(entry)}</b>${isNum(now) && isNum(entry) ? `<i class="${cls(now - entry)}">${pct((now / entry - 1) * 100)}</i>` : ""}</div>
+      <div class="levels"><div><span>Price now</span><b>${c}${price(now)}</b>${lp.when ? `<i class="muted">${esc(lp.when)}</i>` : ""}</div>
+        <div><span>${own ? "Bought at" : watchOnly ? "Planned entry (not bought)" : "Price when picked"}</span><b>${c}${price(entry)}</b>${isNum(now) && isNum(entry) ? `<i class="${cls(now - entry)}">${pct((now / entry - 1) * 100)}${watchOnly ? " vs plan" : ""}</i>` : ""}</div>
         ${isNum(target) || isNum(stop) ? `<div><span>Target</span><b class="up">${price(target)}</b>${isNum(target) && isNum(now) ? `<i class="up">${pct((target / now - 1) * 100, 0)} from here</i>` : ""}<span style="margin-top:4px">Stop</span><b class="down">${price(stop)}</b></div>` : `<div><span>Target / stop</span><b class="muted">none set</b></div>`}</div>
       <div class="advice ${acls}"><b>What to do now:</b> ${esc(atext)}</div>`;
     const lines = [{ v: entry, c: "var(--accent)", t: "entry" }, { v: target, c: "var(--good)", t: "target" }, { v: stop, c: "var(--bad)", t: "stop" }];
     if (showTrail) lines.push({ v: trail, c: "var(--warn)", t: "new stop", dash: "2 3" });
-    h += det ? chartSvg(det, lines, p && p.picked)
+    h += det ? chartSvg(det, lines, (p && p.picked) || (watchOnly ? flagged : null), watchOnly ? "flagged" : "picked")
       : `<p class="muted small">Chart data for this stock appears after the next daily check.</p>`;
     const why = r.reason || (p && p.reason) || (an && an.verdict_text);
-    if (why || p) h += `<h3>Why it was picked</h3><p>${esc(why || "This pick's detailed reasons are no longer stored. Run a fresh analysis below.")}</p>`;
+    if (why || p) h += `<h3>${watchOnly ? "Why it is on the watch list" : "Why it was picked"}</h3><p>${esc(why || "This pick's detailed reasons are no longer stored. Run a fresh analysis below.")}</p>`;
     else if (ctx.mine) h += `<h3>Why it is here</h3><p>You added it to your portfolio yourself on ${esc(fmtDate(ctx.mine.buy_time))}. It is not on the scanner's current lists; tap "Run a fresh full analysis" for the scanner's view.</p>`;
     if (r.strategy_label || (p && p.strategy)) h += `<p class="small muted">Strategy: ${esc(r.strategy_label || String(p.strategy).replace(/_/g, " "))}${isNum((p && p.confidence) || r.confidence) ? ` · confidence ${(p && p.confidence) || r.confidence}%` : ""}${r.hold ? ` · planned hold ${esc(r.hold)}` : ""}${p && p.until ? ` (until ${esc(fmtDate(p.until))})` : ""}</p>`;
     if ((r.warnings || []).length) h += `<ul class="warns">${r.warnings.map((w) => `<li>⚠ ${esc(w)}</li>`).join("")}</ul>`;
