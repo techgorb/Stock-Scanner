@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-22",
+ "updated": "2026-12-23",
  "source": "Events and stock stories written from the assistant's knowledge (2021 - early 2026); every one is checked against real prices here. Rules are tested on 5+ years of daily prices for the most-traded stocks (note: only stocks that still trade are included, which flatters rules that buy beaten-down stocks).",
  "stats": {
   "events": 74,
