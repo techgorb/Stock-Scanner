@@ -1147,13 +1147,17 @@
     const sma = c.map((_, i) => (i >= 49 ? c.slice(i - 49, i + 1).reduce((a, b) => a + b, 0) / 50 : null));
     const vals = c.concat(lines.map((l) => l.v)).filter(isNum);
     const mn = Math.min(...vals), mx = Math.max(...vals), pad = (mx - mn) * 0.06 || 1;
-    const W = 640, H = 250, L = 4, R = 74, T = 8, B = 22;
+    const W = 640, H = 250, L = 4, R = 96, T = 8, B = 22;
     const x = (i) => L + (i / (n - 1)) * (W - L - R), y = (v) => T + (1 - (v - (mn - pad)) / (mx - mn + 2 * pad)) * (H - T - B);
     const path = (arr) => arr.map((v, i) => (v === null ? null : `${x(i).toFixed(1)},${y(v).toFixed(1)}`)).filter(Boolean).join(" ");
     let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" class="chart" role="img" aria-label="price chart with entry, target and stop">`;
     const pi = pickDate ? d.findIndex((v) => v >= pickDate) : -1;
-    if (pi >= 0) svg += `<rect x="${x(pi)}" y="${T}" width="${x(n - 1) - x(pi)}" height="${H - T - B}" fill="var(--accent)" opacity=".06"/><line x1="${x(pi)}" x2="${x(pi)}" y1="${T}" y2="${H - B}" stroke="var(--muted)" stroke-dasharray="3 3"/><text x="${x(pi) + 3}" y="${T + 10}" class="cl">${esc(markLabel || "picked")}</text>`;
-    for (const l of lines) if (isNum(l.v)) svg += `<line x1="${L}" x2="${W - R}" y1="${y(l.v)}" y2="${y(l.v)}" stroke="${l.c}" stroke-dasharray="${l.dash || "6 4"}" stroke-width="1.3"/><text x="${W - R + 4}" y="${y(l.v) + 4}" class="cl" style="fill:${l.c}">${l.t} ${price(l.v)}</text>`;
+    if (pi >= 0) svg += `<rect x="${x(pi)}" y="${T}" width="${x(n - 1) - x(pi)}" height="${H - T - B}" fill="var(--accent)" opacity=".06"/><line x1="${x(pi)}" x2="${x(pi)}" y1="${T}" y2="${H - B}" stroke="var(--muted)" stroke-dasharray="3 3"/><text x="${x(pi) - 3}" y="${T + 10}" class="cl" text-anchor="end">${esc(markLabel || "picked")}</text>`;
+    const lab = lines.filter((l) => isNum(l.v)).map((l) => ({ ...l, ly: y(l.v) + 4 })).sort((a, b) => a.ly - b.ly);
+    for (let i = 1; i < lab.length; i++) if (lab[i].ly - lab[i - 1].ly < 12) lab[i].ly = lab[i - 1].ly + 12;
+    const over = lab.length ? lab[lab.length - 1].ly - (H - B) : 0;
+    if (over > 0) lab.forEach((l) => (l.ly -= over));
+    for (const l of lab) svg += `<line x1="${L}" x2="${W - R}" y1="${y(l.v)}" y2="${y(l.v)}" stroke="${l.c}" stroke-dasharray="${l.dash || "6 4"}" stroke-width="1.3"/><text x="${W - R + 4}" y="${l.ly}" class="cl" style="fill:${l.c}">${l.t} ${price(l.v)}</text>`;
     svg += `<polyline fill="none" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="2 3" points="${path(sma)}"/>`;
     svg += `<polyline fill="none" stroke="var(--ink)" stroke-width="1.8" points="${path(c)}"/>`;
     svg += `<circle cx="${x(n - 1)}" cy="${y(c[n - 1])}" r="3.5" fill="var(--accent)"/>`;
@@ -1251,7 +1255,10 @@
       <div class="advice ${acls}"><b>What to do now:</b> ${esc(atext)}</div>`;
     const lines = [{ v: entry, c: "var(--accent)", t: "entry" }, { v: target, c: "var(--good)", t: "target" }, { v: stop, c: "var(--bad)", t: "stop" }];
     if (showTrail) lines.push({ v: trail, c: "var(--warn)", t: "new stop", dash: "2 3" });
-    h += det ? chartSvg(det, lines, (p && p.picked) || (watchOnly ? flagged : null), watchOnly ? "flagged" : "picked")
+    let cdet = det;
+    const lq = WATCH && WATCH.quotes && WATCH.quotes[sym], lday = lq && String(lq.time || "").slice(0, 10);
+    if (det && lq && isNum(lq.price) && lday && lday > det.dates[det.dates.length - 1]) cdet = { ...det, dates: det.dates.concat([lday]), close: det.close.concat([lq.price]) };
+    h += det ? chartSvg(cdet, lines, (p && p.picked) || (watchOnly ? flagged : null), watchOnly ? "flagged" : "picked")
       : `<p class="muted small">Chart data for this stock appears after the next daily check.</p>`;
     const why = r.reason || (p && p.reason) || (an && an.verdict_text);
     if (why || p) h += `<h3>${watchOnly ? "Why it is on the watch list" : "Why it was picked"}</h3><p>${esc(why || "This pick's detailed reasons are no longer stored. Run a fresh analysis below.")}</p>`;
