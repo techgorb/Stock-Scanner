@@ -1,8 +1,8 @@
 {
-"checked": "2026-12-23 12:35 ET",
+"checked": "2026-12-23 16:48 ET",
 "counts": {
-"ok": 49,
-"warn": 5,
+"ok": 50,
+"warn": 4,
 "fail": 0
 },
 "checks": [
@@ -94,7 +94,7 @@
 "area": "Global risk",
 "check": "Risk score & market mood",
 "status": "ok",
-"detail": "risk 20.6, mood sideways_low, 7 components"
+"detail": "risk 19.9, mood sideways_low, 7 components"
 },
 {
 "area": "Global risk",
@@ -112,13 +112,13 @@
 "area": "Global risk",
 "check": "Market refreshed today",
 "status": "ok",
-"detail": "last refresh 2026-12-23 12:35 ET"
+"detail": "last refresh 2026-12-23 16:44 ET"
 },
 {
 "area": "Sentiment",
 "check": "Fear vs greed gauge",
 "status": "ok",
-"detail": "66/100 Greed, 7 gauges"
+"detail": "68/100 Greed, 7 gauges"
 },
 {
 "area": "Sentiment",
@@ -256,13 +256,13 @@
 "area": "Theme radar",
 "check": "Themes tracked",
 "status": "ok",
-"detail": "27 themes, updated 2026-12-23 12:50"
+"detail": "27 themes, updated 2026-12-23 21:48"
 },
 {
 "area": "Theme radar",
 "check": "News buzz measured (Finnhub)",
-"status": "warn",
-"detail": "0% of themes have news-buzz counts"
+"status": "ok",
+"detail": "96% of themes have news-buzz counts"
 },
 {
 "area": "Theme radar",
@@ -274,37 +274,37 @@
 "area": "Daily tracking",
 "check": "Open picks checked against prices",
 "status": "ok",
-"detail": "100% of 158 open picks (older than 1 day) checked in the last 2 trading days"
+"detail": "100% of 155 open picks (older than 1 day) checked in the last 2 trading days"
 },
 {
 "area": "Daily tracking",
 "check": "Finished picks scored",
 "status": "ok",
-"detail": "9 finished picks scored so far"
+"detail": "12 finished picks scored so far"
 },
 {
 "area": "Daily tracking",
 "check": "Live prices (incl. pre/after-hours)",
 "status": "ok",
-"detail": "163 live quotes at 2026-12-23 12:35 ET"
+"detail": "162 live quotes at 2026-12-23 16:48 ET"
 },
 {
 "area": "Daily tracking",
 "check": "Daily summary written",
 "status": "ok",
-"detail": "last summary 2026-12-23 12:35 ET"
+"detail": "last summary 2026-12-23 16:48 ET"
 },
 {
 "area": "Stock pages",
 "check": "Chart data for the stock pages",
 "status": "ok",
-"detail": "158 stocks have chart data"
+"detail": "157 stocks have chart data"
 },
 {
 "area": "Portfolios",
 "check": "Portfolios revalued today",
 "status": "ok",
-"detail": "last valued 2026-12-23 12:35 ET"
+"detail": "last valued 2026-12-23 16:44 ET"
 },
 {
 "area": "Portfolios",
