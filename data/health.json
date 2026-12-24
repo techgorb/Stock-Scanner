@@ -1,8 +1,8 @@
 {
-"checked": "2026-12-24 12:31 ET",
+"checked": "2026-12-24 16:48 ET",
 "counts": {
-"ok": 49,
-"warn": 5,
+"ok": 50,
+"warn": 4,
 "fail": 0
 },
 "checks": [
@@ -94,7 +94,7 @@
 "area": "Global risk",
 "check": "Risk score & market mood",
 "status": "ok",
-"detail": "risk 9.7, mood bull_low, 7 components"
+"detail": "risk 9.5, mood bull_low, 7 components"
 },
 {
 "area": "Global risk",
@@ -112,7 +112,7 @@
 "area": "Global risk",
 "check": "Market refreshed today",
 "status": "ok",
-"detail": "last refresh 2026-12-24 12:30 ET"
+"detail": "last refresh 2026-12-24 16:43 ET"
 },
 {
 "area": "Sentiment",
@@ -212,9 +212,9 @@
 },
 {
 "area": "Past events",
-"check": "Stock event check (BTAI)",
+"check": "Stock event check (SLGL)",
 "status": "ok",
-"detail": "0 big moves, 0% explained by company news or the market"
+"detail": "1 big moves, 100% explained by company news or the market"
 },
 {
 "area": "Turnaround",
@@ -256,13 +256,13 @@
 "area": "Theme radar",
 "check": "Themes tracked",
 "status": "ok",
-"detail": "27 themes, updated 2026-12-24 13:16"
+"detail": "27 themes, updated 2026-12-24 21:48"
 },
 {
 "area": "Theme radar",
 "check": "News buzz measured (Finnhub)",
-"status": "warn",
-"detail": "0% of themes have news-buzz counts"
+"status": "ok",
+"detail": "96% of themes have news-buzz counts"
 },
 {
 "area": "Theme radar",
@@ -286,13 +286,13 @@
 "area": "Daily tracking",
 "check": "Live prices (incl. pre/after-hours)",
 "status": "ok",
-"detail": "183 live quotes at 2026-12-24 12:31 ET"
+"detail": "183 live quotes at 2026-12-24 16:48 ET"
 },
 {
 "area": "Daily tracking",
 "check": "Daily summary written",
 "status": "ok",
-"detail": "last summary 2026-12-24 12:31 ET"
+"detail": "last summary 2026-12-24 16:48 ET"
 },
 {
 "area": "Stock pages",
@@ -304,7 +304,7 @@
 "area": "Portfolios",
 "check": "Portfolios revalued today",
 "status": "ok",
-"detail": "last valued 2026-12-24 12:30 ET"
+"detail": "last valued 2026-12-24 16:43 ET"
 },
 {
 "area": "Portfolios",
