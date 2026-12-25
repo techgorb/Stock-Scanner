@@ -1,5 +1,5 @@
 {
-"checked": "2026-12-24 16:48 ET",
+"checked": "2026-12-24 19:04 ET",
 "counts": {
 "ok": 50,
 "warn": 4,
@@ -94,7 +94,7 @@
 "area": "Global risk",
 "check": "Risk score & market mood",
 "status": "ok",
-"detail": "risk 9.5, mood bull_low, 7 components"
+"detail": "risk 18.5, mood sideways_low, 7 components"
 },
 {
 "area": "Global risk",
@@ -112,13 +112,13 @@
 "area": "Global risk",
 "check": "Market refreshed today",
 "status": "ok",
-"detail": "last refresh 2026-12-24 16:43 ET"
+"detail": "last refresh 2026-12-24 19:04 ET"
 },
 {
 "area": "Sentiment",
 "check": "Fear vs greed gauge",
 "status": "ok",
-"detail": "73/100 Greed, 7 gauges"
+"detail": "69/100 Greed, 7 gauges"
 },
 {
 "area": "Sentiment",
@@ -212,9 +212,9 @@
 },
 {
 "area": "Past events",
-"check": "Stock event check (SLGL)",
+"check": "Stock event check (DEFI.NE)",
 "status": "ok",
-"detail": "1 big moves, 100% explained by company news or the market"
+"detail": "0 big moves, 0% explained by company news or the market"
 },
 {
 "area": "Turnaround",
@@ -274,7 +274,7 @@
 "area": "Daily tracking",
 "check": "Open picks checked against prices",
 "status": "ok",
-"detail": "100% of 159 open picks (older than 1 day) checked in the last 2 trading days"
+"detail": "100% of 161 open picks (older than 1 day) checked in the last 2 trading days"
 },
 {
 "area": "Daily tracking",
@@ -286,13 +286,13 @@
 "area": "Daily tracking",
 "check": "Live prices (incl. pre/after-hours)",
 "status": "ok",
-"detail": "183 live quotes at 2026-12-24 16:48 ET"
+"detail": "183 live quotes at 2026-12-24 19:04 ET"
 },
 {
 "area": "Daily tracking",
 "check": "Daily summary written",
 "status": "ok",
-"detail": "last summary 2026-12-24 16:48 ET"
+"detail": "last summary 2026-12-24 19:04 ET"
 },
 {
 "area": "Stock pages",
@@ -304,7 +304,7 @@
 "area": "Portfolios",
 "check": "Portfolios revalued today",
 "status": "ok",
-"detail": "last valued 2026-12-24 16:43 ET"
+"detail": "last valued 2026-12-24 19:04 ET"
 },
 {
 "area": "Portfolios",
