@@ -1,8 +1,8 @@
 {
-"checked": "2026-12-25 12:29 ET",
+"checked": "2026-12-25 16:46 ET",
 "counts": {
-"ok": 49,
-"warn": 5,
+"ok": 50,
+"warn": 4,
 "fail": 0
 },
 "checks": [
@@ -112,7 +112,7 @@
 "area": "Global risk",
 "check": "Market refreshed today",
 "status": "ok",
-"detail": "last refresh 2026-12-25 12:29 ET"
+"detail": "last refresh 2026-12-25 16:42 ET"
 },
 {
 "area": "Sentiment",
@@ -256,13 +256,13 @@
 "area": "Theme radar",
 "check": "Themes tracked",
 "status": "ok",
-"detail": "27 themes, updated 2026-12-25 12:42"
+"detail": "27 themes, updated 2026-12-25 21:46"
 },
 {
 "area": "Theme radar",
 "check": "News buzz measured (Finnhub)",
-"status": "warn",
-"detail": "0% of themes have news-buzz counts"
+"status": "ok",
+"detail": "96% of themes have news-buzz counts"
 },
 {
 "area": "Theme radar",
@@ -286,13 +286,13 @@
 "area": "Daily tracking",
 "check": "Live prices (incl. pre/after-hours)",
 "status": "ok",
-"detail": "196 live quotes at 2026-12-25 12:29 ET"
+"detail": "196 live quotes at 2026-12-25 16:46 ET"
 },
 {
 "area": "Daily tracking",
 "check": "Daily summary written",
 "status": "ok",
-"detail": "last summary 2026-12-25 12:29 ET"
+"detail": "last summary 2026-12-25 16:46 ET"
 },
 {
 "area": "Stock pages",
@@ -304,7 +304,7 @@
 "area": "Portfolios",
 "check": "Portfolios revalued today",
 "status": "ok",
-"detail": "last valued 2026-12-25 12:29 ET"
+"detail": "last valued 2026-12-25 16:41 ET"
 },
 {
 "area": "Portfolios",
