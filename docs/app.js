@@ -902,6 +902,29 @@
     return `<div class="card"><h3>${esc(title)}</h3><table class="mini"><tr><th class="l"></th><th>Picks</th><th>Hit target</th><th>Avg return</th></tr>${rows.map(([k, v]) => `<tr><td class="l">${esc(k.replace(/_/g, " "))}</td><td>${v.n}</td><td>${pct(v.hit_rate * 100, 0, false)}</td><td class="${cls(v.avg_return)}">${pct(v.avg_return)}</td></tr>`).join("")}</table></div>`;
   }
 
+  // returns by confidence band: running picks at the near-live price, finished picks at their exit
+  function confidenceTable() {
+    let all = [];
+    try { all = allPicks().filter((r) => isNum(r.confidence) && isNum(r.chg) && (r.status === "open" || ["target", "stop", "expired"].includes(r.status))); } catch (e) { return ""; }
+    if (!all.length) return "";
+    const fin = ((TRACK && TRACK.picks) || []).filter((p) => ["target", "stop", "expired"].includes(p.status) && isNum(p.confidence));
+    const bands = [["Under 40%", 0, 40], ["40-44%", 40, 45], ["45-49%", 45, 50], ["50-54%", 50, 55], ["55% and up", 55, 101]];
+    const med = (a) => { const b = a.slice().sort((x, y) => x - y); return b.length ? (b.length % 2 ? b[(b.length - 1) / 2] : (b[b.length / 2 - 1] + b[b.length / 2]) / 2) : null; };
+    const rows = bands.map(([l, lo, hi]) => {
+      const g = all.filter((r) => r.confidence >= lo && r.confidence < hi), f = fin.filter((p) => p.confidence >= lo && p.confidence < hi);
+      const rets = g.map((r) => r.chg), ex = g.filter((r) => isNum(r.excess)).map((r) => r.excess);
+      return { l, n: g.length, avg: rets.length ? rets.reduce((a, b) => a + b, 0) / rets.length : null, med: med(rets),
+        prof: rets.length ? (100 * rets.filter((x) => x > 0).length) / rets.length : null, ex: ex.length ? ex.reduce((a, b) => a + b, 0) / ex.length : null,
+        nf: f.length, hit: f.length ? (100 * f.filter((p) => p.status === "target").length) / f.length : null };
+    }).filter((r) => r.n);
+    return `<h2>Returns by confidence</h2><p class="intro">Does a higher confidence really mean better results? Every pick so far, grouped by the confidence it was given. Running picks use the near-live price.</p>
+      ${info("Confidence is the estimated chance of reaching the target before the stop, not a forecast of the size of the gain. If it works, higher bands should show more picks in profit and more targets hit. Small groups (under ~30 picks) are mostly noise.")}
+      <div class="tbl"><table class="mcards"><thead><tr><th class="l">Confidence</th><th>Picks</th><th>Avg return</th><th>Median</th><th>In profit</th><th>vs market</th><th>Finished</th><th>Hit target</th></tr></thead><tbody>${rows.map((r) => `<tr>
+        <td class="l c-main"><b>${esc(r.l)}</b></td><td data-l="Picks">${r.n}</td><td data-l="Avg return" class="${cls(r.avg)}">${pct(r.avg)}</td><td data-l="Median" class="${cls(r.med)}">${pct(r.med)}</td>
+        <td data-l="In profit">${isNum(r.prof) ? num(r.prof, 0) + "%" : "–"}</td><td data-l="vs market" class="${cls(r.ex)}">${isNum(r.ex) ? pct(r.ex) : "–"}</td>
+        <td data-l="Finished">${r.nf}</td><td data-l="Hit target">${isNum(r.hit) ? num(r.hit, 0) + "%" : "–"}</td></tr>`).join("")}</tbody></table></div>`;
+  }
+
   function trackPage() {
     const s = (TRACK && TRACK.summary) || {}, o = s.overall || {}, on = s.open_now || {};
     let h = `<p class="intro">Every pick is followed until it reaches its target, its stop or its time limit, and compared with the market over the same days.</p><div class="stats">
@@ -910,6 +933,7 @@
       <div class="stat"><div class="l">Reached target</div><div class="v">${isNum(o.hit_rate) ? pct(o.hit_rate * 100, 0, false) : "–"}</div></div>
       <div class="stat"><div class="l">Beat the market</div><div class="v ${cls(o.avg_excess)}">${isNum(o.avg_excess) ? pct(o.avg_excess) : "–"}</div><div class="l">average, finished picks</div></div></div>`;
     if (!s.n_closed) h += `<div class="card muted">No picks have finished yet. Short-term picks usually finish within 1-4 weeks.</div>`;
+    h += confidenceTable();
     h += `<div class="grid">${statTable("By strategy", s.by_strategy)}${statTable("By list", s.by_tab)}${statTable("By market mood", s.by_regime)}</div>`;
     const L = DATA.learning || {};
     const w = L.weights || {}, reg = (DATA.market || {}).regime;
