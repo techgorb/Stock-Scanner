@@ -41,7 +41,7 @@
   const PAGES = GROUPS.flatMap(([, , subs]) => subs);
   const groupOf = (p) => (GROUPS.find(([, , subs]) => subs.some(([k]) => k === p)) || GROUPS[0])[0];
   const LAST = {};   // last page used in each section
-  let DATA = null, TRACK = null, PF = null, REPORTS = null, WATCH = null, EVH = null, HEALTH = null, MHIST = null, THEMES = null;
+  let DATA = null, TRACK = null, PF = null, REPORTS = null, WATCH = null, EVH = null, HEALTH = null, MHIST = null, THEMES = null, REASONS = null, UPDATES = null;
   let HF = { type: "", q: "", pat: "" };
   let page = "today";
   function go(p) {
@@ -377,9 +377,14 @@
     return h;
   }
 
+  function updateBox(u) {
+    if (!u) return "";
+    return `<div class="advice ${u.level === "warn" ? "bad" : u.level === "watch" ? "warn" : u.level === "good" ? "good" : ""}"><b>Latest update</b> <span class="muted small">${esc(fmtDate(u.time || UPDATES.as_of))} ${esc(String(u.time || "").slice(11))}</span><br>${esc(u.text)}
+      ${(u.news || []).length ? `<ul class="small">${u.news.map((n) => `<li>${n.url ? `<a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.title)}</a>` : esc(n.title)} <span class="muted">${esc(fmtDate(n.date))}</span></li>`).join("")}</ul>` : ""}</div>`;
+  }
   function details(r, dip) {
     const kv = (k, v) => (v === null || v === undefined || v === "" || v === "–" ? "" : `<div><span>${k}</span>${v}</div>`);
-    let h = `<p class="reason">${esc(r.reason || "")}</p>`;
+    let h = updateBox(r.update) + `<p class="reason">${esc(r.reason || "")}</p>`;
     if (r.etf) h += etfDetails(r.etf);
     if ((r.warnings || []).length > 1) h += `<ul class="warns">${r.warnings.map((w) => `<li>⚠ ${esc(w)}</li>`).join("")}</ul>`;
     if (dip) {
@@ -422,13 +427,14 @@
       const q = quotes[p.symbol] || {};
       const open = p.status === "open";
       const now = open ? (isNum(q.price) ? q.price : isNum(p.last_price) ? p.last_price : p.entry) : p.exit_price;
-      out.push({ ...(L || {}), symbol: p.symbol, name: (L && L.name) || p.name, tab: p.tab, picked: p.date, entry: p.entry, target: p.target,
+      const keep = (REASONS && REASONS[p.id]) || {};
+      out.push({ ...keep, ...(L || {}), id: p.id, symbol: p.symbol, name: (L && L.name) || p.name || keep.name, tab: p.tab, picked: p.date, entry: p.entry, target: p.target,
         stop: p.stop, confidence: isNum(p.confidence) ? p.confidence : L && L.confidence, strategy: p.strategy, status: p.status,
         now, nowTime: open ? q.time || p.last_checked : p.exit_date, session: open ? q.session : "",
         chg: isNum(now) && p.entry ? (now / p.entry - 1) * 100 : null, excess: p.excess_pct,
         upside: p.entry ? (p.target / p.entry - 1) * 100 : null, downside: p.entry ? (p.stop / p.entry - 1) * 100 : null,
         until: holdUntil(p.date, p.hold_days), progress: isNum(now) && p.target > p.stop ? (100 * (now - p.stop)) / (p.target - p.stop) : null,
-        reason: (L && L.reason) || "", inLatest: !!L,
+        reason: (L && L.reason) || keep.reason || "", inLatest: !!L, update: UPDATES && UPDATES.updates ? UPDATES.updates[p.id] : null,
         high: open && isNum(now) ? Math.max(isNum(p.high_since) ? p.high_since : now, now) : p.high_since, high_date: p.high_date,
         low: open && isNum(now) ? Math.min(isNum(p.low_since) ? p.low_since : now, now) : p.low_since, low_date: p.low_date });
       if (L) L._listed = true;
@@ -479,7 +485,8 @@
     if (r.status === "target") return `<span class="badge good">✅ target hit</span>`;
     if (r.status === "stop") return `<span class="badge bad">❌ stopped</span>`;
     if (r.status === "expired") return `<span class="badge">⏱ time up</span>`;
-    return isNum(r.progress) ? `<div class="bar" title="${num(r.progress, 0)}% of the way from stop to target"><i style="width:${Math.max(0, Math.min(100, r.progress))}%"></i></div><div class="nm">until ${esc(fmtDate(r.until))}</div>` : "";
+    const u = r.update, um = u && u.level !== "ok" ? `<span class="badge ${u.level === "warn" ? "bad" : u.level === "good" ? "good" : "warn"}" title="${esc(u.text)}">${u.level === "warn" ? "⚠ check" : u.level === "good" ? "near target" : "watch"}</span> ` : "";
+    return um + (isNum(r.progress) ? `<div class="bar" title="${num(r.progress, 0)}% of the way from stop to target"><i style="width:${Math.max(0, Math.min(100, r.progress))}%"></i></div><div class="nm">until ${esc(fmtDate(r.until))}</div>` : "");
   }
 
   function picksPage() {
@@ -1277,7 +1284,7 @@
       <div class="levels"><div><span>Price now</span><b>${c}${price(now)}</b>${lp.when ? `<i class="muted">${esc(lp.when)}</i>` : ""}</div>
         <div><span>${own ? "Bought at" : watchOnly ? "Planned entry (not bought)" : "Price when picked"}</span><b>${c}${price(entry)}</b>${isNum(now) && isNum(entry) ? `<i class="${cls(now - entry)}">${pct((now / entry - 1) * 100)}${watchOnly ? " vs plan" : ""}</i>` : ""}</div>
         ${isNum(target) || isNum(stop) ? `<div><span>Target</span><b class="up">${price(target)}</b>${isNum(target) && isNum(now) ? `<i class="up">${pct((target / now - 1) * 100, 0)} from here</i>` : ""}<span style="margin-top:4px">Stop</span><b class="down">${price(stop)}</b></div>` : `<div><span>Target / stop</span><b class="muted">none set</b></div>`}</div>
-      <div class="advice ${acls}"><b>What to do now:</b> ${esc(atext)}</div>`;
+      <div class="advice ${acls}"><b>What to do now:</b> ${esc(atext)}</div>${updateBox(p && p.update)}`;
     const lines = [{ v: entry, c: "var(--accent)", t: "entry" }, { v: target, c: "var(--good)", t: "target" }, { v: stop, c: "var(--bad)", t: "stop" }];
     if (showTrail) lines.push({ v: trail, c: "var(--warn)", t: "new stop", dash: "2 3" });
     let cdet = det;
@@ -1285,7 +1292,7 @@
     if (det && lq && isNum(lq.price) && lday && lday > det.dates[det.dates.length - 1]) cdet = { ...det, dates: det.dates.concat([lday]), close: det.close.concat([lq.price]) };
     h += det ? chartSvg(cdet, lines, (p && p.picked) || (watchOnly ? flagged : null), watchOnly ? "flagged" : "picked")
       : `<p class="muted small">Chart data for this stock appears after the next daily check.</p>`;
-    const why = r.reason || (p && p.reason) || (an && an.verdict_text);
+    const why = r.reason || (p && p.reason) || (p && REASONS && REASONS[p.id] && REASONS[p.id].reason) || (an && an.verdict_text);
     if (why || p) h += `<h3>${watchOnly ? "Why it is on the watch list" : "Why it was picked"}</h3><p>${esc(why || "This pick's detailed reasons are no longer stored. Run a fresh analysis below.")}</p>`;
     else if (ctx.mine) h += `<h3>Why it is here</h3><p>You added it to your portfolio yourself on ${esc(fmtDate(ctx.mine.buy_time))}. It is not on the scanner's current lists; tap "Run a fresh full analysis" for the scanner's view.</p>`;
     if (r.strategy_label || (p && p.strategy)) h += `<p class="small muted">Strategy: ${esc(r.strategy_label || String(p.strategy).replace(/_/g, " "))}${isNum((p && p.confidence) || r.confidence) ? ` · confidence ${(p && p.confidence) || r.confidence}%` : ""}${r.hold ? ` · planned hold ${esc(r.hold)}` : ""}${p && p.until ? ` (until ${esc(fmtDate(p.until))})` : ""}</p>`;
@@ -1397,10 +1404,10 @@
   async function load() {
     try {
       const bust = "?t=" + Date.now();
-      const res = await Promise.all(["latest", "track_record", "portfolio", "daily_reports", "watch", "event_history", "health", "market_history", "themes"].map((f) => fetch(`data/${f}.json` + bust)));
+      const res = await Promise.all(["latest", "track_record", "portfolio", "daily_reports", "watch", "event_history", "health", "market_history", "themes", "pick_reasons", "pick_updates"].map((f) => fetch(`data/${f}.json` + bust)));
       if (!res[0].ok) throw new Error("latest.json " + res[0].status);
       DATA = await res[0].json();
-      [TRACK, PF, REPORTS, WATCH, EVH, HEALTH, MHIST, THEMES] = await Promise.all(res.slice(1).map((r) => (r.ok ? r.json().catch(() => null) : null)));
+      [TRACK, PF, REPORTS, WATCH, EVH, HEALTH, MHIST, THEMES, REASONS, UPDATES] = await Promise.all(res.slice(1).map((r) => (r.ok ? r.json().catch(() => null) : null)));
     } catch (e) {
       $("#main").innerHTML = `<div class="card">No results yet. They appear after the first scan runs.<br><span class="muted small">${esc(e.message)}</span></div>`;
       $("#meta").textContent = "";

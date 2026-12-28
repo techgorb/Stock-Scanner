@@ -239,7 +239,8 @@ def run() -> dict:
     watch_syms |= set(hist.loc[hist.status == "open", "symbol"])
     for tab, rows in latest.get("tabs", {}).items():
         watch_syms |= {r["symbol"] for r in rows[:15]}
-    quotes = paper.live_quotes(sorted(watch_syms | set(BENCH)))
+    from .breadth import US_SECTORS
+    quotes = paper.live_quotes(sorted(watch_syms | set(BENCH) | set(US_SECTORS)))
     log.info("Live quotes for %d symbols", len(quotes))
     # 3) paper trading
     trade_notes = paper.apply_pending(pf, quotes) + paper.fill_orders(pf, quotes) + auto_trade(pf, latest, quotes)
@@ -301,6 +302,16 @@ def run() -> dict:
             theme_lines.append("Leading themes now: " + ", ".join(hot[:6]) + ".")
     except Exception as e:
         log.warning("theme radar failed: %s", e)
+    # 4e) "Latest update" note for every running pick (comments only; picks are not changed)
+    update_lines = []
+    try:
+        from . import pick_updates
+        pu = pick_updates.build(hist, quotes, _load(DATA_DIR / "themes.json", {}))
+        for v in pu["updates"].values():
+            if v["level"] == "warn" or (v["level"] == "watch" and len(update_lines) < 8):
+                update_lines.append(f"{v['symbol']}: {v['text']}")
+    except Exception as e:
+        log.warning("pick updates failed: %s", e)
     # 5) watch list file + daily report
     alerts_by_sym = {}
     for p in latest.get("tabs", {}).values():
@@ -313,6 +324,8 @@ def run() -> dict:
     rep = build_report(pf_sum, prev, quotes, hist, trade_notes, pick_notes, mac, prev_mac)
     if theme_lines:
         rep["sections"].setdefault("market", []).extend(theme_lines)
+    if update_lines:
+        rep["sections"].setdefault("alerts", []).extend(update_lines[:10])
     reports.append(rep)
     REPORTS_FILE.write_text(json.dumps(reports[-120:], indent=0, default=str))
     tr = learning.track_record(hist)
