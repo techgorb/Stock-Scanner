@@ -1,5 +1,5 @@
 {
-"checked": "2026-12-28 12:37 ET",
+"checked": "2026-12-28 12:47 ET",
 "counts": {
 "ok": 49,
 "warn": 5,
@@ -10,13 +10,13 @@
 "area": "Full scan",
 "check": "Whole market scanned",
 "status": "ok",
-"detail": "15,386 listings, 5,778 liquid enough to trade"
+"detail": "15,386 listings, 5,782 liquid enough to trade"
 },
 {
 "area": "Full scan",
 "check": "Picks are recent",
 "status": "ok",
-"detail": "last full scan 2026-12-28 12:01 ET"
+"detail": "last full scan 2026-12-28 12:31 ET"
 },
 {
 "area": "Full scan",
@@ -52,13 +52,13 @@
 "area": "Earnings",
 "check": "Earnings dates known",
 "status": "ok",
-"detail": "65% of picks have a next earnings date"
+"detail": "68% of picks have a next earnings date"
 },
 {
 "area": "Data sources",
 "check": "FINNHUB_API_KEY",
 "status": "ok",
-"detail": "working: 135 ok / 0 failed"
+"detail": "working: 8 ok / 0 failed"
 },
 {
 "area": "Data sources",
@@ -70,7 +70,7 @@
 "area": "Data sources",
 "check": "ALPHAVANTAGE_API_KEY",
 "status": "ok",
-"detail": "working: 1 ok / 0 failed"
+"detail": "working: 2 ok / 0 failed"
 },
 {
 "area": "Data sources",
@@ -82,19 +82,19 @@
 "area": "Data sources",
 "check": "SEC_USER_AGENT",
 "status": "ok",
-"detail": "working: 13 ok / 0 failed"
+"detail": "unused: 0 ok / 0 failed"
 },
 {
 "area": "Data sources",
 "check": "Yahoo Finance (no key)",
 "status": "warn",
-"detail": "rejected: 0 ok / 37 failed (known provider limit, backups cover it)"
+"detail": "rejected: 0 ok / 38 failed (known provider limit, backups cover it)"
 },
 {
 "area": "Global risk",
 "check": "Risk score & market mood",
 "status": "ok",
-"detail": "risk 18.5, mood sideways_low, 7 components"
+"detail": "risk 18.6, mood sideways_low, 7 components"
 },
 {
 "area": "Global risk",
@@ -112,7 +112,7 @@
 "area": "Global risk",
 "check": "Market refreshed today",
 "status": "ok",
-"detail": "last refresh 2026-12-28 12:37 ET"
+"detail": "last refresh 2026-12-28 12:47 ET"
 },
 {
 "area": "Sentiment",
@@ -124,7 +124,7 @@
 "area": "Sentiment",
 "check": "News tone of the market",
 "status": "ok",
-"detail": "news tone 0.547"
+"detail": "news tone 0.549"
 },
 {
 "area": "Sectors",
@@ -136,7 +136,7 @@
 "area": "Sectors",
 "check": "Sector strength used in ranking",
 "status": "ok",
-"detail": "100% of picks scored; average sector strength of picks 0.60 (0.5 = average sector)"
+"detail": "100% of picks scored; average sector strength of picks 0.63 (0.5 = average sector)"
 },
 {
 "area": "Global risk",
@@ -160,13 +160,13 @@
 "area": "Learning",
 "check": "Success model trained this week",
 "status": "ok",
-"detail": "64,627 examples, accuracy 0.5891 (0.5 = guessing); active"
+"detail": "64,627 examples, accuracy 0.5964 (0.5 = guessing); active"
 },
 {
 "area": "Learning",
 "check": "Strategy trust updated",
 "status": "ok",
-"detail": "last update 2026-12-28T17:28Z"
+"detail": "last update 2026-12-28T17:46Z"
 },
 {
 "area": "Learning",
@@ -178,7 +178,7 @@
 "area": "ETFs",
 "check": "Fund holdings looked through",
 "status": "ok",
-"detail": "89% of ETF picks have their holdings"
+"detail": "100% of ETF picks have their holdings"
 },
 {
 "area": "Dip & Reversal",
@@ -286,25 +286,25 @@
 "area": "Daily tracking",
 "check": "Live prices (incl. pre/after-hours)",
 "status": "ok",
-"detail": "204 live quotes at 2026-12-28 12:37 ET"
+"detail": "207 live quotes at 2026-12-28 12:47 ET"
 },
 {
 "area": "Daily tracking",
 "check": "Daily summary written",
 "status": "ok",
-"detail": "last summary 2026-12-28 12:37 ET"
+"detail": "last summary 2026-12-28 12:47 ET"
 },
 {
 "area": "Stock pages",
 "check": "Chart data for the stock pages",
 "status": "ok",
-"detail": "199 stocks have chart data"
+"detail": "202 stocks have chart data"
 },
 {
 "area": "Portfolios",
 "check": "Portfolios revalued today",
 "status": "ok",
-"detail": "last valued 2026-12-28 12:37 ET"
+"detail": "last valued 2026-12-28 12:47 ET"
 },
 {
 "area": "Portfolios",
