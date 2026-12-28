@@ -1,8 +1,8 @@
 {
-"checked": "2026-12-28 12:47 ET",
+"checked": "2026-12-28 13:08 ET",
 "counts": {
-"ok": 49,
-"warn": 5,
+"ok": 50,
+"warn": 4,
 "fail": 0
 },
 "checks": [
@@ -10,13 +10,13 @@
 "area": "Full scan",
 "check": "Whole market scanned",
 "status": "ok",
-"detail": "15,386 listings, 5,782 liquid enough to trade"
+"detail": "15,386 listings, 5,785 liquid enough to trade"
 },
 {
 "area": "Full scan",
 "check": "Picks are recent",
 "status": "ok",
-"detail": "last full scan 2026-12-28 12:31 ET"
+"detail": "last full scan 2026-12-28 12:50 ET"
 },
 {
 "area": "Full scan",
@@ -58,19 +58,19 @@
 "area": "Data sources",
 "check": "FINNHUB_API_KEY",
 "status": "ok",
-"detail": "working: 8 ok / 0 failed"
+"detail": "working: 4 ok / 0 failed"
 },
 {
 "area": "Data sources",
 "check": "FMP_API_KEY",
 "status": "warn",
-"detail": "rejected: 0 ok / 6 failed (known provider limit, backups cover it)"
+"detail": "rejected: 0 ok / 5 failed (known provider limit, backups cover it)"
 },
 {
 "area": "Data sources",
 "check": "ALPHAVANTAGE_API_KEY",
 "status": "ok",
-"detail": "working: 2 ok / 0 failed"
+"detail": "working: 1 ok / 0 failed"
 },
 {
 "area": "Data sources",
@@ -88,13 +88,13 @@
 "area": "Data sources",
 "check": "Yahoo Finance (no key)",
 "status": "warn",
-"detail": "rejected: 0 ok / 38 failed (known provider limit, backups cover it)"
+"detail": "rejected: 0 ok / 37 failed (known provider limit, backups cover it)"
 },
 {
 "area": "Global risk",
 "check": "Risk score & market mood",
 "status": "ok",
-"detail": "risk 18.6, mood sideways_low, 7 components"
+"detail": "risk 18.5, mood sideways_low, 7 components"
 },
 {
 "area": "Global risk",
@@ -112,7 +112,7 @@
 "area": "Global risk",
 "check": "Market refreshed today",
 "status": "ok",
-"detail": "last refresh 2026-12-28 12:47 ET"
+"detail": "last refresh 2026-12-28 13:08 ET"
 },
 {
 "area": "Sentiment",
@@ -153,20 +153,20 @@
 {
 "area": "Learning",
 "check": "'What's working now' used in ranking",
-"status": "warn",
-"detail": "12 traits measured; average fit of picks 0.47 (0.5 = average stock)"
+"status": "ok",
+"detail": "12 traits measured; average fit of picks 0.53 (0.5 = average stock)"
 },
 {
 "area": "Learning",
 "check": "Success model trained this week",
 "status": "ok",
-"detail": "64,627 examples, accuracy 0.5964 (0.5 = guessing); active"
+"detail": "64,627 examples, accuracy 0.5815 (0.5 = guessing); active"
 },
 {
 "area": "Learning",
 "check": "Strategy trust updated",
 "status": "ok",
-"detail": "last update 2026-12-28T17:46Z"
+"detail": "last update 2026-12-28T18:08Z"
 },
 {
 "area": "Learning",
@@ -286,25 +286,25 @@
 "area": "Daily tracking",
 "check": "Live prices (incl. pre/after-hours)",
 "status": "ok",
-"detail": "207 live quotes at 2026-12-28 12:47 ET"
+"detail": "206 live quotes at 2026-12-28 13:08 ET"
 },
 {
 "area": "Daily tracking",
 "check": "Daily summary written",
 "status": "ok",
-"detail": "last summary 2026-12-28 12:47 ET"
+"detail": "last summary 2026-12-28 13:08 ET"
 },
 {
 "area": "Stock pages",
 "check": "Chart data for the stock pages",
 "status": "ok",
-"detail": "202 stocks have chart data"
+"detail": "201 stocks have chart data"
 },
 {
 "area": "Portfolios",
 "check": "Portfolios revalued today",
 "status": "ok",
-"detail": "last valued 2026-12-28 12:47 ET"
+"detail": "last valued 2026-12-28 13:08 ET"
 },
 {
 "area": "Portfolios",
