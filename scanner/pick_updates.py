@@ -25,7 +25,7 @@ UPDATES_FILE = DATA_DIR / "pick_updates.json"
 
 # which sectors / themes a kind of market news usually touches (word "exposed": the direction depends on the news)
 EXPOSURE = {
-    "War / geopolitics": {"down": {"Travel & airlines", "Consumer Cyclical"}, "up": {"Defence", "Oil & gas", "Energy", "Gold & silver"}},
+    "War / geopolitics": {"down": {"Travel & airlines"}, "up": {"Defence", "Oil & gas", "Energy", "Gold & silver"}},
     "Oil / energy": {"down": {"Travel & airlines"}, "up": {"Energy", "Oil & gas"}},
     "Tariffs / trade": {"down": {"Consumer Cyclical", "Industrials", "Shoppers & retail", "China stocks", "AI chips", "Technology"}, "up": set()},
     "Fed / interest rates": {"down": {"Real Estate", "Utilities", "Housing & homebuilders", "Regional banks"}, "up": set()},
@@ -147,7 +147,8 @@ def build(hist: pd.DataFrame, quotes: dict, themes: dict | None = None) -> dict:
             since = max(date.fromisoformat(str(p.date)), date.today() - timedelta(days=5))
         except ValueError:
             since = date.today() - timedelta(days=5)
-        news = _company_news(sym, since)
+        from .event_history import _about
+        news = [n for n in _company_news(sym, since) if _about(n["title"], sym, info.get("name") or getattr(p, "name", None))]
         if news:
             from .event_history import STOCK_CAUSES, classify
             kinds = [k for k in classify([n["title"] for n in news], STOCK_CAUSES) if k != "Other"][:3]
@@ -159,9 +160,11 @@ def build(hist: pd.DataFrame, quotes: dict, themes: dict | None = None) -> dict:
         groups = set(sym_themes.get(sym, [])) | ({sector} if sector else set())
         for c in causes:
             ex = EXPOSURE.get(c) or {}
-            hit = groups & (ex.get("down", set()) | ex.get("up", set()))
-            if hit:
-                parts.append(f"Exposed to today's {c.lower()} news through {', '.join(sorted(hit))}.")
+            dn, up = groups & ex.get("down", set()), groups & ex.get("up", set())
+            if dn:
+                parts.append(f"Exposed to today's {c.lower()} news: {', '.join(sorted(dn))} stocks usually fall on news like this.")
+            if up:
+                parts.append(f"Exposed to today's {c.lower()} news: {', '.join(sorted(up))} stocks often gain on news like this.")
         for t in sym_themes.get(sym, []):
             st = theme_status.get(t)
             if st in ("Hot", "Cooling", "Weak"):
