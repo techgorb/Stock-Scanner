@@ -31,6 +31,9 @@ TABS = {"short": "Short term", "medium": "Medium term", "long": "Long term", "et
 # 200-day average (+1.6% vs the S&P 500 every 3 months, ahead in 5 of 6 years) than with income funds mixed in (+0.15%).
 INCOME_ETF = re.compile(r"covered call|premium|income|yield|bond|treasury|t-bill|money market|aggregate|corporate|municipal|preferred|"
                         r"utilit|low vol|minimum vol|min vol|dividend|infrastructure|cash|short term|ultra.?short|floating", re.I)
+# not stock funds: single-stock / weekly-pay products, futures-based commodity funds, crypto, bullion, volatility products
+NONSTOCK_ETF = re.compile(r"weekly ?pay|single.?stock|\b\d(\.\d+)?x\b|commodit|futures|oil fund|gas fund|\blp\b|bitcoin|ethereum|ether\b|crypto|"
+                          r"gold trust|silver trust|physical|bullion|freight|volatility|vix", re.I)
 DIP_SECTOR_CAP = 5      # at most 5 Dip & Reversal stocks from one sector (same returns in a 6-year test, far less concentration)
 
 
@@ -380,7 +383,8 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
     spec_c = list(pre.loc[snap.index[snap.bucket == "speculative"]].nlargest(40).index)
     etf_all = snap[snap.bucket == "etf"]
     is_inc = etf_all.uname.astype(str).str.contains(INCOME_ETF)
-    eq = etf_all[~is_inc & (etf_all.dist_sma200 > 0)]
+    non_stock = etf_all.uname.astype(str).str.contains(NONSTOCK_ETF)
+    eq = etf_all[~is_inc & ~non_stock & (etf_all.dist_sma200 > 0)]
     etf_c = list(eq.mom_12_1.dropna().nlargest(45).index)
     etf_c += [x for x in pre.loc[etf_all.index[is_inc]].nlargest(20).index if x not in etf_c]
     pass2 = cand + spec_c
@@ -474,7 +478,7 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
     profs = etf.fetch_profiles(etf_c)
     etf_info = {s: etf.analyze(s, _s(feat.at[s, "uname"]) or s, profs.get(s) or {}, snap, fs1["technical"]) for s in etf_c}
     inc_c = [x for x in etf_c if INCOME_ETF.search(str(feat.at[x, "uname"]))]
-    eq_c = [x for x in etf_c if x not in inc_c]
+    eq_c = [x for x in etf_c if x not in inc_c and not NONSTOCK_ETF.search(str(feat.at[x, "uname"]))]
     out_tabs["etf"] = score_tab(etfs.loc[eq_c], sig_e.loc[eq_c], fsc.loc[eq_c], "etf", "medium",
                                 ["momentum_12_1"], weights, regime, mac, earn, model, close,
                                 sector_cap=TOP_N, etf_info=etf_info, fit_w=fit_w, trait_labels=trait_labels)
