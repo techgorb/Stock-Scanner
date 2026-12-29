@@ -1,8 +1,8 @@
 {
-"checked": "2026-12-28 19:10 ET",
+"checked": "2026-12-29 07:47 ET",
 "counts": {
-"ok": 51,
-"warn": 3,
+"ok": 50,
+"warn": 4,
 "fail": 0
 },
 "checks": [
@@ -10,19 +10,19 @@
 "area": "Full scan",
 "check": "Whole market scanned",
 "status": "ok",
-"detail": "15,386 listings, 5,785 liquid enough to trade"
+"detail": "15,388 listings, 5,805 liquid enough to trade"
 },
 {
 "area": "Full scan",
 "check": "Picks are recent",
 "status": "ok",
-"detail": "last full scan 2026-12-28 12:50 ET"
+"detail": "last full scan 2026-12-29 07:26 ET"
 },
 {
 "area": "Full scan",
 "check": "Every list has picks",
 "status": "ok",
-"detail": "short 14, medium 8, long 12, etf 9, income 2, speculative 6, dip 25, turnaround 10"
+"detail": "short 15, medium 8, long 12, etf 9, income 2, speculative 4, dip 25, turnaround 10"
 },
 {
 "area": "Company data",
@@ -52,49 +52,49 @@
 "area": "Earnings",
 "check": "Earnings dates known",
 "status": "ok",
-"detail": "68% of picks have a next earnings date"
+"detail": "59% of picks have a next earnings date"
 },
 {
 "area": "Data sources",
 "check": "FINNHUB_API_KEY",
 "status": "ok",
-"detail": "working: 4 ok / 0 failed"
+"detail": "working: 330 ok / 0 failed"
 },
 {
 "area": "Data sources",
 "check": "FMP_API_KEY",
 "status": "warn",
-"detail": "rejected: 0 ok / 5 failed (known provider limit, backups cover it)"
+"detail": "rejected: 0 ok / 6 failed (known provider limit, backups cover it)"
 },
 {
 "area": "Data sources",
 "check": "ALPHAVANTAGE_API_KEY",
 "status": "ok",
-"detail": "working: 1 ok / 0 failed"
+"detail": "unused: 0 ok / 0 failed"
 },
 {
 "area": "Data sources",
 "check": "FRED_API_KEY",
 "status": "ok",
-"detail": "unused: 0 ok / 0 failed"
+"detail": "working: 5 ok / 0 failed"
 },
 {
 "area": "Data sources",
 "check": "SEC_USER_AGENT",
 "status": "ok",
-"detail": "unused: 0 ok / 0 failed"
+"detail": "working: 191 ok / 0 failed"
 },
 {
 "area": "Data sources",
 "check": "Yahoo Finance (no key)",
 "status": "warn",
-"detail": "rejected: 0 ok / 37 failed (known provider limit, backups cover it)"
+"detail": "rejected: 0 ok / 38 failed (known provider limit, backups cover it)"
 },
 {
 "area": "Global risk",
 "check": "Risk score & market mood",
 "status": "ok",
-"detail": "risk 18.0, mood sideways_low, 7 components"
+"detail": "risk 18.9, mood sideways_low, 7 components"
 },
 {
 "area": "Global risk",
@@ -112,19 +112,19 @@
 "area": "Global risk",
 "check": "Market refreshed today",
 "status": "ok",
-"detail": "last refresh 2026-12-28 19:07 ET"
+"detail": "last refresh 2026-12-29 07:47 ET"
 },
 {
 "area": "Sentiment",
 "check": "Fear vs greed gauge",
 "status": "ok",
-"detail": "65/100 Greed, 7 gauges"
+"detail": "61/100 Greed, 7 gauges"
 },
 {
 "area": "Sentiment",
 "check": "News tone of the market",
 "status": "ok",
-"detail": "news tone 0.549"
+"detail": "news tone 0.55"
 },
 {
 "area": "Sectors",
@@ -136,7 +136,7 @@
 "area": "Sectors",
 "check": "Sector strength used in ranking",
 "status": "ok",
-"detail": "100% of picks scored; average sector strength of picks 0.63 (0.5 = average sector)"
+"detail": "100% of picks scored; average sector strength of picks 0.62 (0.5 = average sector)"
 },
 {
 "area": "Global risk",
@@ -160,13 +160,13 @@
 "area": "Learning",
 "check": "Success model trained this week",
 "status": "ok",
-"detail": "64,627 examples, accuracy 0.5815 (0.5 = guessing); active"
+"detail": "64,630 examples, accuracy 0.5664 (0.5 = guessing); active"
 },
 {
 "area": "Learning",
 "check": "Strategy trust updated",
 "status": "ok",
-"detail": "last update 2026-12-28T18:08Z"
+"detail": "last update 2026-12-29T12:47Z"
 },
 {
 "area": "Learning",
@@ -226,7 +226,7 @@
 "area": "5-year history",
 "check": "History file up to date",
 "status": "ok",
-"detail": "built 2026-12-28"
+"detail": "built 2026-12-29"
 },
 {
 "area": "5-year history",
@@ -244,25 +244,25 @@
 "area": "5-year history",
 "check": "Rules tested on 5 years of prices",
 "status": "ok",
-"detail": "8 rules tested on 1271 stocks; 0 passed and are used in ranking"
+"detail": "8 rules tested on 1275 stocks; 0 passed and are used in ranking"
 },
 {
 "area": "5-year history",
 "check": "History applied to picks",
 "status": "ok",
-"detail": "100% of picks were checked against the tested rules; 6 carry a history note"
+"detail": "100% of picks were checked against the tested rules; 5 carry a history note"
 },
 {
 "area": "Theme radar",
 "check": "Themes tracked",
 "status": "ok",
-"detail": "27 themes, updated 2026-12-28 21:48"
+"detail": "27 themes, updated 2026-12-29 12:47"
 },
 {
 "area": "Theme radar",
 "check": "News buzz measured (Finnhub)",
-"status": "ok",
-"detail": "96% of themes have news-buzz counts"
+"status": "warn",
+"detail": "0% of themes have news-buzz counts"
 },
 {
 "area": "Theme radar",
@@ -286,25 +286,25 @@
 "area": "Daily tracking",
 "check": "Live prices (incl. pre/after-hours)",
 "status": "ok",
-"detail": "214 live quotes at 2026-12-28 19:10 ET"
+"detail": "219 live quotes at 2026-12-29 07:47 ET"
 },
 {
 "area": "Daily tracking",
 "check": "Daily summary written",
 "status": "ok",
-"detail": "last summary 2026-12-28 19:10 ET"
+"detail": "last summary 2026-12-29 07:47 ET"
 },
 {
 "area": "Stock pages",
 "check": "Chart data for the stock pages",
 "status": "ok",
-"detail": "199 stocks have chart data"
+"detail": "204 stocks have chart data"
 },
 {
 "area": "Portfolios",
 "check": "Portfolios revalued today",
 "status": "ok",
-"detail": "last valued 2026-12-28 19:07 ET"
+"detail": "last valued 2026-12-29 07:47 ET"
 },
 {
 "area": "Portfolios",
