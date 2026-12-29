@@ -9481,5 +9481,165 @@
 "GABC: Up 0.0% today (market -0.1%, its sector +0.0%). Only 2.8% above its stop (40.50): watch closely; the plan says exit if it closes below."
 ]
 }
+},
+{
+"time": "2026-12-29 08:46 ET",
+"session": "pre-market",
+"portfolio_total": 202997.67,
+"holdings": [
+{
+"symbol": "LSCC",
+"price": 179.01
+},
+{
+"symbol": "SILC",
+"price": 46.6966
+},
+{
+"symbol": "SN",
+"price": 249.57
+},
+{
+"symbol": "CPX.TO",
+"price": 82.81
+},
+{
+"symbol": "SLDE",
+"price": 26.2
+},
+{
+"symbol": "IBEX",
+"price": 60.83
+},
+{
+"symbol": "ZUT.TO",
+"price": 33.47
+},
+{
+"symbol": "XUT.TO",
+"price": 40.74
+},
+{
+"symbol": "WOR",
+"price": 66.77
+},
+{
+"symbol": "NAVN",
+"price": 31.78
+},
+{
+"symbol": "IRDM",
+"price": 48.46
+},
+{
+"symbol": "S",
+"price": 35.15
+},
+{
+"symbol": "H.TO",
+"price": 57.99
+},
+{
+"symbol": "CHP-UN.TO",
+"price": 16.19
+},
+{
+"symbol": "XHAK.TO",
+"price": 92.47
+},
+{
+"symbol": "HACK",
+"price": 155.47
+},
+{
+"symbol": "FLYW",
+"price": 22.5
+},
+{
+"symbol": "FEIM",
+"price": 93.35
+},
+{
+"symbol": "TLS",
+"price": 12.2
+},
+{
+"symbol": "HNGE",
+"price": 130.76
+},
+{
+"symbol": "HRL",
+"price": 18.8757
+},
+{
+"symbol": "FISV",
+"price": 50.76
+}
+],
+"risk_score": 18.8,
+"regime": "sideways_low",
+"sections": {
+"headline": [
+"Tue Dec 29, 08:46 AM ET (pre-market). US market -0.1%. Portfolio down C$3 since last check."
+],
+"market": [
+"S&P 500 (SPY): -0.1% vs previous close (738.20, pre-market move -0.1%).",
+"TSX 60 (XIU): +0.0% vs previous close (53.24).",
+"Nasdaq 100 (QQQ): -0.3% vs previous close (676.77, pre-market move -0.3%).",
+"VIX fear index: +2.3% vs previous close (15.78, pre-market move +2.3%).",
+"Risk score 19/100 (normal), regime sideways / low vol.",
+"Fear vs greed: 61/100 (Greed).",
+"Leading themes now: Cybersecurity, Defence."
+],
+"portfolio": [
+"Your portfolio: 2 holding(s) worth C$10,358; +C$358 (+3.6%) since bought; today -C$43.",
+"App's test portfolio: 20 holding(s) worth C$102,400; +C$2,400 (+2.4%) since bought; today +C$126.",
+"Change since last check (2026-12-29 07:47 ET): -C$3 (-0.00%)."
+],
+"gainers": [
+"HACK (app test): +1.3% today (pre-market), +0.4% since last check; position +9.6% / +C$481 since bought.",
+"S (app test): +0.9% today (pre-market), -0.1% since last check; position +9.6% / +C$479 since bought.",
+"TLS (app test): +0.8% today (pre-market), -0.4% since last check; position +5.5% / +C$277 since bought.",
+"SN (app test): +0.4% today (after-hours), +0.0% since last check; position +1.6% / +C$79 since bought.",
+"FLYW (app test): +0.3% today (pre-market), +0.0% since last check; position +0.6% / +C$28 since bought.",
+"FEIM (app test): +0.0% today (after-hours), +0.0% since last check; position -8.6% / -C$431 since bought.",
+"CPX.TO (app test): +0.0% today (regular), +0.0% since last check; position +0.2% / +C$8 since bought.",
+"IBEX (app test): -0.0% today (after-hours), +0.0% since last check; position +0.2% / +C$13 since bought.",
+"ZUT.TO (app test): +0.0% today (regular), +0.0% since last check; position +0.6% / +C$30 since bought.",
+"XUT.TO (app test): +0.0% today (regular), +0.0% since last check; position +1.3% / +C$67 since bought.",
+"WOR (app test): +0.0% today (after-hours), +0.0% since last check; position +0.9% / +C$44 since bought.",
+"IRDM (app test): +0.0% today (pre-market), +0.0% since last check; position +0.2% / +C$11 since bought.",
+"H.TO (app test): +0.0% today (regular), +0.0% since last check; position +1.7% / +C$84 since bought.",
+"CHP-UN.TO (app test): +0.0% today (regular), +0.0% since last check; position +0.6% / +C$28 since bought.",
+"XHAK.TO (app test): +0.0% today (regular), +0.0% since last check; position +6.7% / +C$335 since bought.",
+"HNGE (app test): +0.0% today (after-hours), +0.0% since last check; position +0.5% / +C$23 since bought."
+],
+"losers": [
+"SILC (app test): -0.1% today (after-hours), +0.0% since last check; position +4.0% / +C$200 since bought.",
+"NAVN (app test): -0.3% today (after-hours), +0.0% since last check; position -1.1% / -C$58 since bought.",
+"HRL: -0.3% today (pre-market), -0.3% since last check; position +2.8% / +C$138 since bought.",
+"SLDE (app test): -0.5% today (pre-market), -0.2% since last check; position +1.8% / +C$89 since bought.",
+"FISV: -0.5% today (pre-market), +0.0% since last check; position +4.4% / +C$221 since bought.",
+"LSCC (app test): -0.6% today (pre-market), -0.1% since last check; position +12.2% / +C$611 since bought."
+],
+"picks": [
+"203 open picks: average +1.4% since picked, -1.4% vs market; 130 in profit.",
+"Best open picks: NTSK +23.1%, LGD.TO +20.9%, LSCC +17.2%.",
+"Weakest open picks: OCC -12.4%, AGLT -11.2%, WNTR -10.4%."
+],
+"trades": [],
+"alerts": [
+"SN: Up 0.4% today (market -0.1%). 6 new headline(s) since Dec 24 (government / regulation / policy, lawsuit / investigation): \u201cDear SharkNinja Stock Fans, Keep an Eye on This FDA Review\u201d. Plan unchanged: 17% above the stop, 22% to the target.",
+"IA: Down 2.9% today (market -0.1%, its sector +0.1%). 2 new headline(s) since Dec 24: \u201cWhat Makes Innovative Solutions and Support (IA) a New Buy Stock\u201d. Only 2.9% above its stop (23.08): watch closely; the plan says exit if it closes below.",
+"RBLX: Up 0.1% today (market -0.1%, its sector -0.3%). 5 new headline(s) since Dec 24 (analyst rating change, lawsuit / investigation): \u201cRoblox Stock's Run Was Hiding In Plain Sight\u201d. Plan unchanged: 12% above the stop, 19% to the target.",
+"PAYS: Up 0.1% today (market -0.1%, its sector +0.0%). Only 1.6% above its stop (14.80): watch closely; the plan says exit if it closes below.",
+"ZJK.TO: Only 1.6% above its stop (18.31): watch closely; the plan says exit if it closes below.",
+"ZPAY.TO: Only 2.8% above its stop (34.09): watch closely; the plan says exit if it closes below.",
+"JLHL: Down 1.0% today (market -0.1%, its sector +0.1%). Only 0.8% above its stop (10.43): watch closely; the plan says exit if it closes below.",
+"NFRA: Up 0.0% today (market -0.1%). Only 2.1% above its stop (64.29): watch closely; the plan says exit if it closes below.",
+"ZWU.TO: Only 2.6% above its stop (11.71): watch closely; the plan says exit if it closes below.",
+"XUT.TO: Only 2.8% above its stop (39.62): watch closely; the plan says exit if it closes below."
+]
+}
 }
 ]
