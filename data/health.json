@@ -1,5 +1,5 @@
 {
-"checked": "2026-12-28 17:47 ET",
+"checked": "2026-12-28 19:10 ET",
 "counts": {
 "ok": 51,
 "warn": 3,
@@ -112,13 +112,13 @@
 "area": "Global risk",
 "check": "Market refreshed today",
 "status": "ok",
-"detail": "last refresh 2026-12-28 17:45 ET"
+"detail": "last refresh 2026-12-28 19:07 ET"
 },
 {
 "area": "Sentiment",
 "check": "Fear vs greed gauge",
 "status": "ok",
-"detail": "69/100 Greed, 7 gauges"
+"detail": "65/100 Greed, 7 gauges"
 },
 {
 "area": "Sentiment",
@@ -274,7 +274,7 @@
 "area": "Daily tracking",
 "check": "Open picks checked against prices",
 "status": "ok",
-"detail": "100% of 180 open picks (older than 1 day) checked in the last 2 trading days"
+"detail": "100% of 192 open picks (older than 1 day) checked in the last 2 trading days"
 },
 {
 "area": "Daily tracking",
@@ -286,13 +286,13 @@
 "area": "Daily tracking",
 "check": "Live prices (incl. pre/after-hours)",
 "status": "ok",
-"detail": "214 live quotes at 2026-12-28 17:47 ET"
+"detail": "214 live quotes at 2026-12-28 19:10 ET"
 },
 {
 "area": "Daily tracking",
 "check": "Daily summary written",
 "status": "ok",
-"detail": "last summary 2026-12-28 17:47 ET"
+"detail": "last summary 2026-12-28 19:10 ET"
 },
 {
 "area": "Stock pages",
@@ -304,7 +304,7 @@
 "area": "Portfolios",
 "check": "Portfolios revalued today",
 "status": "ok",
-"detail": "last valued 2026-12-28 17:44 ET"
+"detail": "last valued 2026-12-28 19:07 ET"
 },
 {
 "area": "Portfolios",
