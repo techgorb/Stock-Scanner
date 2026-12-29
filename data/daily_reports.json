@@ -9804,5 +9804,170 @@
 "GABC: Down 0.1% today (market -0.4%, its sector -0.1%). Only 2.7% above its stop (40.50): watch closely; the plan says exit if it closes below."
 ]
 }
+},
+{
+"time": "2026-12-29 16:53 ET",
+"session": "after-hours",
+"portfolio_total": 204265.99,
+"holdings": [
+{
+"symbol": "LSCC",
+"price": 180.0
+},
+{
+"symbol": "SILC",
+"price": 49.0
+},
+{
+"symbol": "SN",
+"price": 247.06
+},
+{
+"symbol": "CPX.TO",
+"price": 82.88
+},
+{
+"symbol": "SLDE",
+"price": 26.55
+},
+{
+"symbol": "IBEX",
+"price": 61.02
+},
+{
+"symbol": "ZUT.TO",
+"price": 33.66
+},
+{
+"symbol": "XUT.TO",
+"price": 40.94
+},
+{
+"symbol": "WOR",
+"price": 66.33
+},
+{
+"symbol": "NAVN",
+"price": 31.77
+},
+{
+"symbol": "IRDM",
+"price": 48.46
+},
+{
+"symbol": "S",
+"price": 36.676
+},
+{
+"symbol": "H.TO",
+"price": 58.2
+},
+{
+"symbol": "CHP-UN.TO",
+"price": 16.26
+},
+{
+"symbol": "XHAK.TO",
+"price": 95.86
+},
+{
+"symbol": "HACK",
+"price": 156.391
+},
+{
+"symbol": "FLYW",
+"price": 21.8
+},
+{
+"symbol": "FEIM",
+"price": 98.49
+},
+{
+"symbol": "TLS",
+"price": 12.55
+},
+{
+"symbol": "HNGE",
+"price": 132.5
+},
+{
+"symbol": "HRL",
+"price": 18.88
+},
+{
+"symbol": "FISV",
+"price": 50.15
+}
+],
+"risk_score": 18.8,
+"regime": "sideways_low",
+"sections": {
+"headline": [
+"Tue Dec 29, 04:53 PM ET (after-hours). US market -0.3%. Portfolio up C$264 since last check. 2 pick(s) closed. 1 alert(s)."
+],
+"market": [
+"S&P 500 (SPY): -0.3% vs previous close (736.03, after-hours move -0.0%).",
+"TSX 60 (XIU): +0.2% vs previous close (53.35).",
+"Nasdaq 100 (QQQ): -0.6% vs previous close (674.44, after-hours move -0.0%).",
+"VIX fear index: +0.8% vs previous close (15.55, after-hours move +0.0%).",
+"Risk score 19/100 (normal), regime sideways / low vol.",
+"Fear vs greed: 63/100 (Greed).",
+"Risk score fell 9 points since the last check.",
+"Theme radar: Oil & gas changed from Quiet to Hot.",
+"Leading themes now: Cybersecurity, Defence, Oil & gas."
+],
+"portfolio": [
+"Your portfolio: 2 holding(s) worth C$10,317; +C$317 (+3.2%) since bought; today -C$104.",
+"App's test portfolio: 20 holding(s) worth C$103,709; +C$3,709 (+3.7%) since bought; today +C$1,290.",
+"Change since last check (2026-12-29 12:38 ET): +C$264 (+0.13%)."
+],
+"gainers": [
+"FEIM (app test): +5.5% today (after-hours), -0.3% since last check; position -3.4% / -C$169 since bought.",
+"S (app test): +5.3% today (after-hours), +1.4% since last check; position +14.6% / +C$729 since bought.",
+"SILC (app test): +4.8% today (after-hours), -0.1% since last check; position +9.4% / +C$468 since bought.",
+"TLS (app test): +3.7% today (after-hours), -0.3% since last check; position +8.8% / +C$440 since bought.",
+"XHAK.TO (app test): +3.7% today (regular), +0.7% since last check; position +10.6% / +C$531 since bought.",
+"HACK (app test): +1.9% today (after-hours), +0.1% since last check; position +10.5% / +C$524 since bought.",
+"HNGE (app test): +1.3% today (after-hours), +0.8% since last check; position +2.0% / +C$100 since bought.",
+"SLDE (app test): +0.9% today (after-hours), +0.3% since last check; position +3.4% / +C$168 since bought.",
+"ZUT.TO (app test): +0.6% today (regular), +0.1% since last check; position +1.2% / +C$59 since bought.",
+"XUT.TO (app test): +0.5% today (regular), +0.2% since last check; position +1.8% / +C$92 since bought.",
+"CHP-UN.TO (app test): +0.4% today (after-hours), +0.4% since last check; position +1.0% / +C$50 since bought.",
+"H.TO (app test): +0.4% today (after-hours), +0.2% since last check; position +2.0% / +C$103 since bought.",
+"IBEX (app test): +0.3% today (after-hours), +0.7% since last check; position +0.8% / +C$38 since bought.",
+"CPX.TO (app test): +0.1% today (after-hours), +0.1% since last check; position +0.2% / +C$12 since bought.",
+"IRDM (app test): +0.0% today (pre-market), +0.0% since last check; position +0.4% / +C$21 since bought."
+],
+"losers": [
+"LSCC (app test): -0.1% today (after-hours), +0.1% since last check; position +13.1% / +C$653 since bought.",
+"HRL: -0.3% today (after-hours), +0.6% since last check; position +3.0% / +C$149 since bought.",
+"NAVN (app test): -0.3% today (after-hours), +0.6% since last check; position -1.0% / -C$49 since bought.",
+"SN (app test): -0.6% today (after-hours), -1.0% since last check; position +0.8% / +C$38 since bought.",
+"WOR (app test): -0.7% today (after-hours), -0.2% since last check; position +0.4% / +C$21 since bought.",
+"FISV: -1.7% today (after-hours), +0.5% since last check; position +3.4% / +C$168 since bought.",
+"FLYW (app test): -2.9% today (after-hours), -1.4% since last check; position -2.4% / -C$118 since bought."
+],
+"picks": [
+"CMBT (dip, picked 2026-12-17) reached its TARGET: +11.6% (+8.8% vs market).",
+"JLHL (turnaround, picked 2026-12-21) hit its STOP: -20.0% (-20.6% vs market).",
+"213 open picks: average +1.6% since picked, -0.8% vs market; 128 in profit.",
+"Best open picks: NTSK +26.5%, LSCC +17.5%, ATEN +16.7%.",
+"Weakest open picks: PPCB -18.7%, AGLT -17.6%, WOLF -12.4%."
+],
+"trades": [],
+"alerts": [
+"Market regime changed from bear_low to sideways_low.",
+"SN: Down 0.6% today (market -0.3%). 6 new headline(s) since Dec 24 (government / regulation / policy, lawsuit / investigation): \u201cDear SharkNinja Stock Fans, Keep an Eye on This FDA Review\u201d. Plan unchanged: 16% above the stop, 23% to the target.",
+"RBLX: Up 0.6% today (market -0.3%, its sector -0.9%). 5 new headline(s) since Dec 24 (analyst rating change, lawsuit / investigation): \u201cRoblox Stock's Run Was Hiding In Plain Sight\u201d. Plan unchanged: 12% above the stop, 19% to the target.",
+"PAYS: Up 1.2% today (market -0.3%, its sector -0.0%). Only 2.8% above its stop (14.80): watch closely; the plan says exit if it closes below.",
+"ZJK.TO: Up 0.3% today (market +0.2%). Only 1.9% above its stop (18.31): watch closely; the plan says exit if it closes below.",
+"CNMD: Down 5.6% today (market -0.3%, its sector +0.2%): an unusual move, mostly the company itself. Plan unchanged: 6% above the stop, 39% to the target.",
+"SCZ.TO: Down 5.0% today (market +0.2%): an unusual move, mostly the company itself. Plan unchanged: 21% above the stop, 46% to the target.",
+"AGLT: Down 6.2% today (market -0.3%). 2 new headline(s) since Dec 25: \u201cAgility Robotics (AGLT) Just Fell Double Digits. Here\u2019s What Happened\u201d. Only 2.5% above its stop (14.51): watch closely; the plan says exit if it closes below.",
+"NFRA: Down 0.2% today (market -0.3%). Only 1.9% above its stop (64.29): watch closely; the plan says exit if it closes below.",
+"SBSI: Down 0.4% today (market -0.3%, its sector -0.0%). Only 2.9% above its stop (27.73): watch closely; the plan says exit if it closes below.",
+"ZWU.TO: Up 0.3% today (market +0.2%). Only 3.0% above its stop (11.71): watch closely; the plan says exit if it closes below."
+]
+}
 }
 ]
