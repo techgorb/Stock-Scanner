@@ -1,453 +1,547 @@
 {
- "updated": "2026-12-30 12:50",
+ "updated": "2026-12-30 21:49",
  "version": 2,
  "themes": [
   {
    "theme": "Cybersecurity",
    "status": "Hot",
-   "rs_1m_pct": 27.3,
-   "rs_3m_pct": 21.6,
+   "rs_1m_pct": 24.4,
+   "rs_3m_pct": 24.4,
    "breadth_pct": 100,
    "speeding_up": true,
-   "buzz": {},
+   "buzz": {
+    "recent_14d": 117,
+    "before_42d": 162,
+    "per_week_recent": 58.5,
+    "per_week_before": 65.4,
+    "ratio": 0.9,
+    "examples": [
+     {
+      "title": "AI threats send CrowdStrike, Okta, and other cybersecurity stocks higher",
+      "url": "https://finnhub.io/api/news?id=e8c3d27e07e4a224b14dd88c612829f8793b8be8d03194b988fdd44e8380f8ac",
+      "date": "2026-12-30"
+     },
+     {
+      "title": "Cybersecurity ETF alternatives as the sector trades at overbought levels",
+      "url": "https://finnhub.io/api/news?id=1b8a1d5eddbff6cf4405db014ce771dd8edbfa3ba42b5075f202366efc544b81",
+      "date": "2026-12-30"
+     },
+     {
+      "title": "Bill Ackman Warns of Growing AI Cybersecurity Threat",
+      "url": "https://finnhub.io/api/news?id=a6867e146a3723d6f78ae03318f83a4835be5a1a287271c916d092d1a43bd06c",
+      "date": "2026-12-30"
+     }
+    ],
+    "level": "steady"
+   },
    "attention": false,
-   "market_headlines": null,
+   "market_headlines": 14,
    "since": {
     "date": "2026-11-30",
-    "basket_pct": 22.1,
-    "spy_pct": 0.8
+    "basket_pct": 26.4,
+    "spy_pct": -0.1
    },
    "members": [
     {
      "symbol": "CRWD",
-     "ret_1m_pct": 21.1,
-     "ret_3m_pct": 0.1
+     "ret_1m_pct": 15.7,
+     "ret_3m_pct": 2.8
     },
     {
      "symbol": "PANW",
-     "ret_1m_pct": 38.4,
-     "ret_3m_pct": 30.7
+     "ret_1m_pct": 29.4,
+     "ret_3m_pct": 31.6
     },
     {
      "symbol": "ZS",
-     "ret_1m_pct": 22.6,
-     "ret_3m_pct": 48.1
+     "ret_1m_pct": 16.9,
+     "ret_3m_pct": 52.6
     },
     {
      "symbol": "FTNT",
-     "ret_1m_pct": 49.1,
-     "ret_3m_pct": 18.2
+     "ret_1m_pct": 48.7,
+     "ret_3m_pct": 20.2
     },
     {
      "symbol": "NET",
-     "ret_1m_pct": 33.9,
-     "ret_3m_pct": 12.9
+     "ret_1m_pct": 25.7,
+     "ret_3m_pct": 20.1
     },
     {
      "symbol": "CIBR",
-     "ret_1m_pct": 23.6,
-     "ret_3m_pct": 18.4
+     "ret_1m_pct": 22.9,
+     "ret_3m_pct": 20.6
     }
    ],
    "hot_weeks": 119,
    "hot_avg_next20_vs_spy_pct": 1.9,
-   "note": "Cybersecurity is one of the market's leading themes (+21.6% vs S&P 500 over 3 months; 100% of its stocks in uptrends)."
+   "note": "Cybersecurity is one of the market's leading themes (+24.4% vs S&P 500 over 3 months; 100% of its stocks in uptrends)."
   },
   {
    "theme": "Defence",
    "status": "Hot",
-   "rs_1m_pct": 3.6,
-   "rs_3m_pct": 17.0,
+   "rs_1m_pct": 5.4,
+   "rs_3m_pct": 18.6,
    "breadth_pct": 83,
    "speeding_up": false,
-   "buzz": {},
+   "buzz": {
+    "recent_14d": 62,
+    "before_42d": 146,
+    "per_week_recent": 31.0,
+    "per_week_before": 35.8,
+    "ratio": 0.87,
+    "examples": [
+     {
+      "title": "These 3 Defense Dividend Stocks Have Record Backlogs and Keep Giving Investors a Raise",
+      "url": "https://finnhub.io/api/news?id=c49b30242c0a87f8ef8d419cd9ff5049ab50f8315cf072089fbf3c4619dcd6b7",
+      "date": "2026-12-30"
+     },
+     {
+      "title": "Defense Stocks\u2019 Selective Recovery Is Being Led by Cash-Rich Primes, Not Hype",
+      "url": "https://finnhub.io/api/news?id=70466658fc7600f06cd165f95a0ed9742c7329af8e2f4ea50814fb119e5a18fd",
+      "date": "2026-12-30"
+     },
+     {
+      "title": "U.S. defense stocks slip premarket as Trump notes \u2019extremely good\u2019 Cuba talks",
+      "url": "https://finnhub.io/api/news?id=28e8da88f844eb2fc70593874334cf3ac5765097d579010eab9c77dee7f9243f",
+      "date": "2026-12-30"
+     }
+    ],
+    "level": "steady"
+   },
    "attention": false,
-   "market_headlines": null,
+   "market_headlines": 9,
    "since": {
     "date": "2026-12-17",
-    "basket_pct": 5.0,
-    "spy_pct": 2.7
+    "basket_pct": 5.5,
+    "spy_pct": 1.8
    },
    "members": [
     {
      "symbol": "LMT",
-     "ret_1m_pct": 4.2,
-     "ret_3m_pct": 23.2
+     "ret_1m_pct": 4.5,
+     "ret_3m_pct": 25.3
     },
     {
      "symbol": "NOC",
-     "ret_1m_pct": 4.2,
-     "ret_3m_pct": 16.0
+     "ret_1m_pct": 5.2,
+     "ret_3m_pct": 22.1
     },
     {
      "symbol": "RTX",
-     "ret_1m_pct": 5.3,
-     "ret_3m_pct": 12.2
+     "ret_1m_pct": 5.2,
+     "ret_3m_pct": 13.2
     },
     {
      "symbol": "GD",
-     "ret_1m_pct": 4.7,
-     "ret_3m_pct": 15.0
+     "ret_1m_pct": 5.4,
+     "ret_3m_pct": 15.9
     },
     {
      "symbol": "KTOS",
-     "ret_1m_pct": 5.8,
-     "ret_3m_pct": -25.3
+     "ret_1m_pct": 5.2,
+     "ret_3m_pct": -24.3
     },
     {
      "symbol": "ITA",
-     "ret_1m_pct": 6.8,
-     "ret_3m_pct": 7.7
+     "ret_1m_pct": 5.3,
+     "ret_3m_pct": 8.5
     }
    ],
    "hot_weeks": 63,
    "hot_avg_next20_vs_spy_pct": -0.0,
-   "note": "Defence is one of the market's leading themes (+17.0% vs S&P 500 over 3 months; 83% of its stocks in uptrends)."
-  },
-  {
-   "theme": "Oil & gas",
-   "status": "Hot",
-   "rs_1m_pct": 0.7,
-   "rs_3m_pct": 7.3,
-   "breadth_pct": 67,
-   "speeding_up": false,
-   "buzz": {},
-   "attention": false,
-   "market_headlines": null,
-   "since": {
-    "date": "2026-12-29",
-    "basket_pct": 0.0,
-    "spy_pct": 0.0
-   },
-   "members": [
-    {
-     "symbol": "XLE",
-     "ret_1m_pct": 3.0,
-     "ret_3m_pct": 3.2
-    },
-    {
-     "symbol": "XOM",
-     "ret_1m_pct": 1.7,
-     "ret_3m_pct": 1.6
-    },
-    {
-     "symbol": "CVX",
-     "ret_1m_pct": 1.3,
-     "ret_3m_pct": 6.1
-    },
-    {
-     "symbol": "COP",
-     "ret_1m_pct": 2.0,
-     "ret_3m_pct": 12.0
-    },
-    {
-     "symbol": "CNQ.TO",
-     "ret_1m_pct": 2.3,
-     "ret_3m_pct": 1.5
-    },
-    {
-     "symbol": "SU.TO",
-     "ret_1m_pct": 7.3,
-     "ret_3m_pct": 4.7
-    }
-   ],
-   "hot_weeks": 85,
-   "hot_avg_next20_vs_spy_pct": 0.5,
-   "note": "Oil & gas is one of the market's leading themes (+7.3% vs S&P 500 over 3 months; 67% of its stocks in uptrends)."
+   "note": "Defence is one of the market's leading themes (+18.6% vs S&P 500 over 3 months; 83% of its stocks in uptrends)."
   },
   {
    "theme": "Quantum computing",
    "status": "Rebounding",
-   "rs_1m_pct": 19.8,
-   "rs_3m_pct": -31.7,
+   "rs_1m_pct": 13.1,
+   "rs_3m_pct": -31.4,
    "breadth_pct": 25,
    "speeding_up": true,
-   "buzz": {},
+   "buzz": {
+    "recent_14d": 71,
+    "before_42d": 274,
+    "per_week_recent": 35.5,
+    "per_week_before": 58.6,
+    "ratio": 0.61,
+    "examples": [
+     {
+      "title": "IonQ's Biggest Opportunity Isn't Quantum Computing",
+      "url": "https://finnhub.io/api/news?id=d40009250cb1816203fe4edc57f91c0a94254fcfe292e95706e1f65a5867c5a3",
+      "date": "2026-12-30"
+     },
+     {
+      "title": "Stock Market Today, Dec. 29: Rigetti Rises on Deployment of India's Largest Working Quantum System",
+      "url": "https://finnhub.io/api/news?id=6cba873220546cbef196d2d21a6a6c82c0cc1cfcb93fc35b6c72398000a5b0b1",
+      "date": "2026-12-29"
+     },
+     {
+      "title": "Quantum Stocks Slide 5%: Watch These 3 Hyperscalers Instead in 2027",
+      "url": "https://finnhub.io/api/news?id=aa2feaa17d2bcac1e2b327e5f1201e0836b5850b38483cff22d3bfe8fb6e548f",
+      "date": "2026-12-29"
+     }
+    ],
+    "level": "fading"
+   },
    "attention": false,
-   "market_headlines": null,
+   "market_headlines": 0,
    "since": null,
    "members": [
     {
      "symbol": "IONQ",
-     "ret_1m_pct": 28.4,
-     "ret_3m_pct": -27.0
+     "ret_1m_pct": 29.2,
+     "ret_3m_pct": -22.7
     },
     {
      "symbol": "RGTI",
-     "ret_1m_pct": 23.8,
-     "ret_3m_pct": -32.9
+     "ret_1m_pct": 17.5,
+     "ret_3m_pct": -33.5
     },
     {
      "symbol": "QBTS",
-     "ret_1m_pct": 18.6,
-     "ret_3m_pct": -45.3
+     "ret_1m_pct": 8.5,
+     "ret_3m_pct": -46.8
     },
     {
      "symbol": "QUBT",
-     "ret_1m_pct": 10.1,
-     "ret_3m_pct": -37.1
+     "ret_1m_pct": 4.5,
+     "ret_3m_pct": -37.3
     }
    ],
    "hot_weeks": 62,
    "hot_avg_next20_vs_spy_pct": 27.8,
-   "note": "Quantum computing jumped in the last month (+19.8% vs S&P 500) but is still down over 3 months (-31.7%): a bounce inside a downtrend until it holds."
-  },
-  {
-   "theme": "Memory & storage",
-   "status": "Rebounding",
-   "rs_1m_pct": 12.9,
-   "rs_3m_pct": -30.2,
-   "breadth_pct": 50,
-   "speeding_up": true,
-   "buzz": {},
-   "attention": false,
-   "market_headlines": null,
-   "since": null,
-   "members": [
-    {
-     "symbol": "MU",
-     "ret_1m_pct": 10.1,
-     "ret_3m_pct": -33.1
-    },
-    {
-     "symbol": "WDC",
-     "ret_1m_pct": 20.2,
-     "ret_3m_pct": -22.6
-    },
-    {
-     "symbol": "STX",
-     "ret_1m_pct": 18.4,
-     "ret_3m_pct": -33.9
-    },
-    {
-     "symbol": "SNDK",
-     "ret_1m_pct": 1.4,
-     "ret_3m_pct": -60.0
-    }
-   ],
-   "hot_weeks": 114,
-   "hot_avg_next20_vs_spy_pct": 8.8,
-   "note": "Memory & storage jumped in the last month (+12.9% vs S&P 500) but is still down over 3 months (-30.2%): a bounce inside a downtrend until it holds."
-  },
-  {
-   "theme": "Rare earths & critical minerals",
-   "status": "Rebounding",
-   "rs_1m_pct": 11.1,
-   "rs_3m_pct": -28.1,
-   "breadth_pct": 50,
-   "speeding_up": true,
-   "buzz": {},
-   "attention": false,
-   "market_headlines": null,
-   "since": null,
-   "members": [
-    {
-     "symbol": "MP",
-     "ret_1m_pct": 19.4,
-     "ret_3m_pct": -5.9
-    },
-    {
-     "symbol": "USAR",
-     "ret_1m_pct": 8.0,
-     "ret_3m_pct": -48.6
-    },
-    {
-     "symbol": "UUUU",
-     "ret_1m_pct": 17.2,
-     "ret_3m_pct": -39.1
-    },
-    {
-     "symbol": "ALB",
-     "ret_1m_pct": -1.1,
-     "ret_3m_pct": -23.8
-    }
-   ],
-   "hot_weeks": 73,
-   "hot_avg_next20_vs_spy_pct": 3.7,
-   "note": "Rare earths & critical minerals jumped in the last month (+11.1% vs S&P 500) but is still down over 3 months (-28.1%): a bounce inside a downtrend until it holds."
+   "note": "Quantum computing jumped in the last month (+13.1% vs S&P 500) but is still down over 3 months (-31.4%): a bounce inside a downtrend until it holds. News attention is fading."
   },
   {
    "theme": "AI data centres",
    "status": "Rebounding",
-   "rs_1m_pct": 10.4,
-   "rs_3m_pct": -26.6,
+   "rs_1m_pct": 9.7,
+   "rs_3m_pct": -25.1,
    "breadth_pct": 33,
    "speeding_up": true,
-   "buzz": {},
+   "buzz": {
+    "recent_14d": 50,
+    "before_42d": 107,
+    "per_week_recent": 25.0,
+    "per_week_before": 28.1,
+    "ratio": 0.89,
+    "examples": [
+     {
+      "title": "3 AI Server Stocks for 2027: Can Cash Flow Catch Up With Sales Growth?",
+      "url": "https://finnhub.io/api/news?id=9750bac3d26bdb8c0c9bbbff8f28fc190309e45f255a8e9a32f14d5d4c410123",
+      "date": "2026-12-30"
+     },
+     {
+      "title": "Down 50% From the Peak, This AI Infrastructure Stock Is Finally Getting Really Interesting",
+      "url": "https://finnhub.io/api/news?id=82375a484047b7d28103939d2db9f08dcda0a7d0352e394e17672807b6ab6a44",
+      "date": "2026-12-30"
+     },
+     {
+      "title": "Vertiv: Bet On Data Center Power And Cooling In 2027",
+      "url": "https://finnhub.io/api/news?id=22b07b914cc64e08a1914890ebaa80effe8096e72d34ef183e007811fa0a97fd",
+      "date": "2026-12-30"
+     }
+    ],
+    "level": "steady"
+   },
    "attention": false,
-   "market_headlines": null,
+   "market_headlines": 0,
    "since": null,
    "members": [
     {
      "symbol": "VRT",
-     "ret_1m_pct": 2.7,
-     "ret_3m_pct": -26.1
+     "ret_1m_pct": -3.8,
+     "ret_3m_pct": -25.1
     },
     {
      "symbol": "ETN",
-     "ret_1m_pct": 2.2,
-     "ret_3m_pct": -22.9
+     "ret_1m_pct": 0.2,
+     "ret_3m_pct": -22.7
     },
     {
      "symbol": "ANET",
-     "ret_1m_pct": 33.2,
-     "ret_3m_pct": 14.7
+     "ret_1m_pct": 28.1,
+     "ret_3m_pct": 14.6
     },
     {
      "symbol": "DELL",
-     "ret_1m_pct": 12.7,
-     "ret_3m_pct": -33.7
+     "ret_1m_pct": 9.4,
+     "ret_3m_pct": -33.1
     },
     {
      "symbol": "SMCI",
-     "ret_1m_pct": 10.9,
-     "ret_3m_pct": -35.8
+     "ret_1m_pct": 9.6,
+     "ret_3m_pct": -36.5
     },
     {
      "symbol": "CRWV",
-     "ret_1m_pct": 27.9,
-     "ret_3m_pct": -34.3
+     "ret_1m_pct": 12.2,
+     "ret_3m_pct": -38.2
     }
    ],
    "hot_weeks": 130,
    "hot_avg_next20_vs_spy_pct": 1.8,
-   "note": "AI data centres jumped in the last month (+10.4% vs S&P 500) but is still down over 3 months (-26.6%): a bounce inside a downtrend until it holds."
+   "note": "AI data centres jumped in the last month (+9.7% vs S&P 500) but is still down over 3 months (-25.1%): a bounce inside a downtrend until it holds."
   },
   {
-   "theme": "Consumer staples (FMCG)",
-   "status": "Cooling",
-   "rs_1m_pct": -3.9,
-   "rs_3m_pct": 17.5,
-   "breadth_pct": 83,
-   "speeding_up": false,
-   "buzz": {},
-   "attention": false,
-   "market_headlines": null,
+   "theme": "Rare earths & critical minerals",
+   "status": "Rebounding",
+   "rs_1m_pct": 5.4,
+   "rs_3m_pct": -28.1,
+   "breadth_pct": 50,
+   "speeding_up": true,
+   "buzz": {
+    "recent_14d": 104,
+    "before_42d": 200,
+    "per_week_recent": 52.0,
+    "per_week_before": 33.3,
+    "ratio": 1.54,
+    "examples": [
+     {
+      "title": "MP Materials Stock Is Up $8 On China's Threat. What Would A Rare Earth Ban Really Pay?",
+      "url": "https://finnhub.io/api/news?id=52fd9452ea40fe3f9cf3be2e78ed08cad42b031427743b5750758aca815eb35a",
+      "date": "2026-12-30"
+     },
+     {
+      "title": "China Trade Fears Lit a Fire Under USA Rare Earth. Time to Buy, Sell or Hold?",
+      "url": "https://finnhub.io/api/news?id=85c797730d3c086ff45af24055912cf41bcce578672b95b242ce6cb47d1aa439",
+      "date": "2026-12-30"
+     },
+     {
+      "title": "USA Rare Earth Is Up 7% Today and 43% in a Week on China Export Fears. What Will It Take to Get USAR Stock Back to $12?",
+      "url": "https://finnhub.io/api/news?id=bcbf711c70ed6a5ceb54b20a4b2421f805cd2f45101d5beb093198eae483e85a",
+      "date": "2026-12-29"
+     }
+    ],
+    "level": "rising"
+   },
+   "attention": true,
+   "market_headlines": 0,
    "since": null,
    "members": [
     {
-     "symbol": "XLP",
-     "ret_1m_pct": -2.7,
-     "ret_3m_pct": 10.1
+     "symbol": "MP",
+     "ret_1m_pct": 13.2,
+     "ret_3m_pct": -11.1
     },
     {
-     "symbol": "PG",
-     "ret_1m_pct": 1.4,
-     "ret_3m_pct": 19.0
+     "symbol": "USAR",
+     "ret_1m_pct": -1.8,
+     "ret_3m_pct": -52.9
     },
     {
-     "symbol": "KO",
-     "ret_1m_pct": -2.2,
-     "ret_3m_pct": 9.7
+     "symbol": "UUUU",
+     "ret_1m_pct": 12.4,
+     "ret_3m_pct": -39.8
     },
     {
-     "symbol": "PEP",
-     "ret_1m_pct": -0.8,
-     "ret_3m_pct": 11.4
-    },
-    {
-     "symbol": "WMT",
-     "ret_1m_pct": -6.2,
-     "ret_3m_pct": 16.9
-    },
-    {
-     "symbol": "COST",
-     "ret_1m_pct": -3.7,
-     "ret_3m_pct": 17.7
+     "symbol": "ALB",
+     "ret_1m_pct": -3.0,
+     "ret_3m_pct": -24.4
     }
    ],
-   "hot_weeks": 34,
-   "hot_avg_next20_vs_spy_pct": -1.5,
-   "note": "Consumer staples (FMCG) led over 3 months but has lagged in the last month (-3.9%): leadership may be fading."
+   "hot_weeks": 73,
+   "hot_avg_next20_vs_spy_pct": 3.7,
+   "note": "Rare earths & critical minerals jumped in the last month (+5.4% vs S&P 500) but is still down over 3 months (-28.1%): a bounce inside a downtrend until it holds. News about it is rising (about 52 theme headlines a week lately vs 33 before)."
   },
   {
    "theme": "Shoppers & retail",
    "status": "Cooling",
-   "rs_1m_pct": -7.2,
-   "rs_3m_pct": 7.6,
+   "rs_1m_pct": -6.1,
+   "rs_3m_pct": 5.9,
    "breadth_pct": 40,
    "speeding_up": false,
-   "buzz": {},
+   "buzz": {
+    "recent_14d": 13,
+    "before_42d": 36,
+    "per_week_recent": 8.5,
+    "per_week_before": 11.3,
+    "ratio": 0.77,
+    "examples": [
+     {
+      "title": "Real Retail Sales Hold At Highs, Industrial Capacity Rises",
+      "url": "https://finnhub.io/api/news?id=4eb2920260c698932d3c12c5edb5db1441990ddd19e40eaffb68fcd7a622148f",
+      "date": "2026-12-19"
+     },
+     {
+      "title": "The Big Four Recession Indicators: Real Retail Sales",
+      "url": "https://finnhub.io/api/news?id=004bcc05f184754ca5ad4904f11163a6d0dd73e4057ee9a77cf51f40da8ac65d",
+      "date": "2026-12-19"
+     },
+     {
+      "title": "Elizabeth Warren Slams Amazon, Other Retailers for Keeping Billions in Tariff Refunds: \u2018Big Corporations Are Scamming You\u2019",
+      "url": "https://finnhub.io/api/news?id=aab7879c28f62afded73f7264bf7aa6d05d70a2f99611a1db9cbb6867324151b",
+      "date": "2026-12-30"
+     }
+    ],
+    "level": "steady"
+   },
    "attention": false,
-   "market_headlines": null,
+   "market_headlines": 0,
    "since": null,
    "members": [
     {
      "symbol": "XRT",
-     "ret_1m_pct": -5.9,
-     "ret_3m_pct": 3.5
+     "ret_1m_pct": -6.2,
+     "ret_3m_pct": 1.9
     },
     {
      "symbol": "AMZN",
-     "ret_1m_pct": 7.8,
-     "ret_3m_pct": 11.1
+     "ret_1m_pct": 5.1,
+     "ret_3m_pct": 9.1
     },
     {
      "symbol": "TGT",
-     "ret_1m_pct": -5.8,
-     "ret_3m_pct": 4.3
+     "ret_1m_pct": -7.4,
+     "ret_3m_pct": 1.8
     },
     {
      "symbol": "TJX",
-     "ret_1m_pct": -1.8,
-     "ret_3m_pct": 5.9
+     "ret_1m_pct": 0.8,
+     "ret_3m_pct": 6.1
     },
     {
      "symbol": "NKE",
-     "ret_1m_pct": -9.4,
-     "ret_3m_pct": -5.7
+     "ret_1m_pct": -9.5,
+     "ret_3m_pct": -7.2
     }
    ],
    "hot_weeks": 29,
    "hot_avg_next20_vs_spy_pct": -0.2,
-   "note": "Shoppers & retail led over 3 months but has lagged in the last month (-7.2%): leadership may be fading."
+   "note": "Shoppers & retail led over 3 months but has lagged in the last month (-6.1%): leadership may be fading."
+  },
+  {
+   "theme": "Memory & storage",
+   "status": "Quiet",
+   "rs_1m_pct": 4.6,
+   "rs_3m_pct": -30.3,
+   "breadth_pct": 50,
+   "speeding_up": true,
+   "buzz": {
+    "recent_14d": 115,
+    "before_42d": 168,
+    "per_week_recent": 92.2,
+    "per_week_before": 193.7,
+    "ratio": 0.48,
+    "examples": [
+     {
+      "title": "Micron (MU) Sold Out of High-Bandwidth Memory for 2027. What If Prices Keep Rising?",
+      "url": "https://finnhub.io/api/news?id=ee496542670d772e094390626ce32004e5da2b3f7c07f92007dddec6b9437571",
+      "date": "2026-12-30"
+     },
+     {
+      "title": "Apple's memory costs are surging \u2014 why that's a warning for Micron and Samsung",
+      "url": "https://finnhub.io/api/news?id=07fdfd160dfb73ded54705112084421d9812e78159c802b5e0013301c00a30a3",
+      "date": "2026-12-30"
+     },
+     {
+      "title": "TrendForce Sees NAND Prices Falling 3% to 8% and a 2027 Oversupply. Sandisk Feels It Before Micron\u2019s AI Memory Does",
+      "url": "https://finnhub.io/api/news?id=1945bd957008c67837205eec01c405c3c6a09276164de1e52c41f57761341a5e",
+      "date": "2026-12-30"
+     }
+    ],
+    "level": "fading"
+   },
+   "attention": false,
+   "market_headlines": 1,
+   "since": null,
+   "members": [
+    {
+     "symbol": "MU",
+     "ret_1m_pct": 1.1,
+     "ret_3m_pct": -34.4
+    },
+    {
+     "symbol": "WDC",
+     "ret_1m_pct": 9.8,
+     "ret_3m_pct": -22.3
+    },
+    {
+     "symbol": "STX",
+     "ret_1m_pct": 7.8,
+     "ret_3m_pct": -34.1
+    },
+    {
+     "symbol": "SNDK",
+     "ret_1m_pct": -4.8,
+     "ret_3m_pct": -60.7
+    }
+   ],
+   "hot_weeks": 114,
+   "hot_avg_next20_vs_spy_pct": 8.8,
+   "note": "Memory & storage is moving roughly with the market. News attention is fading."
   },
   {
    "theme": "AI chips",
    "status": "Quiet",
-   "rs_1m_pct": 3.4,
-   "rs_3m_pct": -23.3,
+   "rs_1m_pct": 2.5,
+   "rs_3m_pct": -24.0,
    "breadth_pct": 14,
    "speeding_up": true,
-   "buzz": {},
+   "buzz": {
+    "recent_14d": 337,
+    "before_42d": 424,
+    "per_week_recent": 615.8,
+    "per_week_before": 788.0,
+    "ratio": 0.78,
+    "examples": [
+     {
+      "title": "AMD Stock Has Beaten Nvidia Stock This Year. Can It Crush Its Rival Once Again in 2027?",
+      "url": "https://finnhub.io/api/news?id=416d076c88179cc0bcde90d339a0981b4267525fcd4f0d0d45982e084e027d41",
+      "date": "2026-12-30"
+     },
+     {
+      "title": "This AI Infrastructure Company Is Betting on Light to Solve a Growing Data Center Problem",
+      "url": "https://finnhub.io/api/news?id=d05b2ed2fa07c37e5de64c9d7c1b45c028adfb4c2615c437c4801e698daa25ed",
+      "date": "2026-12-30"
+     },
+     {
+      "title": "Nvidia (NVDA) Rose $39.52 a Share When Jensen Huang Returned as CEO, Then Gave Back $30.12",
+      "url": "https://finnhub.io/api/news?id=e1914fb66aef09961889f5067d5ae4bcb4c4f9230547af213c1fe38a22f944f4",
+      "date": "2026-12-30"
+     }
+    ],
+    "level": "steady"
+   },
    "attention": false,
-   "market_headlines": null,
+   "market_headlines": 8,
    "since": null,
    "members": [
     {
      "symbol": "NVDA",
-     "ret_1m_pct": -6.7,
-     "ret_3m_pct": -38.2
+     "ret_1m_pct": -10.3,
+     "ret_3m_pct": -40.1
     },
     {
      "symbol": "AMD",
-     "ret_1m_pct": 12.3,
-     "ret_3m_pct": -21.5
+     "ret_1m_pct": 10.6,
+     "ret_3m_pct": -22.7
     },
     {
      "symbol": "AVGO",
-     "ret_1m_pct": 27.7,
+     "ret_1m_pct": 21.6,
      "ret_3m_pct": 12.3
     },
     {
      "symbol": "TSM",
-     "ret_1m_pct": -2.7,
-     "ret_3m_pct": -24.8
+     "ret_1m_pct": -6.3,
+     "ret_3m_pct": -24.9
     },
     {
      "symbol": "MRVL",
-     "ret_1m_pct": 13.6,
-     "ret_3m_pct": -39.4
+     "ret_1m_pct": 9.0,
+     "ret_3m_pct": -40.2
     },
     {
      "symbol": "ARM",
-     "ret_1m_pct": 4.8,
-     "ret_3m_pct": -38.8
+     "ret_1m_pct": 2.4,
+     "ret_3m_pct": -39.4
     },
     {
      "symbol": "SMH",
-     "ret_1m_pct": 1.2,
-     "ret_3m_pct": -26.6
+     "ret_1m_pct": -2.4,
+     "ret_3m_pct": -28.0
     }
    ],
    "hot_weeks": 128,
@@ -455,135 +549,136 @@
    "note": "AI chips is moving roughly with the market."
   },
   {
-   "theme": "AI power & nuclear",
-   "status": "Quiet",
-   "rs_1m_pct": 2.5,
-   "rs_3m_pct": -20.2,
-   "breadth_pct": 43,
-   "speeding_up": true,
-   "buzz": {},
-   "attention": false,
-   "market_headlines": null,
-   "since": null,
-   "members": [
-    {
-     "symbol": "VST",
-     "ret_1m_pct": 19.9,
-     "ret_3m_pct": 4.4
-    },
-    {
-     "symbol": "CEG",
-     "ret_1m_pct": 17.1,
-     "ret_3m_pct": 5.5
-    },
-    {
-     "symbol": "TLN",
-     "ret_1m_pct": 23.7,
-     "ret_3m_pct": 41.3
-    },
-    {
-     "symbol": "OKLO",
-     "ret_1m_pct": -3.0,
-     "ret_3m_pct": -45.5
-    },
-    {
-     "symbol": "SMR",
-     "ret_1m_pct": -13.8,
-     "ret_3m_pct": -61.3
-    },
-    {
-     "symbol": "CCJ",
-     "ret_1m_pct": 3.9,
-     "ret_3m_pct": -23.5
-    },
-    {
-     "symbol": "URA",
-     "ret_1m_pct": 3.3,
-     "ret_3m_pct": -24.8
-    }
-   ],
-   "hot_weeks": 90,
-   "hot_avg_next20_vs_spy_pct": 1.3,
-   "note": "AI power & nuclear is moving roughly with the market."
-  },
-  {
-   "theme": "Solar & clean energy",
+   "theme": "Oil & gas",
    "status": "Quiet",
    "rs_1m_pct": 0.6,
-   "rs_3m_pct": -7.7,
-   "breadth_pct": 40,
-   "speeding_up": true,
-   "buzz": {},
+   "rs_3m_pct": 6.9,
+   "breadth_pct": 50,
+   "speeding_up": false,
+   "buzz": {
+    "recent_14d": 61,
+    "before_42d": 159,
+    "per_week_recent": 30.5,
+    "per_week_before": 40.7,
+    "ratio": 0.75,
+    "examples": [
+     {
+      "title": "3 Funds With Oil And Gas Exposure After Iraqs 12 Million Bpd Reset",
+      "url": "https://finnhub.io/api/news?id=a01e6f77030441739e20886e5e2f5fb8f76de0eaba3130f265a5ea5ac4405306",
+      "date": "2026-12-28"
+     },
+     {
+      "title": "Crude Oil Prices Today: What\u2019s Driving WTI and What Investors Should Watch Next",
+      "url": "https://finnhub.io/api/news?id=02921844832d144dca48e35fce3d85972c58a93183a66bb4fedbcbf3f6fa8fdd",
+      "date": "2026-12-24"
+     },
+     {
+      "title": "Core Inflation Hits 3-Year High as Oil Prices Slide. What It Means for Energy ETFs",
+      "url": "https://finnhub.io/api/news?id=5135790f59b474d22b952e5be3c8f32ffffc0634339cf86763de3125c7af0864",
+      "date": "2026-12-23"
+     }
+    ],
+    "level": "steady"
+   },
    "attention": false,
-   "market_headlines": null,
+   "market_headlines": 5,
    "since": null,
    "members": [
     {
-     "symbol": "FSLR",
+     "symbol": "XLE",
+     "ret_1m_pct": 1.4,
+     "ret_3m_pct": 2.6
+    },
+    {
+     "symbol": "XOM",
+     "ret_1m_pct": 0.2,
+     "ret_3m_pct": 0.0
+    },
+    {
+     "symbol": "CVX",
+     "ret_1m_pct": 0.5,
+     "ret_3m_pct": 5.2
+    },
+    {
+     "symbol": "COP",
      "ret_1m_pct": -0.1,
-     "ret_3m_pct": -15.4
+     "ret_3m_pct": 11.3
     },
     {
-     "symbol": "ENPH",
-     "ret_1m_pct": 2.0,
-     "ret_3m_pct": -30.5
+     "symbol": "CNQ.TO",
+     "ret_1m_pct": 0.5,
+     "ret_3m_pct": 0.8
     },
     {
-     "symbol": "NEE",
-     "ret_1m_pct": -0.9,
-     "ret_3m_pct": 11.7
-    },
-    {
-     "symbol": "RUN",
-     "ret_1m_pct": 23.5,
-     "ret_3m_pct": 11.5
-    },
-    {
-     "symbol": "TAN",
-     "ret_1m_pct": 4.3,
-     "ret_3m_pct": -11.0
+     "symbol": "SU.TO",
+     "ret_1m_pct": 5.6,
+     "ret_3m_pct": 3.1
     }
    ],
-   "hot_weeks": 71,
-   "hot_avg_next20_vs_spy_pct": 3.5,
-   "note": "Solar & clean energy is moving roughly with the market."
+   "hot_weeks": 85,
+   "hot_avg_next20_vs_spy_pct": 0.5,
+   "note": "Oil & gas is moving roughly with the market."
   },
   {
    "theme": "Biotech",
    "status": "Quiet",
-   "rs_1m_pct": -1.0,
-   "rs_3m_pct": 2.5,
+   "rs_1m_pct": -0.6,
+   "rs_3m_pct": 2.3,
    "breadth_pct": 40,
    "speeding_up": false,
-   "buzz": {},
+   "buzz": {
+    "recent_14d": 27,
+    "before_42d": 107,
+    "per_week_recent": 13.5,
+    "per_week_before": 17.8,
+    "ratio": 0.77,
+    "examples": [
+     {
+      "title": "Biotechs ETFs Beyond IBB After The FDA Trial Speedup",
+      "url": "https://finnhub.io/api/news?id=5950ff3e748cdedf9f285cec3772fd3a51fda90a5907dfd16cbd74247cd9c5ec",
+      "date": "2026-12-22"
+     },
+     {
+      "title": "Healthcare And Biotech In 2027: M&A Is On The Menu",
+      "url": "https://finnhub.io/api/news?id=437504f4e7e31696f6ff1de1ea10bf5dbe44036b3f7dcea631ed92d9fd4ff596",
+      "date": "2026-12-22"
+     },
+     {
+      "title": "XBI: Assessing Biotech Apocalypse Risks As Anthropic Focuses On Biology",
+      "url": "https://finnhub.io/api/news?id=168e6975c05db8999e7a69aa937aa2019932143a2d57eb4478ce5e3ef5dc0f8a",
+      "date": "2026-12-21"
+     }
+    ],
+    "level": "steady"
+   },
    "attention": false,
-   "market_headlines": null,
+   "market_headlines": 1,
    "since": null,
    "members": [
     {
      "symbol": "XBI",
-     "ret_1m_pct": -2.4,
-     "ret_3m_pct": -1.3
+     "ret_1m_pct": -4.8,
+     "ret_3m_pct": -3.2
     },
     {
      "symbol": "IBB",
-     "ret_1m_pct": 0.4,
-     "ret_3m_pct": 4.5
+     "ret_1m_pct": -1.0,
+     "ret_3m_pct": 3.7
     },
     {
      "symbol": "VRTX",
-     "ret_1m_pct": -2.3,
-     "ret_3m_pct": -0.9
+     "ret_1m_pct": -0.7,
+     "ret_3m_pct": -1.7
     },
     {
      "symbol": "REGN",
-     "ret_1m_pct": 5.6,
-     "ret_3m_pct": 39.8
+     "ret_1m_pct": 7.1,
+     "ret_3m_pct": 37.1
     },
     {
      "symbol": "ALNY",
-     "ret_1m_pct": 5.8,
-     "ret_3m_pct": -32.2
+     "ret_1m_pct": 6.3,
+     "ret_3m_pct": -29.9
     }
    ],
    "hot_weeks": 59,
@@ -591,83 +686,65 @@
    "note": "Biotech is moving roughly with the market."
   },
   {
-   "theme": "Big banks & brokers",
-   "status": "Quiet",
-   "rs_1m_pct": -3.1,
-   "rs_3m_pct": -3.3,
-   "breadth_pct": 20,
-   "speeding_up": false,
-   "buzz": {},
-   "attention": false,
-   "market_headlines": null,
-   "since": null,
-   "members": [
-    {
-     "symbol": "JPM",
-     "ret_1m_pct": -3.6,
-     "ret_3m_pct": -6.6
-    },
-    {
-     "symbol": "GS",
-     "ret_1m_pct": 0.7,
-     "ret_3m_pct": -10.7
-    },
-    {
-     "symbol": "MS",
-     "ret_1m_pct": -2.4,
-     "ret_3m_pct": -12.9
-    },
-    {
-     "symbol": "SCHW",
-     "ret_1m_pct": 0.9,
-     "ret_3m_pct": -3.9
-    },
-    {
-     "symbol": "XLF",
-     "ret_1m_pct": -1.7,
-     "ret_3m_pct": 4.0
-    }
-   ],
-   "hot_weeks": 72,
-   "hot_avg_next20_vs_spy_pct": -1.0,
-   "note": "Big banks & brokers is moving roughly with the market."
-  },
-  {
    "theme": "Travel & airlines",
    "status": "Quiet",
-   "rs_1m_pct": -3.4,
-   "rs_3m_pct": 1.0,
-   "breadth_pct": 40,
+   "rs_1m_pct": -1.2,
+   "rs_3m_pct": 4.0,
+   "breadth_pct": 60,
    "speeding_up": false,
-   "buzz": {},
+   "buzz": {
+    "recent_14d": 53,
+    "before_42d": 183,
+    "per_week_recent": 26.5,
+    "per_week_before": 30.5,
+    "ratio": 0.87,
+    "examples": [
+     {
+      "title": "Cruise Stocks Fell After The Cuba Strike. Should You Sell Royal Caribbean At $300?",
+      "url": "https://finnhub.io/api/news?id=c69753038fb0b63c0be864787d60ba6215887a85b0615687bece97d8aad536e3",
+      "date": "2026-12-28"
+     },
+     {
+      "title": "Warren Buffett Sold Delta Near $24 in 2020 and Said \u2018the World Changed for Airlines.\u2019 This Month Greg Abel\u2019s Berkshire Paid $81 a Share for $308 Million More",
+      "url": "https://finnhub.io/api/news?id=e53407eecc6f85bc0b593552f764458db94df753f84210fdf36ff751a87e1ce9",
+      "date": "2026-12-30"
+     },
+     {
+      "title": "DAL And RCL Crushed Travel Peers In 2026 \u2013 How Delta Airlines And Royal Caribbean Outran Energy Shock",
+      "url": "https://finnhub.io/api/news?id=9ee4f3f4dc03e68955346d9162b3f2f87fe074dd21f7873ddc1443c4955a6bcb",
+      "date": "2026-12-30"
+     }
+    ],
+    "level": "steady"
+   },
    "attention": false,
-   "market_headlines": null,
+   "market_headlines": 3,
    "since": null,
    "members": [
     {
      "symbol": "JETS",
-     "ret_1m_pct": -2.9,
-     "ret_3m_pct": -2.4
+     "ret_1m_pct": -1.3,
+     "ret_3m_pct": -0.0
     },
     {
      "symbol": "DAL",
-     "ret_1m_pct": -2.0,
-     "ret_3m_pct": -1.8
+     "ret_1m_pct": 0.8,
+     "ret_3m_pct": 1.5
     },
     {
      "symbol": "UAL",
-     "ret_1m_pct": -0.2,
-     "ret_3m_pct": -4.2
+     "ret_1m_pct": 2.9,
+     "ret_3m_pct": -0.9
     },
     {
      "symbol": "BKNG",
-     "ret_1m_pct": -0.5,
-     "ret_3m_pct": -7.8
+     "ret_1m_pct": -1.8,
+     "ret_3m_pct": -9.7
     },
     {
      "symbol": "RCL",
-     "ret_1m_pct": -3.3,
-     "ret_3m_pct": 17.0
+     "ret_1m_pct": -3.9,
+     "ret_3m_pct": 16.0
     }
    ],
    "hot_weeks": 76,
@@ -675,41 +752,178 @@
    "note": "Travel & airlines is moving roughly with the market."
   },
   {
+   "theme": "Consumer staples (FMCG)",
+   "status": "Quiet",
+   "rs_1m_pct": -1.8,
+   "rs_3m_pct": 18.8,
+   "breadth_pct": 50,
+   "speeding_up": false,
+   "buzz": {
+    "recent_14d": 16,
+    "before_42d": 47,
+    "per_week_recent": 8.0,
+    "per_week_before": 12.0,
+    "ratio": 0.69,
+    "examples": [
+     {
+      "title": "Consumer Staples Advances Sectors In Monday Trading As Technology Declines",
+      "url": "https://finnhub.io/api/news?id=8885f376d5f5934cff96522a2a8e21153e629872bfe585a1434f0cef517d6fc7",
+      "date": "2026-12-28"
+     },
+     {
+      "title": "PepsiCo's Snacks Earned Twice What Its Drinks Did",
+      "url": "https://finnhub.io/api/news?id=b5e688d86c0f02588f6c7eb2974d75d97ae1409320f85b2c19874e697a3dacaf",
+      "date": "2026-12-21"
+     },
+     {
+      "title": "Consumer Staples Only Sector Lower In Monday Trading As Consumer Staples Falls 1.02%",
+      "url": "https://finnhub.io/api/news?id=1af01c80627e1f0c3fac27c8fe608fb0143ccb11cb76f565ad25ba38d70aee72",
+      "date": "2026-12-21"
+     }
+    ],
+    "level": "fading"
+   },
+   "attention": false,
+   "market_headlines": 0,
+   "since": null,
+   "members": [
+    {
+     "symbol": "XLP",
+     "ret_1m_pct": -2.4,
+     "ret_3m_pct": 10.4
+    },
+    {
+     "symbol": "PG",
+     "ret_1m_pct": 0.5,
+     "ret_3m_pct": 20.5
+    },
+    {
+     "symbol": "KO",
+     "ret_1m_pct": -1.4,
+     "ret_3m_pct": 9.9
+    },
+    {
+     "symbol": "PEP",
+     "ret_1m_pct": -1.4,
+     "ret_3m_pct": 10.7
+    },
+    {
+     "symbol": "WMT",
+     "ret_1m_pct": -5.0,
+     "ret_3m_pct": 18.9
+    },
+    {
+     "symbol": "COST",
+     "ret_1m_pct": -2.4,
+     "ret_3m_pct": 19.2
+    }
+   ],
+   "hot_weeks": 34,
+   "hot_avg_next20_vs_spy_pct": -1.5,
+   "note": "Consumer staples (FMCG) is moving roughly with the market. News attention is fading."
+  },
+  {
+   "theme": "Big banks & brokers",
+   "status": "Quiet",
+   "rs_1m_pct": -2.6,
+   "rs_3m_pct": -2.4,
+   "breadth_pct": 20,
+   "speeding_up": false,
+   "buzz": {
+    "recent_14d": 4,
+    "before_42d": 9,
+    "per_week_recent": 2.0,
+    "per_week_before": 2.1,
+    "ratio": 0.97,
+    "examples": [
+     {
+      "title": "What America's Largest Banks Just Told Us About The Economy, Dealmaking, And AI In 2027",
+      "url": "https://finnhub.io/api/news?id=1f6f741477d14c70f6f1fde3f77d08e6f63fc4b447c0aa941b1a6853fb85845d",
+      "date": "2026-12-28"
+     },
+     {
+      "title": "Goldman Sachs Is Down 10% in 2026 Despite Leading the IPO Boom. January 19 Has to Show the Fees",
+      "url": "https://finnhub.io/api/news?id=d2c603767841d081b32cbc54258b90ad40b4b711de92bf3685c06e58b57f65a4",
+      "date": "2026-12-20"
+     },
+     {
+      "title": "Goldman Sachs (GS) Faces a Dealmaking Slowdown as Hedge Fund Ownership Rises",
+      "url": "https://finnhub.io/api/news?id=f9a9f7f4d81b6fd051398d0a004a9904332755a059685a7a644013817f553d71",
+      "date": "2026-12-25"
+     }
+    ],
+    "level": "steady"
+   },
+   "attention": false,
+   "market_headlines": 0,
+   "since": null,
+   "members": [
+    {
+     "symbol": "JPM",
+     "ret_1m_pct": -4.4,
+     "ret_3m_pct": -6.4
+    },
+    {
+     "symbol": "GS",
+     "ret_1m_pct": -2.7,
+     "ret_3m_pct": -10.3
+    },
+    {
+     "symbol": "MS",
+     "ret_1m_pct": -4.5,
+     "ret_3m_pct": -12.1
+    },
+    {
+     "symbol": "SCHW",
+     "ret_1m_pct": -0.4,
+     "ret_3m_pct": -4.0
+    },
+    {
+     "symbol": "XLF",
+     "ret_1m_pct": -2.2,
+     "ret_3m_pct": 4.2
+    }
+   ],
+   "hot_weeks": 72,
+   "hot_avg_next20_vs_spy_pct": -1.0,
+   "note": "Big banks & brokers is moving roughly with the market."
+  },
+  {
    "theme": "Canadian banks",
    "status": "Quiet",
-   "rs_1m_pct": -4.8,
-   "rs_3m_pct": -2.8,
+   "rs_1m_pct": -3.7,
+   "rs_3m_pct": -1.6,
    "breadth_pct": 0,
    "speeding_up": false,
    "buzz": {},
    "attention": false,
-   "market_headlines": null,
+   "market_headlines": 7,
    "since": null,
    "members": [
     {
      "symbol": "RY.TO",
-     "ret_1m_pct": -1.4,
-     "ret_3m_pct": -6.1
-    },
-    {
-     "symbol": "TD.TO",
-     "ret_1m_pct": -4.8,
+     "ret_1m_pct": -2.3,
      "ret_3m_pct": -5.6
     },
     {
-     "symbol": "BMO.TO",
+     "symbol": "TD.TO",
      "ret_1m_pct": -4.7,
-     "ret_3m_pct": -10.0
+     "ret_3m_pct": -5.0
+    },
+    {
+     "symbol": "BMO.TO",
+     "ret_1m_pct": -5.8,
+     "ret_3m_pct": -9.5
     },
     {
      "symbol": "BNS.TO",
-     "ret_1m_pct": -3.4,
-     "ret_3m_pct": -10.5
+     "ret_1m_pct": -3.9,
+     "ret_3m_pct": -9.4
     },
     {
      "symbol": "CM.TO",
-     "ret_1m_pct": 2.6,
-     "ret_3m_pct": -4.4
+     "ret_1m_pct": 1.7,
+     "ret_3m_pct": -3.4
     }
    ],
    "hot_weeks": 74,
@@ -719,76 +933,124 @@
   {
    "theme": "Weight-loss drugs (GLP-1)",
    "status": "Quiet",
-   "rs_1m_pct": -8.0,
-   "rs_3m_pct": 0.3,
-   "breadth_pct": 25,
+   "rs_1m_pct": -9.8,
+   "rs_3m_pct": -1.4,
+   "breadth_pct": 0,
    "speeding_up": false,
-   "buzz": {},
+   "buzz": {
+    "recent_14d": 58,
+    "before_42d": 163,
+    "per_week_recent": 29.0,
+    "per_week_before": 54.2,
+    "ratio": 0.54,
+    "examples": [
+     {
+      "title": "Forget Novo Nordisk. This Weight Loss Stock Is the Smarter Buy Heading Into 2027.",
+      "url": "https://finnhub.io/api/news?id=60cbe113838182322b788d038c14febf3dfea9d6ec2603ecd50f8e168b9047a9",
+      "date": "2026-12-30"
+     },
+     {
+      "title": "Eli Lilly Is Probably \u201cthe Most Important Non-AI Stock.\u201d Only About 10% of Eligible Americans Get Obesity Care, CEO Says",
+      "url": "https://finnhub.io/api/news?id=01d43f81acb10df755aaf84227ae5d78334df87e8ee2babdeab59c10d672f019",
+      "date": "2026-12-29"
+     },
+     {
+      "title": "The Obesity-Drug Race Just Got Reset. Here's Where Lilly, Novo, Viking, and Pfizer Stand Heading Into 2027",
+      "url": "https://finnhub.io/api/news?id=8123d9dc55c2b6b1742c648680ac14939b8e166adf6574f7274762b181c40708",
+      "date": "2026-12-28"
+     }
+    ],
+    "level": "fading"
+   },
    "attention": false,
-   "market_headlines": null,
+   "market_headlines": 0,
    "since": null,
    "members": [
     {
      "symbol": "LLY",
-     "ret_1m_pct": -3.0,
-     "ret_3m_pct": 14.1
+     "ret_1m_pct": -3.9,
+     "ret_3m_pct": 15.9
     },
     {
      "symbol": "NVO",
-     "ret_1m_pct": -1.9,
-     "ret_3m_pct": 5.2
+     "ret_1m_pct": -3.2,
+     "ret_3m_pct": 5.1
     },
     {
      "symbol": "VKTX",
-     "ret_1m_pct": -10.2,
-     "ret_3m_pct": -11.3
+     "ret_1m_pct": -15.9,
+     "ret_3m_pct": -15.9
     },
     {
      "symbol": "HIMS",
-     "ret_1m_pct": -16.0,
-     "ret_3m_pct": -56.1
+     "ret_1m_pct": -20.3,
+     "ret_3m_pct": -58.7
     }
    ],
    "hot_weeks": 74,
    "hot_avg_next20_vs_spy_pct": 6.7,
-   "note": "Weight-loss drugs (GLP-1) is moving roughly with the market."
+   "note": "Weight-loss drugs (GLP-1) is moving roughly with the market. News attention is fading."
   },
   {
    "theme": "Housing & homebuilders",
    "status": "Quiet",
-   "rs_1m_pct": -16.9,
-   "rs_3m_pct": -0.7,
+   "rs_1m_pct": -14.9,
+   "rs_3m_pct": -0.9,
    "breadth_pct": 0,
    "speeding_up": false,
-   "buzz": {},
+   "buzz": {
+    "recent_14d": 27,
+    "before_42d": 65,
+    "per_week_recent": 13.5,
+    "per_week_before": 10.8,
+    "ratio": 1.23,
+    "examples": [
+     {
+      "title": "New Home Sales Trending Down After Downward Revisions",
+      "url": "https://finnhub.io/api/news?id=13c7de8fcaf3bc0961c3f3c89b6d71cb8731cbcbb0834b34c7be088552a86454",
+      "date": "2026-12-23"
+     },
+     {
+      "title": "New Home Sales Unexpectedly Plunge To 4-Year Low",
+      "url": "https://finnhub.io/api/news?id=a4d5c9a9da48f7c436798794520bee559c1b6460c8105133ddab5d2eddfabdbe",
+      "date": "2026-12-23"
+     },
+     {
+      "title": "A Frosty Housing Market",
+      "url": "https://finnhub.io/api/news?id=fec962e5784f81fd0450b1d80a96a31c04e98e186e41149d37b313dc030fbcc4",
+      "date": "2026-12-20"
+     }
+    ],
+    "level": "steady"
+   },
    "attention": false,
-   "market_headlines": null,
+   "market_headlines": 0,
    "since": null,
    "members": [
     {
      "symbol": "XHB",
-     "ret_1m_pct": -8.7,
-     "ret_3m_pct": -1.6
+     "ret_1m_pct": -8.8,
+     "ret_3m_pct": -2.4
     },
     {
      "symbol": "DHI",
-     "ret_1m_pct": -16.8,
-     "ret_3m_pct": -6.1
+     "ret_1m_pct": -16.2,
+     "ret_3m_pct": -6.7
     },
     {
      "symbol": "LEN",
-     "ret_1m_pct": -26.5,
-     "ret_3m_pct": -23.3
+     "ret_1m_pct": -26.3,
+     "ret_3m_pct": -25.2
     },
     {
      "symbol": "TOL",
-     "ret_1m_pct": -15.2,
-     "ret_3m_pct": -3.4
+     "ret_1m_pct": -14.7,
+     "ret_3m_pct": -5.0
     },
     {
      "symbol": "PHM",
-     "ret_1m_pct": -15.5,
-     "ret_3m_pct": -4.1
+     "ret_1m_pct": -15.0,
+     "ret_3m_pct": -4.6
     }
    ],
    "hot_weeks": 90,
@@ -796,377 +1058,735 @@
    "note": "Housing & homebuilders is moving roughly with the market."
   },
   {
-   "theme": "EVs & self-driving",
+   "theme": "AI power & nuclear",
    "status": "Weak",
-   "rs_1m_pct": -0.8,
-   "rs_3m_pct": -11.5,
-   "breadth_pct": 50,
+   "rs_1m_pct": -0.1,
+   "rs_3m_pct": -20.2,
+   "breadth_pct": 43,
    "speeding_up": true,
-   "buzz": {},
-   "attention": false,
-   "market_headlines": null,
+   "buzz": {
+    "recent_14d": 74,
+    "before_42d": 102,
+    "per_week_recent": 37.0,
+    "per_week_before": 17.3,
+    "ratio": 2.07,
+    "examples": [
+     {
+      "title": "CEG vs. VST: Which Nuclear Power Stock Has More Room to Run in 2027?",
+      "url": "https://finnhub.io/api/news?id=e9eef73a8b9c15c69331bc4b5a940c899d0c6c821c010aca6d0dc3cd03152bcd",
+      "date": "2026-12-30"
+     },
+     {
+      "title": "Amazon Just Locked Up 20 Years of Nuclear Power. Here\u2019s the Stock to Research Before Investing More in AMZN",
+      "url": "https://finnhub.io/api/news?id=4d7ca9a8b3fe79ab28eb8eb7932ac6f371df1c02bb407455322b9aaee012204b",
+      "date": "2026-12-30"
+     },
+     {
+      "title": "Vistra (VST) Stock Looks Reasonable After Fresh Nuclear Power Deals",
+      "url": "https://finnhub.io/api/news?id=bf46d65b38055203d53e773dbf2569de6c0dd6939ba3b8d5303d108f995ab3b7",
+      "date": "2026-12-30"
+     }
+    ],
+    "level": "surging"
+   },
+   "attention": true,
+   "market_headlines": 0,
    "since": null,
    "members": [
     {
-     "symbol": "TSLA",
-     "ret_1m_pct": -3.9,
-     "ret_3m_pct": 8.9
+     "symbol": "VST",
+     "ret_1m_pct": 12.5,
+     "ret_3m_pct": 3.1
     },
     {
-     "symbol": "RIVN",
-     "ret_1m_pct": 5.1,
-     "ret_3m_pct": -14.5
+     "symbol": "CEG",
+     "ret_1m_pct": 13.1,
+     "ret_3m_pct": 6.8
     },
     {
-     "symbol": "LCID",
-     "ret_1m_pct": 8.5,
-     "ret_3m_pct": -30.7
+     "symbol": "TLN",
+     "ret_1m_pct": 17.4,
+     "ret_3m_pct": 39.8
     },
     {
-     "symbol": "UBER",
-     "ret_1m_pct": -11.7,
-     "ret_3m_pct": -15.1
+     "symbol": "OKLO",
+     "ret_1m_pct": -10.1,
+     "ret_3m_pct": -47.5
+    },
+    {
+     "symbol": "SMR",
+     "ret_1m_pct": -23.4,
+     "ret_3m_pct": -63.9
+    },
+    {
+     "symbol": "CCJ",
+     "ret_1m_pct": -0.2,
+     "ret_3m_pct": -24.3
+    },
+    {
+     "symbol": "URA",
+     "ret_1m_pct": -1.0,
+     "ret_3m_pct": -25.9
     }
    ],
-   "hot_weeks": 55,
+   "hot_weeks": 90,
+   "hot_avg_next20_vs_spy_pct": 1.3,
+   "note": "AI power & nuclear is lagging the market (-20.2% vs S&P 500 over 3 months). News about it is surging (about 37 theme headlines a week lately vs 17 before)."
+  },
+  {
+   "theme": "Solar & clean energy",
+   "status": "Weak",
+   "rs_1m_pct": -0.8,
+   "rs_3m_pct": -9.5,
+   "breadth_pct": 20,
+   "speeding_up": true,
+   "buzz": {
+    "recent_14d": 27,
+    "before_42d": 74,
+    "per_week_recent": 13.5,
+    "per_week_before": 12.3,
+    "ratio": 1.09,
+    "examples": [
+     {
+      "title": "Is First Solar (FSLR) Stock Undervalued Right Now?",
+      "url": "https://finnhub.io/api/news?id=eb86212312c5e1f935119c963b13dc19437ad4885806a7409c5c02e2d10f2b8e",
+      "date": "2026-12-30"
+     },
+     {
+      "title": "Wall Street Analysts Think First Solar (FSLR) Is a Good Investment: Is It?",
+      "url": "https://finnhub.io/api/news?id=3c62dc6e95fd0038c016b8769faff891ac594ca75ab5c5a7f4597f015347a5c1",
+      "date": "2026-12-30"
+     },
+     {
+      "title": "First Solar, Inc. (FSLR) is Attracting Investor Attention: Here is What You Should Know",
+      "url": "https://finnhub.io/api/news?id=ac13ac927cb53a0e831ed042be4c7f7ca2c0a64e43c866061f02f71a187d4d94",
+      "date": "2026-12-30"
+     }
+    ],
+    "level": "steady"
+   },
+   "attention": false,
+   "market_headlines": 1,
+   "since": null,
+   "members": [
+    {
+     "symbol": "FSLR",
+     "ret_1m_pct": -1.0,
+     "ret_3m_pct": -16.3
+    },
+    {
+     "symbol": "ENPH",
+     "ret_1m_pct": -1.2,
+     "ret_3m_pct": -34.4
+    },
+    {
+     "symbol": "NEE",
+     "ret_1m_pct": -2.2,
+     "ret_3m_pct": 10.6
+    },
+    {
+     "symbol": "RUN",
+     "ret_1m_pct": 22.6,
+     "ret_3m_pct": 7.3
+    },
+    {
+     "symbol": "TAN",
+     "ret_1m_pct": 2.1,
+     "ret_3m_pct": -13.6
+    }
+   ],
+   "hot_weeks": 71,
    "hot_avg_next20_vs_spy_pct": 3.5,
-   "note": "EVs & self-driving is lagging the market (-11.5% vs S&P 500 over 3 months)."
+   "note": "Solar & clean energy is lagging the market (-9.5% vs S&P 500 over 3 months)."
   },
   {
    "theme": "Robotics & automation",
    "status": "Weak",
    "rs_1m_pct": -0.9,
-   "rs_3m_pct": -7.7,
-   "breadth_pct": 60,
+   "rs_3m_pct": -8.3,
+   "breadth_pct": 0,
    "speeding_up": false,
-   "buzz": {},
+   "buzz": {
+    "recent_14d": 21,
+    "before_42d": 110,
+    "per_week_recent": 10.5,
+    "per_week_before": 18.3,
+    "ratio": 0.59,
+    "examples": [
+     {
+      "title": "Germany Service Robotics Market Forecast 2026-2034 | AI Automation and Labor Gaps Fuel 35% CAGR and a $28.15 Billion Opportunity",
+      "url": "https://finnhub.io/api/news?id=373e841fd51ed3077929f6ad1632ae6de7b8a67ea95150ac2fc0920fe2aa5f4f",
+      "date": "2026-12-23"
+     },
+     {
+      "title": "Intuitive Surgical vs. Zimmer Biomet: Which Robotics Stock Wins?",
+      "url": "https://finnhub.io/api/news?id=020eb6573dd8dead9645cde5c7cbd9064e37962033d1d660b6c64389b0fe318e",
+      "date": "2026-12-22"
+     },
+     {
+      "title": "Robotics Stocks\u2019 Narrow Rebound Faces NVDA Earnings Test and a Quality Check",
+      "url": "https://finnhub.io/api/news?id=e970a6f4902c4f62d7ad2a2bd176c2e3feb7ce379a78750a089c2395bfaaafcd",
+      "date": "2026-12-21"
+     }
+    ],
+    "level": "fading"
+   },
    "attention": false,
-   "market_headlines": null,
+   "market_headlines": 0,
    "since": null,
    "members": [
     {
      "symbol": "ISRG",
-     "ret_1m_pct": 0.5,
-     "ret_3m_pct": 4.9
+     "ret_1m_pct": 0.2,
+     "ret_3m_pct": 5.7
     },
     {
      "symbol": "ROK",
-     "ret_1m_pct": 2.5,
-     "ret_3m_pct": -6.0
+     "ret_1m_pct": 0.6,
+     "ret_3m_pct": -8.2
     },
     {
      "symbol": "SYM",
-     "ret_1m_pct": -15.5,
-     "ret_3m_pct": -21.2
+     "ret_1m_pct": -19.7,
+     "ret_3m_pct": -23.6
     },
     {
      "symbol": "TER",
-     "ret_1m_pct": -1.2,
-     "ret_3m_pct": -45.3
+     "ret_1m_pct": -8.2,
+     "ret_3m_pct": -45.8
     },
     {
      "symbol": "BOTZ",
-     "ret_1m_pct": 3.6,
-     "ret_3m_pct": -11.0
+     "ret_1m_pct": -1.0,
+     "ret_3m_pct": -12.3
     }
    ],
    "hot_weeks": 63,
    "hot_avg_next20_vs_spy_pct": 2.5,
-   "note": "Robotics & automation is lagging the market (-7.7% vs S&P 500 over 3 months)."
+   "note": "Robotics & automation is lagging the market (-8.3% vs S&P 500 over 3 months). News attention is fading."
   },
   {
    "theme": "China stocks",
    "status": "Weak",
-   "rs_1m_pct": -3.9,
-   "rs_3m_pct": -7.7,
+   "rs_1m_pct": -2.3,
+   "rs_3m_pct": -8.0,
    "breadth_pct": 40,
    "speeding_up": false,
-   "buzz": {},
+   "buzz": {
+    "recent_14d": 41,
+    "before_42d": 100,
+    "per_week_recent": 20.5,
+    "per_week_before": 22.9,
+    "ratio": 0.9,
+    "examples": [
+     {
+      "title": "KWEB\u2019s Prospectus Says Investors in China\u2019s VIE Structures Have \u201cNo Ownership\u201d of the Companies Behind Them",
+      "url": "https://finnhub.io/api/news?id=f93024bb9b89e8d34c6010db550e206ebadb3a68c880b06da26392e6dd4abc28",
+      "date": "2026-12-24"
+     },
+     {
+      "title": "Goldman Sachs Makes 3rd ETF Acquisition: $4.4B China ETF Is the Latest Prize",
+      "url": "https://finnhub.io/api/news?id=fe6c9bf6a432a5bcac3c5704c4b03a1b4bb8f6a749a4289953f258669dd74aaf",
+      "date": "2026-12-23"
+     },
+     {
+      "title": "Chinese Exports Alone Can't Save Your Portfolio But These ETFs Might",
+      "url": "https://finnhub.io/api/news?id=25c393aa00ebe3164cd2125caf7a72aebbd0fd45ab1ce665480b5d379e8b4bc0",
+      "date": "2026-12-17"
+     }
+    ],
+    "level": "steady"
+   },
    "attention": false,
-   "market_headlines": null,
+   "market_headlines": 5,
    "since": null,
    "members": [
     {
      "symbol": "KWEB",
-     "ret_1m_pct": -1.9,
-     "ret_3m_pct": -11.0
+     "ret_1m_pct": -1.2,
+     "ret_3m_pct": -12.0
     },
     {
      "symbol": "BABA",
-     "ret_1m_pct": -8.9,
-     "ret_3m_pct": -24.2
+     "ret_1m_pct": -7.3,
+     "ret_3m_pct": -24.1
     },
     {
      "symbol": "PDD",
-     "ret_1m_pct": -0.3,
-     "ret_3m_pct": 13.7
+     "ret_1m_pct": -2.4,
+     "ret_3m_pct": 10.4
     },
     {
      "symbol": "JD",
-     "ret_1m_pct": -2.4,
-     "ret_3m_pct": 1.5
+     "ret_1m_pct": -0.2,
+     "ret_3m_pct": -0.2
     },
     {
      "symbol": "BIDU",
-     "ret_1m_pct": -6.5,
-     "ret_3m_pct": -31.5
+     "ret_1m_pct": -9.3,
+     "ret_3m_pct": -32.6
     }
    ],
    "hot_weeks": 53,
    "hot_avg_next20_vs_spy_pct": -2.4,
-   "note": "China stocks is lagging the market (-7.7% vs S&P 500 over 3 months)."
+   "note": "China stocks is lagging the market (-8.0% vs S&P 500 over 3 months)."
   },
   {
    "theme": "AI software",
    "status": "Weak",
-   "rs_1m_pct": -4.1,
-   "rs_3m_pct": -6.7,
+   "rs_1m_pct": -2.5,
+   "rs_3m_pct": -8.7,
    "breadth_pct": 50,
    "speeding_up": false,
-   "buzz": {},
+   "buzz": {
+    "recent_14d": 142,
+    "before_42d": 253,
+    "per_week_recent": 71.0,
+    "per_week_before": 90.1,
+    "ratio": 0.79,
+    "examples": [
+     {
+      "title": "After the Rally, I'd Buy This Artificial Intelligence (AI) Stock and Hold It Forever",
+      "url": "https://finnhub.io/api/news?id=7f98cd8e4479e98f9ffc6d2c1616a08e57de0d7c8aa2ad081e8bc91210471aff",
+      "date": "2026-12-30"
+     },
+     {
+      "title": "Bill Ackman Warns of Growing AI Cybersecurity Threat",
+      "url": "https://finnhub.io/api/news?id=a6867e146a3723d6f78ae03318f83a4835be5a1a287271c916d092d1a43bd06c",
+      "date": "2026-12-30"
+     },
+     {
+      "title": "AI Earnings Put the Trade's Split Leadership to the Test",
+      "url": "https://finnhub.io/api/news?id=b9265ca8db6153e02a938184d0618c9eb43d88b8150709fbedfc05e627e6aff6",
+      "date": "2026-12-30"
+     }
+    ],
+    "level": "steady"
+   },
    "attention": false,
-   "market_headlines": null,
+   "market_headlines": 8,
    "since": null,
    "members": [
     {
      "symbol": "PLTR",
-     "ret_1m_pct": 21.1,
-     "ret_3m_pct": 11.5
+     "ret_1m_pct": 26.4,
+     "ret_3m_pct": 13.8
     },
     {
      "symbol": "NOW",
-     "ret_1m_pct": -13.5,
-     "ret_3m_pct": -38.2
+     "ret_1m_pct": -10.7,
+     "ret_3m_pct": -39.5
     },
     {
      "symbol": "SNOW",
-     "ret_1m_pct": 9.9,
-     "ret_3m_pct": -8.1
+     "ret_1m_pct": 5.4,
+     "ret_3m_pct": -9.6
     },
     {
      "symbol": "CRM",
-     "ret_1m_pct": -20.9,
-     "ret_3m_pct": -30.4
+     "ret_1m_pct": -20.8,
+     "ret_3m_pct": -33.2
     },
     {
      "symbol": "ADBE",
-     "ret_1m_pct": -12.7,
-     "ret_3m_pct": -12.1
+     "ret_1m_pct": -10.9,
+     "ret_3m_pct": -15.9
     },
     {
      "symbol": "IGV",
-     "ret_1m_pct": 7.3,
-     "ret_3m_pct": -0.5
+     "ret_1m_pct": 6.9,
+     "ret_3m_pct": -0.8
     }
    ],
    "hot_weeks": 87,
    "hot_avg_next20_vs_spy_pct": 0.3,
-   "note": "AI software is lagging the market (-6.7% vs S&P 500 over 3 months)."
+   "note": "AI software is lagging the market (-8.7% vs S&P 500 over 3 months)."
   },
   {
    "theme": "Gold & silver",
    "status": "Weak",
-   "rs_1m_pct": -4.7,
-   "rs_3m_pct": -9.0,
+   "rs_1m_pct": -3.0,
+   "rs_3m_pct": -8.5,
    "breadth_pct": 17,
    "speeding_up": false,
-   "buzz": {},
+   "buzz": {
+    "recent_14d": 79,
+    "before_42d": 212,
+    "per_week_recent": 39.5,
+    "per_week_before": 35.3,
+    "ratio": 1.11,
+    "examples": [
+     {
+      "title": "His Father Paid About $8,411 for 15 Gold Coins in 2006 and Hid Them in a Hollowed-Out Book. His 67-Year-Old Son Found Them Worth $54,551, and One Coin Covers a Year of Medicare Part B",
+      "url": "https://finnhub.io/api/news?id=00d90088b2b7893506e227128136aa386fc3fe6fe0d0375683dccb0aeb2c9de3",
+      "date": "2026-12-29"
+     },
+     {
+      "title": "Wall Street's Gold Comeback Bet Hinges on One Big Risk",
+      "url": "https://finnhub.io/api/news?id=86182894319849e5cceb75764f7c2ded564e324bb4fdac7d3c6633992c0a90ee",
+      "date": "2026-12-29"
+     },
+     {
+      "title": "Gold's Worst Year Since 2013: What History Says Happens When the Fed Stops Hiking",
+      "url": "https://finnhub.io/api/news?id=791ac89d049f5bd4820c4059670f9b6b8f0314963f423e5a6187a37b81d302da",
+      "date": "2026-12-29"
+     }
+    ],
+    "level": "steady"
+   },
    "attention": false,
-   "market_headlines": null,
+   "market_headlines": 1,
    "since": null,
    "members": [
     {
      "symbol": "GLD",
      "ret_1m_pct": -3.0,
-     "ret_3m_pct": -15.3
+     "ret_3m_pct": -15.4
     },
     {
      "symbol": "SLV",
-     "ret_1m_pct": -5.9,
+     "ret_1m_pct": -6.1,
      "ret_3m_pct": -33.2
     },
     {
      "symbol": "NEM",
-     "ret_1m_pct": -0.5,
+     "ret_1m_pct": -0.7,
      "ret_3m_pct": -8.9
     },
     {
      "symbol": "AEM",
-     "ret_1m_pct": -3.6,
-     "ret_3m_pct": -10.1
+     "ret_1m_pct": -3.3,
+     "ret_3m_pct": -10.4
     },
     {
      "symbol": "GDX",
      "ret_1m_pct": -4.0,
-     "ret_3m_pct": -14.6
+     "ret_3m_pct": -14.7
     },
     {
      "symbol": "WPM",
-     "ret_1m_pct": 2.3,
-     "ret_3m_pct": -0.8
+     "ret_1m_pct": 2.8,
+     "ret_3m_pct": -0.5
     }
    ],
    "hot_weeks": 97,
    "hot_avg_next20_vs_spy_pct": 1.0,
-   "note": "Gold & silver is lagging the market (-9.0% vs S&P 500 over 3 months)."
+   "note": "Gold & silver is lagging the market (-8.5% vs S&P 500 over 3 months)."
   },
   {
-   "theme": "Space & drones",
+   "theme": "EVs & self-driving",
    "status": "Weak",
-   "rs_1m_pct": -8.2,
-   "rs_3m_pct": -39.7,
-   "breadth_pct": 0,
-   "speeding_up": true,
-   "buzz": {},
+   "rs_1m_pct": -4.1,
+   "rs_3m_pct": -10.9,
+   "breadth_pct": 50,
+   "speeding_up": false,
+   "buzz": {
+    "recent_14d": 75,
+    "before_42d": 132,
+    "per_week_recent": 53.5,
+    "per_week_before": 69.5,
+    "ratio": 0.77,
+    "examples": [
+     {
+      "title": "This Fund Manager Says UBER, LYFT Are Being \u2018Disrupted\u2019 Amid Rise In Autonomous Driving",
+      "url": "https://finnhub.io/api/news?id=a21ae2245486a61184331f2298d4ea089f8f075484d04424fec8cc506a5b5204",
+      "date": "2026-12-30"
+     },
+     {
+      "title": "Amazon Ousts Tesla As Tom Lee\u2019s Top Mag 7 Bet Ahead Of 2027 \u2014 Ron Baron Sees $100K Annual Revenue Per Robotaxi",
+      "url": "https://finnhub.io/api/news?id=ba9b1698b3b66c4c48b3ccec8439dab073bc3bfb9b05d943168fe6c6298d153a",
+      "date": "2026-12-30"
+     },
+     {
+      "title": "Elon Musk Says Manually Driving a Gas Car Will Be \u2018Like Riding a Horse While Using a Flip Phone\u2019 as Autonomous EVs Take Over Nearly 100% of Miles",
+      "url": "https://finnhub.io/api/news?id=08001113451014c4981634bc12aeee7333f089bdb261afea8bdf3505eeaff443",
+      "date": "2026-12-29"
+     }
+    ],
+    "level": "steady"
+   },
    "attention": false,
-   "market_headlines": null,
+   "market_headlines": 1,
    "since": null,
    "members": [
     {
-     "symbol": "RKLB",
-     "ret_1m_pct": 5.5,
-     "ret_3m_pct": -23.0
+     "symbol": "TSLA",
+     "ret_1m_pct": -6.3,
+     "ret_3m_pct": 9.2
     },
     {
-     "symbol": "ASTS",
-     "ret_1m_pct": -1.4,
-     "ret_3m_pct": -55.4
+     "symbol": "RIVN",
+     "ret_1m_pct": 4.0,
+     "ret_3m_pct": -14.8
     },
     {
-     "symbol": "LUNR",
-     "ret_1m_pct": -6.8,
-     "ret_3m_pct": -35.9
+     "symbol": "LCID",
+     "ret_1m_pct": -2.2,
+     "ret_3m_pct": -33.9
     },
     {
-     "symbol": "JOBY",
-     "ret_1m_pct": -15.8,
-     "ret_3m_pct": -43.1
-    },
-    {
-     "symbol": "ACHR",
-     "ret_1m_pct": -11.2,
-     "ret_3m_pct": -43.5
+     "symbol": "UBER",
+     "ret_1m_pct": -11.5,
+     "ret_3m_pct": -14.9
     }
    ],
-   "hot_weeks": 60,
-   "hot_avg_next20_vs_spy_pct": 3.0,
-   "note": "Space & drones is lagging the market (-39.7% vs S&P 500 over 3 months)."
+   "hot_weeks": 55,
+   "hot_avg_next20_vs_spy_pct": 3.5,
+   "note": "EVs & self-driving is lagging the market (-10.9% vs S&P 500 over 3 months)."
   },
   {
    "theme": "Regional banks",
    "status": "Weak",
-   "rs_1m_pct": -12.3,
-   "rs_3m_pct": -8.4,
+   "rs_1m_pct": -11.3,
+   "rs_3m_pct": -8.8,
    "breadth_pct": 0,
    "speeding_up": false,
-   "buzz": {},
+   "buzz": {
+    "recent_14d": 5,
+    "before_42d": 13,
+    "per_week_recent": 2.5,
+    "per_week_before": 2.2,
+    "ratio": 1.11,
+    "examples": [
+     {
+      "title": "Looking At 3 Big Banks, And A Comment On Regional Banks",
+      "url": "https://finnhub.io/api/news?id=be08b24278d84778f14bb50a7842719bf9dc2ced52119262ec2bca90acd3b4de",
+      "date": "2026-12-27"
+     },
+     {
+      "title": "Regional Bank Stocks Just Hit Their Weakest Point vs. the S&P 500 in KRE\u2019s 20-Year History",
+      "url": "https://finnhub.io/api/news?id=c7f50a607f89aa3d577f9e08beb0c8be6b163743f63fb181b341f434e28ec34c",
+      "date": "2026-12-26"
+     },
+     {
+      "title": "Regional Bank Stocks Are Down 12% \u2014 yet This California Lender Raised Its Dividend by 16%",
+      "url": "https://finnhub.io/api/news?id=000b33f1814e5cb2679f00906e921076fe0b763375688227159bae71ffdfd9eb",
+      "date": "2026-12-24"
+     }
+    ],
+    "level": "steady"
+   },
    "attention": false,
-   "market_headlines": null,
+   "market_headlines": 0,
    "since": null,
    "members": [
     {
      "symbol": "KRE",
-     "ret_1m_pct": -12.4,
-     "ret_3m_pct": -11.7
+     "ret_1m_pct": -12.8,
+     "ret_3m_pct": -12.8
     },
     {
      "symbol": "ZION",
-     "ret_1m_pct": -10.8,
-     "ret_3m_pct": -9.6
+     "ret_1m_pct": -11.2,
+     "ret_3m_pct": -11.0
     },
     {
      "symbol": "WAL",
-     "ret_1m_pct": -11.8,
-     "ret_3m_pct": -16.4
+     "ret_1m_pct": -12.2,
+     "ret_3m_pct": -17.4
     },
     {
      "symbol": "CFG",
-     "ret_1m_pct": -10.9,
-     "ret_3m_pct": -12.0
+     "ret_1m_pct": -11.4,
+     "ret_3m_pct": -13.1
     },
     {
      "symbol": "KEY",
-     "ret_1m_pct": -10.7,
-     "ret_3m_pct": -9.0
+     "ret_1m_pct": -11.2,
+     "ret_3m_pct": -10.1
     }
    ],
    "hot_weeks": 77,
    "hot_avg_next20_vs_spy_pct": -1.8,
-   "note": "Regional banks is lagging the market (-8.4% vs S&P 500 over 3 months)."
+   "note": "Regional banks is lagging the market (-8.8% vs S&P 500 over 3 months)."
+  },
+  {
+   "theme": "Space & drones",
+   "status": "Weak",
+   "rs_1m_pct": -16.2,
+   "rs_3m_pct": -41.1,
+   "breadth_pct": 0,
+   "speeding_up": false,
+   "buzz": {
+    "recent_14d": 209,
+    "before_42d": 431,
+    "per_week_recent": 104.5,
+    "per_week_before": 104.5,
+    "ratio": 1.0,
+    "examples": [
+     {
+      "title": "The Final Frontier: Bank of America Says Buy These 2 Space Stocks",
+      "url": "https://finnhub.io/api/news?id=12af8d4485a776f33973f3fe1cfeb38ff8ea38f7b64d4abc732deef203ea0835",
+      "date": "2026-12-30"
+     },
+     {
+      "title": "Not Good: UBS\u2019s Bullish SpaceX Model Shows \u201cOnly a 14% Pre-Tax\u201d Return on Capital in 2030, per Jim Chanos",
+      "url": "https://finnhub.io/api/news?id=d0c77f89444d132bd2b4c65895fc3aeb2699336786ef9a051baa8e1fa4dbae39",
+      "date": "2026-12-30"
+     },
+     {
+      "title": "Rocket Lab Is Up Nearly 10-Fold Since 2023. Too Late to Buy?",
+      "url": "https://finnhub.io/api/news?id=15fe20dae2d947ce9654fdace9a3efe59597c32ef40dae2599e51d3c3533b9dc",
+      "date": "2026-12-30"
+     }
+    ],
+    "level": "steady"
+   },
+   "attention": false,
+   "market_headlines": 9,
+   "since": null,
+   "members": [
+    {
+     "symbol": "RKLB",
+     "ret_1m_pct": -1.5,
+     "ret_3m_pct": -23.3
+    },
+    {
+     "symbol": "ASTS",
+     "ret_1m_pct": -11.9,
+     "ret_3m_pct": -57.2
+    },
+    {
+     "symbol": "LUNR",
+     "ret_1m_pct": -16.3,
+     "ret_3m_pct": -35.6
+    },
+    {
+     "symbol": "JOBY",
+     "ret_1m_pct": -17.7,
+     "ret_3m_pct": -45.3
+    },
+    {
+     "symbol": "ACHR",
+     "ret_1m_pct": -18.0,
+     "ret_3m_pct": -45.1
+    }
+   ],
+   "hot_weeks": 60,
+   "hot_avg_next20_vs_spy_pct": 3.0,
+   "note": "Space & drones is lagging the market (-41.1% vs S&P 500 over 3 months)."
   },
   {
    "theme": "Crypto",
    "status": "Weak",
-   "rs_1m_pct": -16.6,
+   "rs_1m_pct": -16.9,
    "rs_3m_pct": -45.9,
    "breadth_pct": 0,
    "speeding_up": false,
-   "buzz": {},
+   "buzz": {
+    "recent_14d": 205,
+    "before_42d": 443,
+    "per_week_recent": 102.5,
+    "per_week_before": 201.0,
+    "ratio": 0.51,
+    "examples": [
+     {
+      "title": "New Research by Coinbase Exec Adds $1B to Estimated Satoshi Bitcoin Stash",
+      "url": "https://finnhub.io/api/news?id=efcebee24f93adeb4146565aee1334a021e5295f483e40dfb53f3d8b7b4b130c",
+      "date": "2026-12-30"
+     },
+     {
+      "title": "Bitcoin Struggles to Hold Recovery as Crypto ETFs Record $1.7B December Outflows",
+      "url": "https://finnhub.io/api/news?id=ecbbe5ec1d8dbf1dca2a4747b318c9805324f9574c9a7d4f34c5757f29a9235c",
+      "date": "2026-12-30"
+     },
+     {
+      "title": "Satoshi Nakamoto\u2019s Hidden $1 Billion in Bitcoin Uncovered as Adam Back Predicts His Return",
+      "url": "https://finnhub.io/api/news?id=c7c008716231d7062c54e097f1583e5e401761df899c60cfdc8ac03ef04ffd59",
+      "date": "2026-12-30"
+     }
+    ],
+    "level": "fading"
+   },
    "attention": false,
-   "market_headlines": null,
+   "market_headlines": 0,
    "since": null,
    "members": [
     {
      "symbol": "COIN",
-     "ret_1m_pct": -9.9,
-     "ret_3m_pct": -49.3
+     "ret_1m_pct": -10.2,
+     "ret_3m_pct": -49.9
     },
     {
      "symbol": "MSTR",
-     "ret_1m_pct": -23.3,
-     "ret_3m_pct": -59.5
+     "ret_1m_pct": -21.5,
+     "ret_3m_pct": -59.2
     },
     {
      "symbol": "HOOD",
-     "ret_1m_pct": 6.1,
-     "ret_3m_pct": -38.0
+     "ret_1m_pct": 1.4,
+     "ret_3m_pct": -37.5
     },
     {
      "symbol": "IBIT",
-     "ret_1m_pct": -19.9,
-     "ret_3m_pct": -42.7
+     "ret_1m_pct": -17.1,
+     "ret_3m_pct": -42.3
     },
     {
      "symbol": "MARA",
-     "ret_1m_pct": -15.2,
+     "ret_1m_pct": -22.5,
      "ret_3m_pct": -60.5
     }
    ],
    "hot_weeks": 84,
    "hot_avg_next20_vs_spy_pct": 11.9,
-   "note": "Crypto is lagging the market (-45.9% vs S&P 500 over 3 months)."
+   "note": "Crypto is lagging the market (-45.9% vs S&P 500 over 3 months). News attention is fading."
   },
   {
    "theme": "Cannabis",
    "status": "Weak",
-   "rs_1m_pct": -16.8,
-   "rs_3m_pct": -53.1,
+   "rs_1m_pct": -21.9,
+   "rs_3m_pct": -48.9,
    "breadth_pct": 0,
    "speeding_up": false,
-   "buzz": {},
+   "buzz": {
+    "recent_14d": 6,
+    "before_42d": 16,
+    "per_week_recent": 3.0,
+    "per_week_before": 2.7,
+    "ratio": 1.09,
+    "examples": [
+     {
+      "title": "3 Cannabis Stocks Worth Watching as the Industry Heads Into 2027",
+      "url": "https://finnhub.io/api/news?id=f8abb3a13ab9fe77900915a526c1c61f7a433638d760381bb9e146f27558d8cd",
+      "date": "2026-12-29"
+     },
+     {
+      "title": "MSOS, CURLF, TRLV, TLRY In Focus: Cannabis Stocks Fall After DEA Judge Recommends Keeping Recreational Marijuana In Schedule I",
+      "url": "https://finnhub.io/api/news?id=83b5ab5d4f6cf74c221bdf0c26c886c41cea914cfba6d43671ec7a85650b2a42",
+      "date": "2026-12-18"
+     },
+     {
+      "title": "Watching GrowGeneration; Hearing Zacks Marijuana Newsletter Mentions Stock As A Buy",
+      "url": "https://finnhub.io/api/news?id=4460c05fbf66f994d5eba4650b8ec8e1fbb981a1e4797d8e82c80f40fcfd2ae2",
+      "date": "2026-12-18"
+     }
+    ],
+    "level": "steady"
+   },
    "attention": false,
-   "market_headlines": null,
+   "market_headlines": 0,
    "since": null,
    "members": [
     {
      "symbol": "TLRY",
-     "ret_1m_pct": -9.5,
-     "ret_3m_pct": -56.5
+     "ret_1m_pct": -9.0,
+     "ret_3m_pct": -52.9
     },
     {
      "symbol": "CGC",
-     "ret_1m_pct": -15.4,
-     "ret_3m_pct": -58.3
+     "ret_1m_pct": -22.0,
+     "ret_3m_pct": -59.8
     },
     {
      "symbol": "MSOS",
-     "ret_1m_pct": -35.3,
-     "ret_3m_pct": -55.8
+     "ret_1m_pct": -34.4,
+     "ret_3m_pct": -50.2
     }
    ],
    "hot_weeks": 45,
    "hot_avg_next20_vs_spy_pct": 1.8,
-   "note": "Cannabis is lagging the market (-53.1% vs S&P 500 over 3 months)."
+   "note": "Cannabis is lagging the market (-48.9% vs S&P 500 over 3 months)."
   }
  ],
  "test": {
@@ -1868,29 +2488,29 @@
    "status": {
     "Cybersecurity": "Hot",
     "Defence": "Hot",
-    "Oil & gas": "Hot",
     "Quantum computing": "Rebounding",
-    "Memory & storage": "Rebounding",
-    "Rare earths & critical minerals": "Rebounding",
     "AI data centres": "Rebounding",
-    "Consumer staples (FMCG)": "Cooling",
+    "Rare earths & critical minerals": "Rebounding",
     "Shoppers & retail": "Cooling",
+    "Memory & storage": "Quiet",
     "AI chips": "Quiet",
-    "AI power & nuclear": "Quiet",
-    "Solar & clean energy": "Quiet",
+    "Oil & gas": "Quiet",
     "Biotech": "Quiet",
-    "Big banks & brokers": "Quiet",
     "Travel & airlines": "Quiet",
+    "Consumer staples (FMCG)": "Quiet",
+    "Big banks & brokers": "Quiet",
     "Canadian banks": "Quiet",
     "Weight-loss drugs (GLP-1)": "Quiet",
     "Housing & homebuilders": "Quiet",
-    "EVs & self-driving": "Weak",
+    "AI power & nuclear": "Weak",
+    "Solar & clean energy": "Weak",
     "Robotics & automation": "Weak",
     "China stocks": "Weak",
     "AI software": "Weak",
     "Gold & silver": "Weak",
-    "Space & drones": "Weak",
+    "EVs & self-driving": "Weak",
     "Regional banks": "Weak",
+    "Space & drones": "Weak",
     "Crypto": "Weak",
     "Cannabis": "Weak"
    }
