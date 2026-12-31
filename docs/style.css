@@ -223,3 +223,41 @@ table.ideas td,table.ideas th{padding:7px 8px}
   table.picks td.stock .nm,table.hold td .nm{max-width:170px;white-space:normal}
   table.picks .bar{min-width:70px}
 }
+/* dashboard: categorical series colours (light / dark steps), charts, tooltip */
+:root{--s1:#257de0;--s2:#f47230;--s3:#00b894}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])){--s1:#338ced;--s2:#e76624;--s3:#00a888}}
+:root[data-theme="dark"]{--s1:#338ced;--s2:#e76624;--s3:#00a888}
+.dstats{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.dstats .stat .v{text-transform:none}.dstats .stat .sub{font-size:12px;margin-top:2px}
+h2.dh{font-size:17px;margin:22px 0 8px}h2.dh .sub{font-weight:400;margin-left:6px}
+.dfil{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+.seg{display:flex;gap:4px;flex-wrap:wrap}.seg .chip{padding:4px 10px;font-size:12.5px}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px;margin-bottom:12px}
+.dgrid.two{grid-template-columns:repeat(auto-fit,minmax(420px,1fr))}.dgrid.one{grid-template-columns:1fr}
+.dgrid .card{margin:0;min-width:0}
+.dgrid.pfg{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:dense}
+.dgrid.pfg .wide{grid-column:span 2}.dgrid.pfg .tall{grid-row:span 2}
+@media (max-width:1000px){.dgrid.pfg{grid-template-columns:1fr}.dgrid.pfg .wide{grid-column:auto}.dgrid.pfg .tall{grid-row:auto}}
+@media (max-width:760px){.dgrid,.dgrid.two{grid-template-columns:1fr}}
+.dct{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}.dct .sub{font-weight:400;margin-left:4px}
+svg.dchart{width:100%;height:auto;display:block;overflow:visible}
+svg.dchart .gl{stroke:var(--line);stroke-width:1}
+svg.dchart .rl{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3}
+svg.dchart .cl{font-size:11px;fill:var(--muted);font-family:inherit}
+svg.dchart .el{font-size:12px;fill:var(--ink);font-family:inherit;font-weight:600}
+svg.dchart .xh{stroke:var(--muted);stroke-width:1}
+svg.dchart .xd{stroke:var(--card);stroke-width:2}
+svg.dchart [data-tip]{cursor:default}
+.hb{display:flex;flex-direction:column;gap:3px}
+.hbr{display:grid;grid-template-columns:minmax(90px,36%) 1fr 58px;align-items:center;gap:8px;padding:2px 0;border-radius:6px}
+.hbr:hover{background:var(--chip)}
+.hbl{font-size:13px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hbl i{display:block;font-style:normal;font-size:11px;color:var(--muted)}
+.hbt{position:relative;height:16px}
+.hbt .hbb{position:absolute;top:0;height:16px;border-radius:0 4px 4px 0}
+.hbt .hbb.neg{border-radius:4px 0 0 4px}
+.hbt .z{position:absolute;top:-3px;bottom:-3px;width:1px;background:var(--muted)}
+.hbv{font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums}
+details.tview{margin-top:8px;font-size:13px}details.tview summary{cursor:pointer;color:var(--muted)}details.tview .tbl{margin:6px 0 0;max-height:320px;overflow:auto}
+#tip{position:fixed;z-index:50;pointer-events:none;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:12.5px;line-height:1.45;white-space:pre-line;box-shadow:0 4px 16px rgba(0,0,0,.15);max-width:300px}
+#tip i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
+#tip div{white-space:nowrap}

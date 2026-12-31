@@ -73,7 +73,9 @@ def market_breadth(snap: pd.DataFrame, frames: dict[str, pd.DataFrame], symbols:
     ad_line = (np.sign(close.diff()).sum(axis=1)).tail(60).cumsum()
     nh = (s.dist_52w_high >= -0.005).sum()
     nl = (s.dist_52w_low <= 0.005).sum()
-    hist50 = (frames["close"][s.index] > frames["sma50"][s.index]).mean(axis=1).tail(60)
+    c50, m50 = frames["close"][s.index], frames["sma50"][s.index]
+    ok = c50.notna() & m50.notna()   # rows without prices (e.g. a holiday) are not counted as "below"
+    hist50 = (((c50 > m50) & ok).sum(axis=1) / ok.sum(axis=1).replace(0, np.nan)).dropna().tail(60)
     return {
         "n": int(len(s)),
         "pct_above_200dma": round(float((s.dist_sma200 > 0).mean()), 3),
