@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 
 from .config import CACHE_DIR, DATA_DIR
-from .levels import simulate
+from .levels import simulate_trail
 from .strategies import FACTOR_GROUPS, STRATEGIES
 
 log = logging.getLogger(__name__)
@@ -29,9 +29,10 @@ ML_FEATURES = ["dist_sma20", "dist_sma50", "dist_sma200", "slope50", "slope200",
 PICK_COLS = ["id", "date", "tab", "horizon", "symbol", "name", "strategy", "regime", "entry", "target", "stop",
              "hold_days", "score", "confidence", "features", "status", "exit_date", "exit_price", "return_pct",
              "bench", "bench_return_pct", "excess_pct", "days_held", "cause_label",
-             "last_price", "last_checked", "progress_pct", "high_since", "high_date", "low_since", "low_date"]
+             "last_price", "last_checked", "progress_pct", "high_since", "high_date", "low_since", "low_date",
+             "stop_now", "half_taken"]
 TEXT_COLS = ["id", "date", "tab", "horizon", "symbol", "name", "strategy", "regime", "features", "status", "exit_date",
-             "bench", "cause_label", "last_checked", "high_date", "low_date"]
+             "bench", "cause_label", "last_checked", "high_date", "low_date", "half_taken"]
 HALF_LIFE_DAYS = 180
 
 
@@ -69,7 +70,7 @@ def success_value(status: str, ret: float, entry: float, stop: float) -> float:
     """1 = target hit, 0 = stopped out, expired = partial credit by R-multiple."""
     if status == "target":
         return 1.0
-    if status == "stop":
+    if status == "stop" and not ret > 0:      # a trailing stop can close a pick with a profit: partial credit then
         return 0.0
     risk = (entry - stop) / entry if entry and stop else 0.05
     return float(np.clip(0.5 + ret / (2 * max(risk, 1e-3)), 0, 1))
@@ -252,8 +253,10 @@ def evaluate_open(panel: dict[str, pd.DataFrame]) -> pd.DataFrame:
         # each pick's levels are then scaled by the same factor as of its pick date
         F = (panel["Adj Close"] / C).where(lambda f: (f > 0.2) & (f <= 1.0001)).ffill().fillna(1.0)
         H, L, C = H * F, L * F, C * F
+        O = panel["Open"] * F if "Open" in panel else None
     else:
         F = None
+        O = panel.get("Open")
     changed = 0
     for i, r in hist[hist.status == "open"].iterrows():
         sym = r.symbol
@@ -266,10 +269,13 @@ def evaluate_open(panel: dict[str, pd.DataFrame]) -> pd.DataFrame:
         if F is not None and sym in F:
             before = F[sym].loc[:pd.Timestamp(r.date)].dropna()
             f0 = float(before.iloc[-1]) if len(before) else 1.0
-        st, ret, days = simulate(H.loc[after, sym].values, L.loc[after, sym].values, C.loc[after, sym].values,
-                                 float(r.entry) * f0, float(r.stop) * f0, float(r.target) * f0, int(r.hold_days))
+        sim = simulate_trail(H.loc[after, sym].values, L.loc[after, sym].values, C.loc[after, sym].values,
+                             float(r.entry) * f0, float(r.stop) * f0, float(r.target) * f0, int(r.hold_days),
+                             opens=O.loc[after, sym].values if O is not None and sym in O else None)
+        st, ret, days = sim["status"], sim["ret"], sim["days"]
+        hist.loc[i, ["stop_now", "half_taken"]] = [round(sim["stop_now"] / f0, 4), "yes" if sim["half_taken"] else ""]
         bench = "XIU.TO" if str(sym).endswith((".TO", ".V")) else "SPY"
-        if st == "stop":
+        if st in ("stop", "target") and days < int(r.hold_days):
             # a payout (e.g. a REIT's special distribution) drops the price without a loss: if the stop came on a
             # 12%+ drop on the ex-dividend day, wait until Yahoo has adjusted the history
             k = np.where(after)[0][days - 1]
@@ -290,7 +296,7 @@ def evaluate_open(panel: dict[str, pd.DataFrame]) -> pd.DataFrame:
             last = C[sym].dropna()
             if len(last):
                 px = float(last.iloc[-1])
-                ret_now = px / (float(r.entry) * f0) - 1
+                ret_now = sim["ret"]          # both halves: the half sold at the target counts at the target price
                 bret = bench_ret(len(C) - 1)
                 span = float(r.target) - float(r.stop)
                 hist.loc[i, ["last_price", "last_checked", "return_pct", "bench", "bench_return_pct", "excess_pct",
@@ -308,7 +314,7 @@ def evaluate_open(panel: dict[str, pd.DataFrame]) -> pd.DataFrame:
             round(bret * 100, 2) if pd.notna(bret) else np.nan,
             round((ret - bret) * 100, 2) if pd.notna(bret) else np.nan, days]
         hist.loc[i, ["last_price", "last_checked", "progress_pct"]] = [round(float(r.entry) * (1 + ret), 4), str(C.index[idx].date()),
-                                                                       100.0 if st == "target" else (0.0 if st == "stop" else np.nan)]
+                                                                       100.0 if st == "target" else (0.0 if st == "stop" and ret <= 0 else np.nan)]
         changed += 1
     changed += _high_low(hist, panel["High"], panel["Low"])   # raw prices: shown as prices on the site
     if changed:

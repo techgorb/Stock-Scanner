@@ -41,6 +41,43 @@ def compute_levels(close: float, atr: float, horizon: str, support: float | None
             "hold": HOLD_TEXT[horizon], "hold_days": HOLD_DAYS[horizon]}
 
 
+def simulate_trail(high, low, close, entry: float, stop: float, target: float, max_days: int, opens=None) -> dict:
+    """The selling rule the app uses for its picks (tested 2021-2025: closer to the market than selling everything
+    at the target, ahead in all 5 years): stop to break-even once the price is 1R up, then trails 1.5R below the
+    highest price once 2R up; half is sold at the target and the rest runs until the trailing stop or the time limit.
+    Same-bar stop + target counts as stop (conservative). Returns status (target / stop / expired / open), return
+    (both halves together), days, half_taken, current stop and the highest price."""
+    R = entry - stop
+    n = min(max_days, len(close))
+    cur, hi, half, banked = stop, entry, False, 0.0
+    res = lambda st, last, d: {"status": st, "ret": (banked + 0.5 * (last / entry - 1)) if half else last / entry - 1,
+                                "days": d, "half_taken": half, "stop_now": cur, "high": hi}
+    for i in range(n):
+        lo, h = low[i], high[i]
+        if np.isnan(lo) or np.isnan(h):
+            continue
+        if lo <= cur:
+            o = opens[i] if opens is not None else np.nan
+            px = min(cur, o) if not np.isnan(o) else cur
+            return res("target" if half else "stop", px, i + 1)
+        if not half and h >= target:
+            half, banked = True, 0.5 * (target / entry - 1)
+            cur = max(cur, entry)
+        hi = max(hi, h)
+        if R > 0:
+            if hi >= entry + R:
+                cur = max(cur, entry)
+            if hi >= entry + 2 * R:
+                cur = max(cur, hi - 1.5 * R)
+    if n == 0:
+        return res("open", entry, 0)
+    j = n - 1
+    while j > 0 and np.isnan(close[j]):
+        j -= 1
+    st = ("target" if half else "expired") if n >= max_days else "open"
+    return res(st, float(close[j]), n)
+
+
 def simulate(high, low, close, entry: float, stop: float, target: float, max_days: int) -> tuple[str, float, int]:
     """Walk forward bar by bar. Same-bar stop+target counts as stop (conservative)."""
     n = min(max_days, len(close))

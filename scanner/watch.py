@@ -162,7 +162,12 @@ def evaluate_picks() -> tuple[pd.DataFrame, list[str]]:
     before = hist_before.set_index("id")["status"]
     for _, r in hist.iterrows():
         if before.get(r.id) == "open" and r.status != "open":
-            word = {"target": "reached its TARGET", "stop": "hit its STOP", "expired": "reached its time limit"}[r.status]
+            if r.status == "target":
+                word = "reached its TARGET (half sold there, the rest later at its trailing stop or time limit)"
+            elif r.status == "stop" and (r.return_pct or 0) >= 0:
+                word = "was sold at its raised stop (it had moved up first, so the gain was protected)"
+            else:
+                word = {"stop": "hit its STOP", "expired": "reached its time limit"}[r.status]
             notes.append(f"{r.symbol} ({r.tab}, picked {r.date}) {word}: {_f(r.return_pct, 1)}% "
                          f"({_f(r.excess_pct, 1)}% vs market).")
     return hist, notes

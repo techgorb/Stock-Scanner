@@ -475,8 +475,14 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
     stocks = feat.loc[[s for s in cand if s in feat.index]]
     out_tabs = {}
     used: set[str] = set()
+    # tested 2021-2025: 12-month momentum stocks lagged the market by ~1.8% while the S&P 500 was below its
+    # 200-day average; leaving them out then helped in all 5 years -> paused in that market (ETF list unaffected)
+    spy_row = next((r for r in mac.get("rows", []) if r.get("symbol") == "SPY"), {})
+    pause_mom = spy_row.get("above_200d") is False
+    if pause_mom:
+        log.info("S&P 500 below its 200-day average: 12-month momentum stock picks paused")
     for hz in ("short", "medium", "long"):
-        strats = [s for s, v in STRATEGIES.items() if hz in v["horizons"]]
+        strats = [s for s, v in STRATEGIES.items() if hz in v["horizons"] and not (pause_mom and s == "momentum_12_1")]
         pool = stocks.loc[[s for s in stocks.index if s not in used]]      # each stock in one horizon tab only
         out_tabs[hz] = score_tab(pool, sig.loc[pool.index], fsc.loc[pool.index], hz, hz, strats, weights, regime, mac, earn, model, close,
                                  fit_w=fit_w, trait_labels=trait_labels, hist_rules=hist_rules)
@@ -721,7 +727,7 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
         "disclaimer": DISCLAIMER, "keys_present": keys, "sources": src,
         "universe": {"total": int(len(uni)), "liquid": int(len(meta[meta.bucket != "ref"])),
                      "pass2": int(len(pass2) + len(etf_c))},
-        "market": {**mac, "breadth": br, "sectors": rot, "panic_etfs": panic},
+        "market": {**mac, "breadth": br, "sectors": rot, "panic_etfs": panic, "momentum_paused": pause_mom},
         "tabs": out_tabs, "tab_labels": TABS,
         "learning": {"market": mkt_info, "weights": weights, "model": {k: blob.get(k) for k in ("auc", "n", "n_market", "n_live", "base_rate", "trained")} if blob else None,
                      "backtest": bsum},

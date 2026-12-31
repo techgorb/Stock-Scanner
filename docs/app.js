@@ -430,7 +430,7 @@
       const now = open ? (isNum(q.price) ? q.price : isNum(p.last_price) ? p.last_price : p.entry) : p.exit_price;
       const keep = (REASONS && REASONS[p.id]) || {};
       out.push({ ...keep, ...(L || {}), id: p.id, symbol: p.symbol, name: (L && L.name) || p.name || keep.name, tab: p.tab, picked: p.date, entry: p.entry, target: p.target,
-        stop: p.stop, confidence: isNum(p.confidence) ? p.confidence : L && L.confidence, strategy: p.strategy, status: p.status,
+        stop: p.stop, stopNow: isNum(p.stop_now) && p.stop_now > p.stop + 1e-6 ? p.stop_now : null, halfTaken: p.half_taken === "yes", confidence: isNum(p.confidence) ? p.confidence : L && L.confidence, strategy: p.strategy, status: p.status,
         now, nowTime: open ? q.time || p.last_checked : p.exit_date, session: open ? q.session : "",
         chg: isNum(now) && p.entry ? (now / p.entry - 1) * 100 : null, excess: p.excess_pct,
         upside: p.entry ? (p.target / p.entry - 1) * 100 : null, downside: p.entry ? (p.stop / p.entry - 1) * 100 : null,
@@ -499,7 +499,8 @@
     all.filter((r) => (F.list === "all" || r.tab === F.list) && (r.status === "open" || r.tab === "dip") && r.picked)
       .forEach((r) => (byDate[r.picked] = (byDate[r.picked] || 0) + 1));
     const dates = Object.keys(byDate).sort().reverse();
-    let h = `<div class="chips">${chips}</div>
+    const mp = (DATA.market || {}).momentum_paused;
+    let h = `<div class="chips">${chips}</div>${mp ? `<div class="card note small">⏸ <b>12-month momentum picks are paused</b> while the S&amp;P 500 is below its 200-day average (in a 2021-2025 test they lagged the market by ~1.8% in that situation). They come back automatically when it recovers. ETFs are not affected.</div>` : ""}
       <div class="filters">
         <label>Picked on<select id="f-date"><option value="">All dates</option>${dates.map((d) => `<option value="${esc(d)}" ${d === F.date ? "selected" : ""}>${esc(fmtDate(d))} (${byDate[d]})</option>`).join("")}${F.date && !byDate[F.date] ? `<option value="${esc(F.date)}" selected>${esc(fmtDate(F.date))} (0)</option>` : ""}</select></label>
         <label>Sort<select id="f-sort">${Object.entries(SORTS).map(([k, v]) => `<option value="${k}" ${k === F.sort ? "selected" : ""}>${v[0]}</option>`).join("")}</select></label>
@@ -526,7 +527,7 @@
         <td data-l="High since picked" data-sort="${isNum(r.high) && r.entry ? ((r.high / r.entry - 1) * 100).toFixed(2) : ""}">${isNum(r.high) ? `${c}${price(r.high)}<div class="nm up">${pct((r.high / r.entry - 1) * 100)}${r.high_date ? " · " + esc(fmtDate(r.high_date).replace(/, \d{4}$/, "")) : ""}</div>` : "–"}</td>
         <td data-l="Low since picked" data-sort="${isNum(r.low) && r.entry ? ((r.low / r.entry - 1) * 100).toFixed(2) : ""}">${isNum(r.low) ? `${c}${price(r.low)}<div class="nm down">${pct((r.low / r.entry - 1) * 100)}${r.low_date ? " · " + esc(fmtDate(r.low_date).replace(/, \d{4}$/, "")) : ""}</div>` : "–"}</td>
         <td data-l="Target" class="up">${c}${price(r.target)}<div class="nm up">${pct(r.upside, 0)}</div></td>
-        <td data-l="Stop" class="down">${c}${price(r.stop)}<div class="nm down">${pct(r.downside, 0)}</div></td>
+        <td data-l="Stop" class="down">${r.stopNow ? `<span title="The stop was raised after the price went up (break-even, then trailing). Original stop ${c}${price(r.stop)}.">${c}${price(r.stopNow)} ↑</span><div class="nm">raised${r.stopNow >= r.entry ? (r.stopNow > r.entry * 1.001 ? ", locks in " + pct((r.stopNow / r.entry - 1) * 100, 0) : ", at break-even") : ""}</div>` : `${c}${price(r.stop)}<div class="nm down">${pct(r.downside, 0)}</div>`}${r.halfTaken ? `<div class="nm up">half sold at target</div>` : ""}</td>
         <td data-l="Confidence">${isNum(r.confidence) ? r.confidence + "%" : "–"}</td>
         <td class="l" data-l="Status" data-sort="${isNum(r.progress) ? r.progress.toFixed(1) : -1}">${statusCell(r)}</td>
         <td class="act">${r.status === "open" || r.tab === "dip" ? `<button class="btn sm" data-buy="${key}">+ Add</button>` : ""}</td></tr>

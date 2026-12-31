@@ -258,3 +258,19 @@ def test_rotation_keeps_winners():
     notes = watch.rotate_stale(pf, {"tabs": {"short": [{"symbol": "LISTED"}]}}, q, date(2026, 12, 31))
     assert len(notes) == 1 and "LOSE" in notes[0]
     assert {p["symbol"] for p in pf["positions"]} == {"WIN", "NEW", "LISTED"}
+
+
+def test_trailing_sell_rule():
+    import numpy as np
+    from scanner.levels import simulate_trail
+    # entry 100, stop 90 (R = 10), target 130: rises to 135 (half sold at 130), then falls back to the trailing stop
+    hi = np.array([105, 115, 125, 135, 133, 120.0]); lo = np.array([99, 104, 114, 124, 125, 110.0]); cl = (hi + lo) / 2
+    r = simulate_trail(hi, lo, cl, 100, 90, 130, 60)
+    assert r["half_taken"] and r["status"] == "target"
+    assert abs(r["ret"] - (0.5 * 0.30 + 0.5 * 0.20)) < 1e-9      # second half out at 135 - 15 = 120
+    # +1R then back down: stopped at break-even, not at the original stop
+    r = simulate_trail(np.array([111, 100.0]), np.array([101, 95.0]), np.array([110, 96.0]), 100, 90, 130, 60)
+    assert r["status"] == "stop" and abs(r["ret"]) < 1e-9
+    # nothing happens: still open, original stop
+    r = simulate_trail(np.array([101.0]), np.array([99.0]), np.array([100.0]), 100, 90, 130, 60)
+    assert r["status"] == "open" and r["stop_now"] == 90
