@@ -152,7 +152,9 @@ def evaluate_picks() -> tuple[pd.DataFrame, list[str]]:
     open_syms = sorted(set(hist_before.loc[hist_before.status == "open", "symbol"]))
     if not open_syms:
         return hist_before, []
-    long = _download(open_syms + ["SPY", "XIU.TO"], period="1y", chunk=150, pause=0.5)
+    # raw prices + adjusted close: pick levels are in raw prices, and a big payout (e.g. a REIT's special
+    # distribution) must not look like a loss or trigger the stop
+    long = _download(open_syms + ["SPY", "XIU.TO"], period="1y", chunk=150, pause=0.5, auto_adjust=False)
     if long.empty:
         return hist_before, []
     hist = learning.evaluate_open(to_panel(long))

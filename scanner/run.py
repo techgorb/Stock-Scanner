@@ -33,7 +33,9 @@ INCOME_ETF = re.compile(r"covered call|premium|income|yield|bond|treasury|t-bill
                         r"utilit|low vol|minimum vol|min vol|dividend|infrastructure|cash|short term|ultra.?short|floating", re.I)
 # not stock funds: single-stock / weekly-pay products, futures-based commodity funds, crypto, bullion, volatility products
 NONSTOCK_ETF = re.compile(r"weekly ?pay|single.?stock|\b\d(\.\d+)?x\b|commodit|futures|oil fund|gas fund|\blp\b|bitcoin|ethereum|ether\b|crypto|"
-                          r"gold trust|silver trust|physical|bullion|freight|breakwave|volatility|vix", re.I)
+                          r"gold trust|silver trust|physical|bullion|freight|breakwave|volatility|vix|"
+                          # inverse / bear funds and option-income funds built on one stock (YieldMax-style)
+                          r"inverse|\bbear\b|\bshort (?!term|duration|maturity|treasur|bond|-)|option income strategy|yieldmax", re.I)
 DIP_SECTOR_CAP = 5      # at most 5 Dip & Reversal stocks from one sector (same returns in a 6-year test, far less concentration)
 
 
@@ -386,7 +388,7 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
     non_stock = etf_all.uname.astype(str).str.contains(NONSTOCK_ETF) | etf_all.get("name", pd.Series("", index=etf_all.index)).astype(str).str.contains(NONSTOCK_ETF)
     eq = etf_all[~is_inc & ~non_stock & (etf_all.dist_sma200 > 0)]
     etf_c = list(eq.mom_12_1.dropna().nlargest(45).index)
-    etf_c += [x for x in pre.loc[etf_all.index[is_inc]].nlargest(20).index if x not in etf_c]
+    etf_c += [x for x in pre.loc[etf_all.index[is_inc & ~non_stock]].nlargest(20).index if x not in etf_c]
     pass2 = cand + spec_c
     log.info("Pass 2: %d stock candidates (+%d ETFs)", len(pass2), len(etf_c))
 

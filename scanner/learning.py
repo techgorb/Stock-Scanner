@@ -229,12 +229,31 @@ def _high_low(hist: pd.DataFrame, H: pd.DataFrame, L: pd.DataFrame) -> int:
     return n
 
 
+def _ex_dividend_day(sym: str, day) -> bool:
+    """True if Yahoo lists `day` as the stock's ex-dividend date (it often knows the date a day or two before it
+    has the amount and adjusts the price history)."""
+    try:
+        import yfinance as yf
+        cal = yf.Ticker(sym).calendar or {}
+        ex = cal.get("Ex-Dividend Date")
+        return ex is not None and pd.Timestamp(ex).date() == pd.Timestamp(day).date()
+    except Exception:  # never let this stop the evaluation
+        return False
+
+
 def evaluate_open(panel: dict[str, pd.DataFrame]) -> pd.DataFrame:
     """Close out open picks that hit target / stop / expiry. Uses bars AFTER the pick date."""
     hist = load_picks()
     if hist.empty:
         return hist
     H, L, C = panel["High"], panel["Low"], panel["Close"]
+    if "Adj Close" in panel:
+        # put every bar on today's total-return scale (dividends / special distributions reinvested);
+        # each pick's levels are then scaled by the same factor as of its pick date
+        F = (panel["Adj Close"] / C).where(lambda f: (f > 0.2) & (f <= 1.0001)).ffill().fillna(1.0)
+        H, L, C = H * F, L * F, C * F
+    else:
+        F = None
     changed = 0
     for i, r in hist[hist.status == "open"].iterrows():
         sym = r.symbol
@@ -243,9 +262,21 @@ def evaluate_open(panel: dict[str, pd.DataFrame]) -> pd.DataFrame:
         after = C.index > pd.Timestamp(r.date)
         if not after.any():
             continue
+        f0 = 1.0
+        if F is not None and sym in F:
+            before = F[sym].loc[:pd.Timestamp(r.date)].dropna()
+            f0 = float(before.iloc[-1]) if len(before) else 1.0
         st, ret, days = simulate(H.loc[after, sym].values, L.loc[after, sym].values, C.loc[after, sym].values,
-                                 float(r.entry), float(r.stop), float(r.target), int(r.hold_days))
+                                 float(r.entry) * f0, float(r.stop) * f0, float(r.target) * f0, int(r.hold_days))
         bench = "XIU.TO" if str(sym).endswith((".TO", ".V")) else "SPY"
+        if st == "stop":
+            # a payout (e.g. a REIT's special distribution) drops the price without a loss: if the stop came on a
+            # 12%+ drop on the ex-dividend day, wait until Yahoo has adjusted the history
+            k = np.where(after)[0][days - 1]
+            prev = C[sym].iloc[:k].dropna()
+            if len(prev) and C[sym].iloc[k] < prev.iloc[-1] * 0.88 and _ex_dividend_day(sym, C.index[k]):
+                log.info("%s: big drop on its ex-dividend day %s; not closing the pick until prices are adjusted", sym, C.index[k].date())
+                continue
 
         def bench_ret(idx):
             if bench not in C:
@@ -259,7 +290,7 @@ def evaluate_open(panel: dict[str, pd.DataFrame]) -> pd.DataFrame:
             last = C[sym].dropna()
             if len(last):
                 px = float(last.iloc[-1])
-                ret_now = px / float(r.entry) - 1
+                ret_now = px / (float(r.entry) * f0) - 1
                 bret = bench_ret(len(C) - 1)
                 span = float(r.target) - float(r.stop)
                 hist.loc[i, ["last_price", "last_checked", "return_pct", "bench", "bench_return_pct", "excess_pct",
@@ -267,7 +298,7 @@ def evaluate_open(panel: dict[str, pd.DataFrame]) -> pd.DataFrame:
                     round(px, 4), str(last.index[-1].date()), round(ret_now * 100, 2), bench,
                     round(bret * 100, 2) if pd.notna(bret) else np.nan,
                     round((ret_now - bret) * 100, 2) if pd.notna(bret) else np.nan, int(after.sum()),
-                    round(100 * (px - float(r.stop)) / span, 1) if span > 0 else np.nan]
+                    round(100 * (px - float(r.stop) * f0) / (span * f0), 1) if span > 0 else np.nan]
                 changed += 1
             continue
         idx = np.where(after)[0][days - 1]
@@ -279,7 +310,7 @@ def evaluate_open(panel: dict[str, pd.DataFrame]) -> pd.DataFrame:
         hist.loc[i, ["last_price", "last_checked", "progress_pct"]] = [round(float(r.entry) * (1 + ret), 4), str(C.index[idx].date()),
                                                                        100.0 if st == "target" else (0.0 if st == "stop" else np.nan)]
         changed += 1
-    changed += _high_low(hist, H, L)
+    changed += _high_low(hist, panel["High"], panel["Low"])   # raw prices: shown as prices on the site
     if changed:
         hist.to_csv(PICKS_FILE, index=False)
     log.info("Evaluated picks: %d closed, %d still open", int(hist.status.isin(["target", "stop", "expired"]).sum()),

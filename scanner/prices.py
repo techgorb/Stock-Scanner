@@ -16,8 +16,8 @@ FIELDS = ["Open", "High", "Low", "Close", "Volume"]
 
 
 def _download(symbols: list[str], period: str | None = None, start: str | None = None,
-              chunk: int = 150, pause: float = 1.0) -> pd.DataFrame:
-    """Return long frame: date, symbol, Open..Volume."""
+              chunk: int = 150, pause: float = 1.0, auto_adjust: bool = True) -> pd.DataFrame:
+    """Return long frame: date, symbol, Open..Volume (plus "Adj Close" when auto_adjust=False)."""
     import yfinance as yf
 
     frames = []
@@ -25,7 +25,7 @@ def _download(symbols: list[str], period: str | None = None, start: str | None =
         batch = symbols[i:i + chunk]
         for attempt in range(3):
             try:
-                df = yf.download(batch, period=period, start=start, group_by="ticker", auto_adjust=True,
+                df = yf.download(batch, period=period, start=start, group_by="ticker", auto_adjust=auto_adjust,
                                  threads=True, progress=False, timeout=30)
                 break
             except Exception as e:  # network / rate limit
@@ -39,7 +39,7 @@ def _download(symbols: list[str], period: str | None = None, start: str | None =
         long = df.stack(level=0, future_stack=True).reset_index()
         long.columns = ["date", "symbol"] + list(long.columns[2:])
         long = long.dropna(subset=["Close"])
-        frames.append(long[["date", "symbol"] + [c for c in FIELDS if c in long.columns]])
+        frames.append(long[["date", "symbol"] + [c for c in FIELDS + ["Adj Close"] if c in long.columns]])
         if (i // chunk) % 10 == 9:
             log.info("  downloaded %d / %d symbols", min(i + chunk, len(symbols)), len(symbols))
         time.sleep(pause)
@@ -116,7 +116,7 @@ def to_panel(long: pd.DataFrame) -> dict[str, pd.DataFrame]:
     Drops today's partial bar while the market is open, and fills single-symbol gaps so that
     rolling windows do not turn into NaN (volume=0, O/H/L = last close)."""
     panel = {}
-    for f in FIELDS:
+    for f in FIELDS + (["Adj Close"] if "Adj Close" in long.columns else []):
         panel[f] = long.pivot(index="date", columns="symbol", values=f).sort_index().astype("float64")
     counts = panel["Close"].notna().sum(axis=1)
     good = counts >= max(1, 0.2 * counts.max())
@@ -132,6 +132,8 @@ def to_panel(long: pd.DataFrame) -> dict[str, pd.DataFrame]:
     for f in ("Open", "High", "Low"):
         panel[f] = panel[f].fillna(c)
     panel["Volume"] = panel["Volume"].fillna(0).where(started)
+    if "Adj Close" in panel:
+        panel["Adj Close"] = panel["Adj Close"].ffill(limit=5).where(started)
     return panel
 
 
