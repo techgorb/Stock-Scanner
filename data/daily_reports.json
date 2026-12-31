@@ -11291,5 +11291,169 @@
 "JOYY: Up 0.0% today (market -0.4%, its sector -0.4%). Only 0.8% above its stop (81.45): watch closely; the plan says exit if it closes below."
 ]
 }
+},
+{
+"time": "2026-12-31 12:40 ET",
+"session": "regular",
+"portfolio_total": 203065.81,
+"holdings": [
+{
+"symbol": "LSCC",
+"price": 173.49
+},
+{
+"symbol": "SILC",
+"price": 49.77
+},
+{
+"symbol": "SN",
+"price": 237.7
+},
+{
+"symbol": "CPX.TO",
+"price": 82.18
+},
+{
+"symbol": "SLDE",
+"price": 25.96
+},
+{
+"symbol": "IBEX",
+"price": 62.29
+},
+{
+"symbol": "ZUT.TO",
+"price": 33.25
+},
+{
+"symbol": "XUT.TO",
+"price": 40.36
+},
+{
+"symbol": "WOR",
+"price": 63.675
+},
+{
+"symbol": "NAVN",
+"price": 31.5
+},
+{
+"symbol": "IRDM",
+"price": 48.46
+},
+{
+"symbol": "S",
+"price": 38.75
+},
+{
+"symbol": "H.TO",
+"price": 57.4
+},
+{
+"symbol": "CHP-UN.TO",
+"price": 15.95
+},
+{
+"symbol": "XHAK.TO",
+"price": 97.46
+},
+{
+"symbol": "HACK",
+"price": 158.28
+},
+{
+"symbol": "FLYW",
+"price": 21.4335
+},
+{
+"symbol": "FEIM",
+"price": 93.87
+},
+{
+"symbol": "TLS",
+"price": 12.25
+},
+{
+"symbol": "HNGE",
+"price": 128.505
+},
+{
+"symbol": "HRL",
+"price": 18.4978
+},
+{
+"symbol": "FISV",
+"price": 47.15
+}
+],
+"risk_score": 35.9,
+"regime": "bear_low",
+"sections": {
+"headline": [
+"Thu Dec 31, 12:40 PM ET (regular). US market -1.3%. Portfolio down C$1,715 since last check. 4 alert(s)."
+],
+"market": [
+"S&P 500 (SPY): -1.3% vs previous close (719.92).",
+"TSX 60 (XIU): -0.8% vs previous close (52.65).",
+"Nasdaq 100 (QQQ): -1.7% vs previous close (658.15).",
+"VIX fear index: +11.5% vs previous close (18.76).",
+"Risk score 36/100 (normal), regime bear / low vol.",
+"Fear vs greed: 43/100 (Fear).",
+"Leading themes now: Cybersecurity, Defence."
+],
+"portfolio": [
+"Your portfolio: 2 holding(s) worth C$9,931; -C$69 (-0.7%) since bought; today -C$142.",
+"App's test portfolio: 20 holding(s) worth C$102,895; +C$2,895 (+2.9%) since bought; today -C$1,498.",
+"Change since last check (2026-12-31 08:45 ET): -C$1,715 (-0.84%)."
+],
+"gainers": [
+"SILC (app test): +2.6% today (regular), -0.0% since last check; position +11.4% / +C$569 since bought.",
+"IBEX (app test): +0.4% today (regular), +0.4% since last check; position +3.1% / +C$157 since bought.",
+"IRDM (app test): +0.0% today (pre-market), +0.0% since last check; position +0.7% / +C$35 since bought."
+],
+"losers": [
+"HRL: -0.3% today (regular), -0.3% since last check; position +1.2% / +C$59 since bought.",
+"CHP-UN.TO (app test): -0.7% today (regular), -0.7% since last check; position -0.9% / -C$47 since bought.",
+"ZUT.TO (app test): -0.8% today (regular), -0.8% since last check; position -0.1% / -C$3 since bought.",
+"CPX.TO (app test): -0.9% today (regular), -0.9% since last check; position -0.6% / -C$30 since bought.",
+"XUT.TO (app test): -1.0% today (regular), -1.0% since last check; position +0.4% / +C$20 since bought.",
+"H.TO (app test): -1.0% today (regular), -1.0% since last check; position +0.7% / +C$32 since bought.",
+"XHAK.TO (app test): -1.5% today (regular), -1.5% since last check; position +12.5% / +C$623 since bought.",
+"SLDE (app test): -1.6% today (regular), -1.7% since last check; position +1.3% / +C$67 since bought.",
+"NAVN (app test): -1.6% today (regular), -0.9% since last check; position -1.6% / -C$78 since bought.",
+"S (app test): -1.7% today (regular), -1.9% since last check; position +21.4% / +C$1,069 since bought.",
+"WOR (app test): -1.7% today (regular), -1.7% since last check; position -3.3% / -C$166 since bought.",
+"FLYW (app test): -2.1% today (regular), -2.1% since last check; position -3.7% / -C$187 since bought.",
+"HACK (app test): -2.3% today (regular), -2.6% since last check; position +12.1% / +C$606 since bought.",
+"FEIM (app test): -2.5% today (regular), -2.1% since last check; position -7.7% / -C$383 since bought.",
+"FISV: -2.6% today (regular), -2.5% since last check; position -2.5% / -C$127 since bought.",
+"SN (app test): -2.7% today (regular), -2.7% since last check; position -2.8% / -C$140 since bought.",
+"HNGE (app test): -2.9% today (regular), -2.4% since last check; position -0.8% / -C$40 since bought.",
+"TLS (app test): -3.2% today (regular), -4.4% since last check; position +6.5% / +C$324 since bought.",
+"LSCC (app test): -3.5% today (regular), -2.6% since last check; position +9.3% / +C$464 since bought."
+],
+"picks": [
+"215 open picks: average +0.8% since picked, -0.6% vs market; 106 in profit.",
+"Best open picks: NTSK +36.8%, ATEN +21.4%, FTNT +19.7%.",
+"Weakest open picks: OCC -17.0%, PPCB -15.5%, ABSI -14.3%."
+],
+"trades": [],
+"alerts": [
+"Overnight shock: oil +6.0%.",
+"Overnight shock: copper +11.3%.",
+"Overnight shock: rates +0.1 pt.",
+"FLYW is close to its stop-loss (21.3803).",
+"TGT: Down 1.7% today (market -1.3%, its sector -0.6%). 14 new headline(s) since Dec 26 (earnings / guidance): \u201cKen Fisher and 8 Other Big Funds Bought Target Last Quarter, While 6 Sold. Who\u2019s Right?\u201d. Its theme Shoppers & retail is cooling on the theme radar. Only 0.8% above its stop (154.58): watch closely; the plan says exit if it closes below.",
+"FTS.TO: Down 1.1% today (market -0.8%). Only 2.8% above its stop (81.48): watch closely; the plan says exit if it closes below.",
+"BITI: Down 1.8% today (market -1.3%). Only 2.7% above its stop (52.49): watch closely; the plan says exit if it closes below.",
+"JBL: Down 3.0% today (market -1.3%, its sector -1.9%). 2 new headline(s) since Dec 26: \u201cZacks.com featured highlights include Jabil, APA and BP\u201d. Only 2.9% above its stop (277.17): watch closely; the plan says exit if it closes below.",
+"ALKS: Down 1.4% today (market -1.3%, its sector -0.8%). 1 new headline(s) since Dec 26 (ceo / management comments): \u201cAlkermes to Present at the 45th Annual J.P. Morgan Healthcare Conference\u201d. Only 2.4% above its stop (63.21): watch closely; the plan says exit if it closes below.",
+"OCC: Down 4.8% today (market -1.3%, its sector -1.2%). Below its stop (10.43): the pick ends at the next check.",
+"XENE: Down 1.6% today (market -1.3%, its sector -0.8%). Only 1.4% above its stop (49.77): watch closely; the plan says exit if it closes below.",
+"HAS: Up 0.8% today (market -1.3%, its sector -1.3%). 5 new headline(s) since Dec 26 (analyst rating change): \u201cWill Gaming Amortization Mask Hasbro's Cash Flow Strength in 2027?\u201d. Only 1.9% above its stop (102.80): watch closely; the plan says exit if it closes below.",
+"SSB: Down 0.8% today (market -1.3%, its sector -1.1%). 1 new headline(s) since Dec 26: \u201cIs SSB Well-Positioned to Maintain Its Capital Return Strategy?\u201d. Only 2.9% above its stop (83.28): watch closely; the plan says exit if it closes below.",
+"VLY: Down 1.6% today (market -1.3%, its sector -1.1%). Only 2.7% above its stop (11.54): watch closely; the plan says exit if it closes below."
+]
+}
 }
 ]
