@@ -1,5 +1,5 @@
 {
-"checked": "2026-12-30 16:52 ET",
+"checked": "2026-12-30 19:06 ET",
 "counts": {
 "ok": 51,
 "warn": 3,
@@ -112,7 +112,7 @@
 "area": "Global risk",
 "check": "Market refreshed today",
 "status": "ok",
-"detail": "last refresh 2026-12-30 16:45 ET"
+"detail": "last refresh 2026-12-30 19:02 ET"
 },
 {
 "area": "Sentiment",
@@ -212,9 +212,9 @@
 },
 {
 "area": "Past events",
-"check": "Stock event check (NVDA)",
+"check": "Stock event check (VDY.TO)",
 "status": "ok",
-"detail": "5 big moves, 100% explained by company news or the market"
+"detail": "0 big moves, 0% explained by company news or the market"
 },
 {
 "area": "Turnaround",
@@ -274,7 +274,7 @@
 "area": "Daily tracking",
 "check": "Open picks checked against prices",
 "status": "ok",
-"detail": "100% of 196 open picks (older than 1 day) checked in the last 2 trading days"
+"detail": "100% of 204 open picks (older than 1 day) checked in the last 2 trading days"
 },
 {
 "area": "Daily tracking",
@@ -286,13 +286,13 @@
 "area": "Daily tracking",
 "check": "Live prices (incl. pre/after-hours)",
 "status": "ok",
-"detail": "238 live quotes at 2026-12-30 16:52 ET"
+"detail": "238 live quotes at 2026-12-30 19:05 ET"
 },
 {
 "area": "Daily tracking",
 "check": "Daily summary written",
 "status": "ok",
-"detail": "last summary 2026-12-30 16:52 ET"
+"detail": "last summary 2026-12-30 19:05 ET"
 },
 {
 "area": "Stock pages",
@@ -304,7 +304,7 @@
 "area": "Portfolios",
 "check": "Portfolios revalued today",
 "status": "ok",
-"detail": "last valued 2026-12-30 16:45 ET"
+"detail": "last valued 2026-12-30 19:02 ET"
 },
 {
 "area": "Portfolios",
