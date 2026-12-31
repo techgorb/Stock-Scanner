@@ -1,5 +1,12 @@
 [
 {
+"symbol": "RIVN",
+"name": "Rivian Automotive, Inc.",
+"verdict": "Avoid for now",
+"generated_et": "2026-12-30 22:08 ET",
+"requested": null
+},
+{
 "symbol": "GCT",
 "name": "Gigacloud Technology Inc",
 "verdict": "Buy candidate",
