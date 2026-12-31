@@ -97,7 +97,12 @@ def fx_rate(quotes: dict) -> float:
 
 # ------------------------------------------------------------------ state
 POT = {"manual": "cash_manual", "auto": "cash_auto"}
-MAX_AUTO_OPEN = 18          # the app's own test trades: at most 18 open positions (C$90,000)
+MAX_AUTO_OPEN = 20          # the app's own test trades: at most 20 open positions (C$100,000)
+# A test position whose stock has left every list is sold to make room for new picks once it has had this
+# many calendar days, unless it is working (stop already raised, or up 5%+): winners keep running.
+ROTATE_AFTER_DAYS = {"short": 7, "dip": 7, "speculative": 7, "turnaround": 14, "medium": 14, "etf": 14, "income": 14, "long": 30}
+ROTATE_KEEP_GAIN_PCT = 5.0
+ROTATE_MAX_PER_SCAN = 6
 
 
 def _migrate(pf: dict) -> dict:

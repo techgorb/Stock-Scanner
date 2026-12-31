@@ -42,6 +42,35 @@ def _f(v, d=2, sign=True):
     return f"{v:+.{d}f}" if sign else f"{v:.{d}f}"
 
 
+def rotate_stale(pf: dict, latest: dict, quotes: dict, today: date) -> list[str]:
+    """Make room for the new scan's picks: sell test positions whose stock is in none of the current lists,
+    has had its minimum time (paper.ROTATE_AFTER_DAYS) and is not working. Winners are kept."""
+    current = {r["symbol"] for rows in latest.get("tabs", {}).values() for r in rows}
+    cands = []
+    for pos in pf["positions"]:
+        if pos.get("source") != "auto" or pos["symbol"] in current:
+            continue
+        q = quotes.get(pos["symbol"])
+        if not q or not q.get("price"):
+            continue
+        try:
+            held = (today - date.fromisoformat(pos["buy_time"][:10])).days
+        except (KeyError, ValueError):
+            continue
+        gain = (q["price"] / pos["buy_price"] - 1) * 100 if pos.get("buy_price") else 0.0
+        raised = pos.get("stop0") and pos.get("stop") and pos["stop"] > pos["stop0"] + 1e-9
+        if held >= paper.ROTATE_AFTER_DAYS.get(pos.get("tab"), 14) and gain < paper.ROTATE_KEEP_GAIN_PCT and not raised and not pos.get("half_taken"):
+            cands.append((gain, held, pos))
+    notes = []
+    for gain, held, pos in sorted(cands, key=lambda c: c[0])[:paper.ROTATE_MAX_PER_SCAN]:   # weakest first
+        why = f"left the app's lists and was not working after {held} days"
+        tr = paper.sell(pf, pos, quotes, why)
+        if tr:
+            notes.append(f"SOLD {pos['symbol']} ({why}): {'gain' if tr['pnl_cad'] >= 0 else 'loss'} of C${abs(tr['pnl_cad']):,.0f} "
+                         f"({_f(tr['pnl_pct'], 1)}%). The money goes to new picks.")
+    return notes
+
+
 def auto_trade(pf: dict, latest: dict, quotes: dict) -> list[str]:
     """Buy the top picks of a new scan; sell auto positions at target / stop / time limit."""
     notes = []
@@ -85,6 +114,7 @@ def auto_trade(pf: dict, latest: dict, quotes: dict) -> list[str]:
     # entries after each new full scan
     gen = latest.get("generated")
     if gen and gen != pf.get("last_auto_scan"):
+        notes += rotate_stale(pf, latest, quotes, today)
         held = {p["symbol"] for p in pf["positions"]}
         for tab, n in paper.AUTO_PER_TAB.items():
             rows = latest.get("tabs", {}).get(tab, [])

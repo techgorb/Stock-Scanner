@@ -405,6 +405,20 @@ def _from_fmp(sym: str) -> dict:
     return {k: v for k, v in r.items() if v is not None}
 
 
+def sector_lookup(sym: str) -> str | None:
+    """Last resort for stocks no other source covers (many Canadian names, new listings): Yahoo's search
+    box lists a sector for most of them. Cached for 30 days."""
+    try:
+        d = http.get("https://query2.finance.yahoo.com/v1/finance/search", {"q": sym, "quotesCount": 3, "newsCount": 0}, ttl=30 * 86400)
+    except Exception as e:  # never let this stop a scan
+        log.debug("sector lookup %s failed: %s", sym, e)
+        return None
+    for q in (d or {}).get("quotes", []) if isinstance(d, dict) else []:
+        if str(q.get("symbol", "")).upper() == sym.upper() and q.get("sector"):
+            return q["sector"]
+    return None
+
+
 # ------------------------------------------------------------------ public
 def get_fundamentals(sym: str, price: float | None, use_fmp: bool = False) -> dict:
     cp = FUND_CACHE / (sym.replace("^", "_") + ".json")

@@ -229,3 +229,32 @@ def test_high_low_since_pick():
     a, b = hist.iloc[0], hist.iloc[1]
     assert a.high_since == 15 and a.high_date == str(idx[2].date()) and a.low_since == 8 and a.low_date == str(idx[6].date())
     assert b.high_since == 24 and b.low_since == 20     # only bars after the pick, up to the exit date
+
+
+def test_market_holidays():
+    from datetime import date
+    from scanner.guard import market_closed
+    assert market_closed(date(2026, 12, 25)) == {"us": True, "ca": True}
+    assert market_closed(date(2026, 12, 28)) == {"us": False, "ca": True}       # Boxing Day (Sat) observed
+    assert market_closed(date(2027, 1, 18)) == {"us": True, "ca": False}        # Martin Luther King Day
+    assert market_closed(date(2027, 3, 26))["us"] and market_closed(date(2027, 3, 26))["ca"]   # Good Friday
+    assert market_closed(date(2026, 12, 31)) == {"us": False, "ca": False}
+
+
+def test_rotation_keeps_winners():
+    from datetime import date
+    from scanner import watch
+    pf = {"cash": 0.0, "cash_manual": 0.0, "cash_auto": 0.0, "trades": [], "positions": [
+        {"id": "a", "symbol": "LOSE", "qty": 10, "currency": "USD", "buy_time": "2026-12-01 10:00 ET", "buy_price": 10.0,
+         "fx_at_buy": 1.4, "cost_cad": 140.0, "source": "auto", "tab": "short", "stop": 8.0, "stop0": 8.0},
+        {"id": "b", "symbol": "WIN", "qty": 10, "currency": "USD", "buy_time": "2026-12-01 10:00 ET", "buy_price": 10.0,
+         "fx_at_buy": 1.4, "cost_cad": 140.0, "source": "auto", "tab": "short", "stop": 8.0, "stop0": 8.0},
+        {"id": "c", "symbol": "NEW", "qty": 10, "currency": "USD", "buy_time": "2026-12-29 10:00 ET", "buy_price": 10.0,
+         "fx_at_buy": 1.4, "cost_cad": 140.0, "source": "auto", "tab": "short", "stop": 8.0, "stop0": 8.0},
+        {"id": "d", "symbol": "LISTED", "qty": 10, "currency": "USD", "buy_time": "2026-12-01 10:00 ET", "buy_price": 10.0,
+         "fx_at_buy": 1.4, "cost_cad": 140.0, "source": "auto", "tab": "short", "stop": 8.0, "stop0": 8.0}]}
+    q = {s: {"price": p, "session": "regular", "time": "2026-12-31 10:00 ET"} for s, p in
+         (("LOSE", 9.5), ("WIN", 11.0), ("NEW", 9.0), ("LISTED", 9.0), ("CAD=X", 1.4))}
+    notes = watch.rotate_stale(pf, {"tabs": {"short": [{"symbol": "LISTED"}]}}, q, date(2026, 12, 31))
+    assert len(notes) == 1 and "LOSE" in notes[0]
+    assert {p["symbol"] for p in pf["positions"]} == {"WIN", "NEW", "LISTED"}

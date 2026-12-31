@@ -426,6 +426,13 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
                       ("ETF" if e else (g if isinstance(g, str) and gc > 0.2 else "Unknown"))
                       for s, e, g, gc in zip(feat.sector, feat.etf, feat.sector_guess, feat.sector_corr.fillna(0))]
     feat.loc[feat.etf == True, "sector"] = "ETF"  # noqa: E712
+    unknown = [sym for sym in feat.index[feat.sector == "Unknown"]][:150]
+    for sym in unknown:
+        sec = fundamentals.sector_lookup(sym)
+        if sec:
+            feat.loc[sym, "sector"] = breadth.normalize_sector(sec)
+    if unknown:
+        log.info("sector lookup: filled %d of %d stocks without a sector", int((feat.loc[unknown, "sector"] != "Unknown").sum()), len(unknown))
     pe = pd.to_numeric(feat.pe, errors="coerce").where(lambda x: x > 0)
     sector_pe = pe.groupby(feat.sector).transform("median").fillna(pe.median())
     feat["pe_rel_sector"] = pe / sector_pe
