@@ -177,9 +177,11 @@ def build(hist: pd.DataFrame, quotes: dict, themes: dict | None = None) -> dict:
         if px <= stop:
             plan, level = f"Below its stop ({stop:.2f}): the pick ends at the next check.", "warn"
         elif to_stop <= 3:
-            plan, level = f"Only {to_stop:.1f}% above its stop ({stop:.2f}): watch closely; the plan says exit if it closes below.", "warn"
-        elif to_tgt <= 3:
-            plan = f"Within {to_tgt:.1f}% of its target ({target:.2f}): consider taking profit or raising the stop."
+            plan, level = f"Only {to_stop:.1f}% above its stop ({stop:.2f}): watch closely; the plan says sell if it falls to the stop.", "warn"
+        elif to_tgt <= 0:
+            plan, level = f"At or above its target ({target:.2f}): the plan says sell.", "good"
+        elif to_tgt <= 2:
+            plan = f"Only {to_tgt:.1f}% below its target ({target:.2f}): the plan says sell there."
             level = "good" if level == "ok" else level
         else:
             plan = f"Plan unchanged: {to_stop:.0f}% above the stop, {to_tgt:.0f}% to the target."

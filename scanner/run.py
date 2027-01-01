@@ -738,8 +738,7 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
             log.warning("model training failed: %s", e)
     weights = learning.load_weights()          # show the weights as updated by this run's learning step
     tr = learning.track_record(hist)
-    hist_view = hist.sort_values("date", ascending=False).head(400)
-    hist_view = hist_view.drop(columns=["features"]).replace({np.nan: None}).to_dict(orient="records")
+    hist_view = learning.site_picks(hist)
 
     for rows in out_tabs.values():
         for r in rows:

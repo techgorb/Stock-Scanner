@@ -377,6 +377,22 @@ def test_test_portfolio_follows_the_plan(tmp_path, monkeypatch):
     assert {p["symbol"] for p in pf["positions"]} == {"B", "D"}          # everything sold at the goal
 
 
+def test_your_own_automatic_sales_follow_the_form(tmp_path, monkeypatch):
+    """"Sell automatically at the target or stop": the whole position at the target, no raised stops; without the tick nothing is sold."""
+    from scanner import paper, watch
+    monkeypatch.setattr(paper, "PORTFOLIO_FILE", tmp_path / "p.json")
+    monkeypatch.setattr(paper, "now_et", lambda: pd.Timestamp("2027-01-05 10:00", tz=paper.ET).to_pydatetime())
+    pf = paper.load()
+    q = {"CAD=X": {"price": 1.0}, **{s: {"price": 100.0, "time": "2027-01-04 10:00 ET", "session": "regular"} for s in ("AUTO", "HAND")}}
+    for s, tick in (("AUTO", True), ("HAND", False)):
+        paper.buy(pf, s, 5000, q, source="manual", target=105.0, stop=95.0, auto_exit=tick)
+    up = lambda p: {**q, **{s: {**q[s], "price": p} for s in ("AUTO", "HAND")}}  # noqa: E731
+    watch.auto_trade(pf, {}, up(104.9))
+    assert [p["stop"] for p in pf["positions"]] == [95.0, 95.0]
+    watch.auto_trade(pf, {}, up(106.0))
+    assert [p["symbol"] for p in pf["positions"]] == ["HAND"]
+
+
 def test_proven_lists_choose_calm_uptrends():
     from scanner import proven
     n = 400
@@ -425,6 +441,19 @@ def test_splits_payouts_and_gaps_are_not_losses(tmp_path, monkeypatch):
     paper.apply_splits(pf, q)
     paper.apply_splits(pf, q)
     assert pf["positions"][0]["qty"] == 40 and pf["positions"][0]["buy_price"] == 25 and pf["positions"][0]["stop"] == 20
+
+
+def test_running_picks_always_stay_on_the_site():
+    """However many picks there are: a pick that is still running is never cut off; only old finished ones are."""
+    from scanner import learning
+    days = pd.bdate_range("2026-01-02", periods=100).strftime("%Y-%m-%d")
+    h = pd.DataFrame([{"id": f"{d}-{i}", "date": d, "symbol": f"S{i}", "status": "open" if (k + i) % 3 == 0 else "stop", "features": "{}", "return_pct": np.nan}
+                      for k, d in enumerate(days) for i in range(12)])
+    rows = learning.site_picks(h, finished=100)
+    assert sum(r["status"] == "open" for r in rows) == (h.status == "open").sum() and sum(r["status"] == "stop" for r in rows) == 100
+    assert rows[0]["date"] == days[-1] and "features" not in rows[0] and rows[0]["return_pct"] is None
+    newest_cut = max(set(h[h.status == "stop"].id) - {r["id"] for r in rows})[:10]
+    assert newest_cut <= min(r["date"] for r in rows if r["status"] == "stop")
 
 
 def test_published_picks_are_never_removed(tmp_path, monkeypatch):

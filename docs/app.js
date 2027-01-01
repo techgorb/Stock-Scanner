@@ -1506,11 +1506,12 @@
       if (!own && Math.abs(chg) <= 3) return ["good", `Still buyable: the price is close to the plan's buying price (${price(entry)}). Sell at ${price(target)}, stop at ${price(stop)}, and be patient: most picks need days to a few months.`];
       return [chg >= 0 ? "good" : "", `Hold (${pct(chg)} so far). The tested plan is simple: sell at ${price(target)}, at ${price(stop)}, or after 12 months. ${chg < -5 ? "Dips like this are normal: selling early turned many later winners into losses in the 10-year test." : "No need to act before that."}`];
     }
-    if (now >= target * 0.98) return ["good", `At or near the target (${price(target)}). Consider taking profit, or raise the stop to lock in most of the ${pct(chg)} gain.`];
-    if (now <= stop * 1.02) return ["bad", `Close to the stop-loss (${price(stop)}). Be ready to exit if it closes below it. That is what the stop is for.`];
+    if (now >= target) return ["good", `Target reached (${price(target)}): the plan says sell${own ? ` and take the ${pct(chg)} gain` : ""}.`];
+    if (now >= target * 0.98) return ["good", `Almost at the target (${price(target)}, ${pct(chg)} so far). The plan says sell there.`];
+    if (now <= stop * 1.02) return ["bad", `Close to the stop-loss (${price(stop)}). Be ready to sell if it gets there. That is what the stop is for.`];
     if (p && p.until && p.until < today) return ["warn", "The planned holding period has ended without reaching the target. Reassess or exit."];
     if (isNum(t.dist_sma50) && t.dist_sma50 < 0 && now < entry && p && /momentum|breakout|earnings/.test(p.strategy || ""))
-      return ["warn", "The upward trend is weakening (price fell below its 50-day average and below the entry). Consider exiting early or tightening the stop."];
+      return ["warn", "The upward trend is weakening (price fell below its 50-day average and below the entry). The plan stays the same: sell at the target or the stop. Tighter stops did not help in the 10-year test."];
     if (gainR >= 1) return ["good", `Working well (${pct(chg)}). Hold until the target (${price(target)}) or the stop (${price(stop)}).`];
     const stage = dipStage(ctx);
     if (!own && stage && stage !== "Buy signal")
@@ -1643,7 +1644,7 @@
     const why = r.reason || (p && p.reason) || (p && REASONS && REASONS[p.id] && REASONS[p.id].reason) || (an && an.verdict_text);
     if (why || p) h += `<h3>${watchOnly ? "Why it is on the watch list" : "Why it was picked"}</h3><p>${esc(why || "This pick's detailed reasons are no longer stored. Run a fresh analysis below.")}</p>`;
     else if (ctx.mine) h += `<h3>Why it is here</h3><p>You added it to your portfolio yourself on ${esc(fmtDate(ctx.mine.buy_time))}. It is not on the scanner's current lists; tap "Run a fresh full analysis" for the scanner's view.</p>`;
-    if (r.strategy_label || (p && p.strategy)) h += `<p class="small muted">Strategy: ${esc(r.strategy_label || String(p.strategy).replace(/_/g, " "))}${isNum((p && p.confidence) || r.confidence) ? ` · chance to win ${(p && p.confidence) || r.confidence}% (10-year test)` : ""}${r.hold ? ` · planned hold ${esc(r.hold)}` : ""}${p && p.until ? ` (until ${esc(fmtDate(p.until))})` : ""}</p>`;
+    if (r.strategy_label || (p && p.strategy)) h += `<p class="small muted">Strategy: ${esc(r.strategy_label || String(p.strategy).replace(/_/g, " "))}${isNum((p && p.confidence) || r.confidence) ? ` · chance to win ${(p && p.confidence) || r.confidence}% (${p && p.exit_rule === "old" ? "an older estimate, before the 10-year test" : "10-year test"})` : ""}${r.hold ? ` · planned hold ${esc(r.hold)}` : ""}${p && p.until ? ` (until ${esc(fmtDate(p.until))})` : ""}</p>`;
     if ((r.warnings || []).length) h += `<ul class="warns">${r.warnings.map((w) => `<li>⚠ ${esc(w)}</li>`).join("")}</ul>`;
     if (isNum(r.sector_rank) || isNum(r.trend_fit)) h += `<p class="small muted">${isNum(r.sector_rank) ? `Sector strength: ${r.sector_rank >= 0.75 ? "one of the strongest" : r.sector_rank <= 0.25 ? "one of the weakest" : "middle of the pack"} (${esc(r.sector_etf || "")}, ${num(r.sector_rank * 100, 0)}/100). ` : ""}${isNum(r.trend_fit) ? `Fit with what is working in the market now: ${num(r.trend_fit * 100, 0)}/100.` : ""}</p>`;
     const tt0 = themeTag(sym);

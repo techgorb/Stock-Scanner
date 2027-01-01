@@ -448,6 +448,13 @@ def track_record(hist: pd.DataFrame) -> dict:
     return out
 
 
+def site_picks(hist: pd.DataFrame, finished: int = 600) -> list[dict]:
+    """The picks the site shows, newest first: every pick that is still running (none may silently vanish) and the newest finished ones."""
+    h = hist.drop(columns=["features"], errors="ignore").sort_values("date", ascending=False, kind="stable")
+    done = h[h.status != "open"]
+    return h.drop(index=done.index[finished:]).replace({np.nan: None}).to_dict(orient="records")
+
+
 # ---------------------------------------------------------------------------------- ML model
 def _codes(df: pd.DataFrame) -> pd.DataFrame:
     d = df.copy()

@@ -93,7 +93,8 @@ def auto_trade(pf: dict, latest: dict, quotes: dict) -> list[str]:
         # trailing stop: break-even after +1R, then 1.5R below the highest price once +2R (never moves down)
         stop0 = pos.setdefault("stop0", pos.get("stop"))
         pos["high"] = max(pos.get("high") or pos["buy_price"], px)
-        planned = pos.get("exit_rule") == "plan"            # proven lists: sell everything at the goal, the stop or the time limit
+        # proven lists and your own trades with "sell automatically": everything is sold at the target or the stop, as the page says
+        planned = pos.get("exit_rule") == "plan" or pos.get("source") != "auto"
         if stop0 and not planned:
             new_stop, note = trailing_stop(pos["buy_price"], stop0, pos["high"])
             if note and new_stop > (pos.get("stop") or 0) + 1e-9:
@@ -399,7 +400,7 @@ def run() -> dict:
     reports.append(rep)
     REPORTS_FILE.write_text(json.dumps(reports[-120:], indent=0, default=str))
     tr = learning.track_record(hist)
-    hv = hist.sort_values("date", ascending=False).head(400).drop(columns=["features"]).replace({np.nan: None}).to_dict(orient="records")
+    hv = learning.site_picks(hist)
     (DATA_DIR / "track_record.json").write_text(json.dumps({"summary": tr, "picks": hv}, separators=(",", ":"), default=str))
     log.info("Report: %s", rep["sections"]["headline"][0])
     try:
