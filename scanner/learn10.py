@@ -487,7 +487,7 @@ def live_results() -> dict:
 def run(limit: int = 0, save: bool = True) -> dict:
     t0 = time.time()
     from .run import INCOME_ETF, NONSTOCK_ETF
-    from .universe import load_universe
+    from .universe import company_ids, load_universe
     u = load_universe()
     stocks = u[~u.etf & ~u.spac & ~u.cef].symbol.tolist()
     nm = u.name.astype(str)
@@ -524,6 +524,12 @@ def run(limit: int = 0, save: bool = True) -> dict:
     W = W[~is_etf & (W.vol60 >= 0.10)]
     penny = W[(W.traded < 5) & (W.spread_proxy < 0.09) & (W.zero_vol_days == 0)].reset_index(drop=True)
     W = W[(W.traded >= 5) & (W.dollar_vol >= np.where(W.symbol.str.endswith((".TO", ".V")), 1e6, 3e6))].reset_index(drop=True)
+    company = company_ids(u.symbol[~u.etf], u["name"][~u.etf])
+
+    def one_listing(X: pd.DataFrame) -> pd.DataFrame:          # every company once per week, with its most traded listing (as in the live scan)
+        v = X.dollar_vol * np.where(X.symbol.str.endswith((".TO", ".V")), 1.0, 1.38)
+        return X[v == v.groupby([X.date, X.symbol.map(company)]).transform("max")].reset_index(drop=True)
+    penny, W = one_listing(penny), one_listing(W)
     log.info("%s stock-weeks, %d stocks, %.0f s", f"{len(W):,}", W.symbol.nunique(), time.time() - t0)
 
     # ---- every week's lists, with the app's own code

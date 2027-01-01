@@ -519,3 +519,26 @@ def test_reasons_are_kept_for_shown_picks_only(tmp_path, monkeypatch):
     today = date.today().isoformat()
     n = pu.save_reasons({"steady": [{"symbol": "NEW", "reason": "c", "picked_on": today}]}, {"2020-01-02-long-RUNS"})
     assert n == 1 and set(json.loads((tmp_path / "r.json").read_text())) == {"2020-01-02-long-RUNS", f"{today}-steady-NEW"}
+
+
+def test_one_company_one_listing(tmp_path, monkeypatch):
+    """Toronto + New York, second share classes and Canadian receipts of US stocks are the same company; equal names alone are not enough."""
+    from scanner import learning
+    from scanner.universe import company_ids, main_listing
+    rows = [("CNR.TO", "Canadian National Railway Company", 250), ("CNI", "Canadian National Railway Company Common Stock", 150),
+            ("SHOP.TO", "Shopify Inc.", 300), ("SHOP", "Shopify Inc. - Class A Subordinate Voting Shares", 1500),
+            ("GOOG", "Alphabet Inc. - Class C Capital Stock", 4000), ("GOOGL", "Alphabet Inc. - Class A Common Stock", 6000),
+            ("RCI-B.TO", "Rogers Communications Inc.", 90), ("RCI", "Rogers Communication, Inc. Common Stock", 30),
+            ("AAPL", "Apple Inc. - Common Stock", 9000), ("AAPL.TO", "Apple Inc. CDR (CAD Hedged)", 5),
+            ("FBNC", "First Bancorp - Common Stock", 20), ("FBP", "First BanCorp. New Common Stock", 30),
+            ("OWL", "Blue Owl Capital Inc. Class A Common Stock", 90), ("OBDC", "Blue Owl Capital Corporation Common Stock", 40), ("MSFT", "Microsoft Corporation - Common Stock", 8000)]
+    sym, name, vol = zip(*rows)
+    keep = main_listing(sym, name, vol)
+    assert set(keep.index[~keep]) == {"CNI", "SHOP.TO", "GOOG", "RCI", "AAPL.TO"}
+    assert company_ids(sym, name)["CNI"] == company_ids(sym, name)["CNR.TO"]
+    assert main_listing(["A.TO", "A"], ["Same Co", "Same Co"], [138.0, 100.0]).sum() == 1              # a tie still leaves one
+    monkeypatch.setattr(learning, "PICKS_FILE", tmp_path / "p.csv")
+    pick = lambda s, n, d: {"id": f"{d}-steady-{s}", "date": d, "tab": "steady", "symbol": s, "name": n, "entry": 1.0, "target": 1.05, "stop": 0.8}  # noqa: E731
+    learning.record_picks([pick("CNR.TO", "Canadian National Railway Company", "2027-01-04")])
+    h = learning.record_picks([pick("CNI", "Canadian National Railway Co", "2027-01-05"), pick("KO", "Coca-Cola Company", "2027-01-05")])
+    assert list(h.symbol) == ["CNR.TO", "KO"]                                                            # the same company is still running

@@ -13,6 +13,7 @@ import pandas as pd
 from .config import CACHE_DIR, DATA_DIR
 from .levels import simulate, simulate_trail
 from .strategies import FACTOR_GROUPS, STRATEGIES
+from .universe import company_ids
 
 log = logging.getLogger(__name__)
 PICKS_FILE = DATA_DIR / "picks_history.csv"
@@ -204,9 +205,11 @@ def record_picks(new: list[dict]) -> pd.DataFrame:
             nd[c] = np.nan
     nd = nd[PICK_COLS]
     nd["status"] = "open"
-    still_open = hist[hist.status == "open"][["symbol", "tab"]]
-    key = set(zip(still_open.symbol, still_open.tab))
-    nd = nd[[(s, t) not in key for s, t in zip(nd.symbol, nd.tab)]]
+    still_open = hist[hist.status == "open"][["symbol", "name", "tab"]]
+    both = pd.concat([still_open, nd[["symbol", "name", "tab"]]])
+    company = company_ids(both["symbol"], both["name"].fillna(""))                # CNI is not new while CNR.TO is still running
+    key = set(zip(still_open.symbol.map(company), still_open.tab))
+    nd = nd[[(company[s], t) not in key for s, t in zip(nd.symbol, nd.tab)]]
     nd = nd[~nd.id.isin(hist.id)]                 # picked and already finished today
     out = pd.concat([hist, nd], ignore_index=True) if len(nd) else hist
     out.to_csv(PICKS_FILE, index=False)

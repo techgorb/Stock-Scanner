@@ -120,3 +120,56 @@ def load_universe(refresh: bool = False) -> pd.DataFrame:
     log.info("Universe: %d symbols (%d US, %d CA, %d ETFs)", len(df), (df.country == "US").sum(),
              (df.country == "CA").sum(), df.etf.sum())
     return df
+
+
+# ------------------------------------------------------------------ one company, one listing
+_NOISE = re.compile(r"\(.*?\)|\b(?:class|series) [a-z]\b|\bcad[ -]hedged\b|\b(?:common|ordinary|capital) (?:stock|shares?)\b|\bamerican depositary\b|"
+                    r"\b(?:subordinate|restricted|limited|multiple|variable|non)?[ -]?voting\b|"
+                    r"\b(?:common|registered|new|stock|shares?|receipts?|units?|cdr|ads|adr|reit)\b", re.I)
+_LEGAL = re.compile(r"\b(?:the|inc|incorporated|corp|corporation|ltd|limited|company|co|plc|sa|nv|ag|se|lp|llc|trust)\b")
+
+
+def company_key(name: str) -> str:
+    """A short form of the company name that is the same for all its listings: "Canadian National Railway Company Common Stock" (New York)
+    and "Canadian National Railway Company" (Toronto) -> "canadian national railway"."""
+    t = _NOISE.sub(" ", str(name).split(" - ")[0]).lower().replace("&", " and ")
+    t = _LEGAL.sub(" ", re.sub(r"[^a-z0-9 ]", " ", t.replace("'", "").replace(".", "")))
+    return " ".join(w.rstrip("s") if len(w) > 3 else w for w in t.split())
+
+
+def _same_company(a: str, b: str) -> bool:
+    """Two tickers with the same company name: really one company? Toronto + New York: yes. In the same country only when the tickers
+    belong together (GOOG / GOOGL, BRK-A / BRK-B, FWONA / FWONK): several banks, for example, are simply called "First Bancorp"."""
+    ca, cb = a.endswith((".TO", ".V")), b.endswith((".TO", ".V"))
+    a, b = re.sub(r"\.(TO|V)$", "", a), re.sub(r"\.(TO|V)$", "", b)
+    ra, rb = a.split("-")[0], b.split("-")[0]
+    return ca != cb or ra == rb or ra.startswith(rb) or rb.startswith(ra) or (len(ra) == len(rb) > 2 and ra[:-1] == rb[:-1])
+
+
+def company_ids(symbols, names) -> pd.Series:
+    """symbol -> a label that is the same for all listings and share classes of one company."""
+    d = pd.DataFrame({"s": [str(x) for x in symbols], "key": [company_key(x) for x in names]})
+    out = {s: s for s in d.s}
+    for _, g in d[d.key.str.len() >= 3].groupby("key", sort=False):
+        groups: list[list[str]] = []
+        for s in sorted(g.s, key=lambda x: (x.endswith((".TO", ".V")), x)) if len(g) > 1 else ():
+            home = next((c for c in groups if any(_same_company(s, q) for q in c)), None)
+            if home is None:
+                groups.append([s])
+            else:
+                home.append(s)
+        for c in groups:
+            out.update({s: c[0] for s in c})
+    return pd.Series(out, dtype=object)
+
+
+def main_listing(symbols, names, dollar_vol, usd_cad: float = 1.38) -> pd.Series:
+    """True for the most traded listing of every company, False for its other listings (Toronto + New York, or a second share class).
+    Otherwise one company could fill two places of a list."""
+    s = [str(x) for x in symbols]
+    v = pd.to_numeric(pd.Series(list(dollar_vol), index=s), errors="coerce").fillna(0.0)
+    v = v.where(v.index.str.endswith((".TO", ".V")), v * usd_cad)
+    ids = company_ids(s, names).reindex(s)
+    best = v.groupby(ids.values).transform("max")
+    first = ~pd.Series(ids.values, index=range(len(s))).where((v == best).values).duplicated() & (v == best).values       # one per company, also on a tie
+    return pd.Series(first.values, index=s)

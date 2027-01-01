@@ -20,7 +20,7 @@ from .indicators import compute_frames, snapshot
 from .levels import REWARD_R as REWARD_R_DEF, compute_levels
 from .prices import load_prices, to_panel
 from .strategies import STRATEGIES, factor_scores, reasons, strategy_signals
-from .universe import load_universe
+from .universe import company_ids, load_universe, main_listing
 
 log = logging.getLogger("scanner")
 MIN_UPSIDE = {"short": 4.0, "medium": 8.0, "long": 12.0}
@@ -97,9 +97,12 @@ def prefilter(long: pd.DataFrame, uni: pd.DataFrame) -> pd.DataFrame:
     penny_ok = (~m.etf) & (m.price < PENNY_PRICE) & (m.price >= MIN_PRICE_PENNY) & (m.dv >= np.where(is_ca, MIN_DOLLAR_VOL_PENNY_CA, MIN_DOLLAR_VOL_PENNY)) & (~m.spac) & (~m.deficient)
     main_ok = (~m.etf) & (m.price >= PENNY_PRICE) & (m.dv >= np.where(is_ca, MIN_DOLLAR_VOL_CA, MIN_DOLLAR_VOL)) & (~m.spac)
     m["bucket"] = np.select([etf_ok, penny_ok, main_ok], ["etf", "speculative", "main"], "drop")
+    stock = m.bucket.isin(["main", "speculative"])
+    only = main_listing(m.index[stock], m["name"][stock], m.dv[stock])
+    m.loc[only.index[~only], "bucket"] = "drop"          # CNI is CNR.TO, GOOG is GOOGL: every company only once, with its most traded listing
     m = m[m.bucket != "drop"]
-    log.info("Pass 1 prefilter: %d liquid (%d main, %d ETF, %d speculative)", len(m), (m.bucket == "main").sum(),
-             (m.bucket == "etf").sum(), (m.bucket == "speculative").sum())
+    log.info("Pass 1 prefilter: %d liquid (%d main, %d ETF, %d speculative); %d second listings left out", len(m), (m.bucket == "main").sum(),
+             (m.bucket == "etf").sum(), (m.bucket == "speculative").sum(), int((~only).sum()))
     return m
 
 
@@ -429,7 +432,11 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
         aged = main[(main.n_days > proven.MIN_AGE_DAYS) & (main.vol60 >= 0.10)]
         psyms = proven.pick_lists(aged, aged["sector_guess"] if "sector_guess" in aged else pd.Series(index=aged.index, dtype=object))
         cand += [x for t in proven.TABS for x in psyms[t] if x not in cand]
-        proven.STANDING_FILE.write_text(json.dumps({"date": now_et.strftime("%Y-%m-%d"), "stocks": proven.standing(aged)}, separators=(",", ":")))
+        ranks = proven.standing(aged)
+        ids = company_ids(uni.symbol[~uni.etf], uni["name"][~uni.etf])
+        by_company = {ids[x]: v for x, v in ranks.items()}
+        ranks.update({x: by_company[c] for x, c in ids.items() if x not in ranks and c in by_company})       # CNI stands where CNR.TO stands
+        proven.STANDING_FILE.write_text(json.dumps({"date": now_et.strftime("%Y-%m-%d"), "stocks": ranks}, separators=(",", ":")))
         log.info("Proven lists: %s (from %d stocks)", {t: len(v) for t, v in psyms.items()}, len(aged))
     except Exception as e:
         log.warning("proven lists failed: %s", e)
