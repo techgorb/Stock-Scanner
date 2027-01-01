@@ -1,5 +1,5 @@
 {
-"checked": "2026-12-31 20:51 ET",
+"checked": "2026-12-31 21:07 ET",
 "counts": {
 "ok": 58,
 "warn": 3,
@@ -112,13 +112,13 @@
 "area": "Global risk",
 "check": "Market refreshed today",
 "status": "ok",
-"detail": "last refresh 2026-12-31 20:51 ET"
+"detail": "last refresh 2026-12-31 21:02 ET"
 },
 {
 "area": "Sentiment",
 "check": "Fear vs greed gauge",
 "status": "ok",
-"detail": "50/100 Neutral, 7 gauges"
+"detail": "51/100 Neutral, 7 gauges"
 },
 {
 "area": "Sentiment",
@@ -226,13 +226,13 @@
 "area": "10-year learning",
 "check": "Weekly test up to date",
 "status": "ok",
-"detail": "4,591 stocks, 1,164,392 stock-weeks, updated 2027-01-01"
+"detail": "4,549 stocks, 1,123,853 stock-weeks, updated 2027-01-01"
 },
 {
 "area": "10-year learning",
 "check": "Steady list still reaches its goal about 9 times out of 10",
 "status": "ok",
-"detail": "89% of 2,400 tested picks (90% in the last 2 years)"
+"detail": "89% of 2,402 tested picks (90% in the last 2 years)"
 },
 {
 "area": "10-year learning",
@@ -244,7 +244,7 @@
 "area": "10-year learning",
 "check": "Steady picks better than random large stocks with the same plan",
 "status": "ok",
-"detail": "winners 89% against 85%, per pick +2.4% against +1.2%"
+"detail": "winners 89% against 84%, per pick +2.3% against +1.0%"
 },
 {
 "area": "10-year learning",
@@ -256,7 +256,7 @@
 "area": "10-year learning",
 "check": "Leaders picks better than random large stocks with the same plan",
 "status": "ok",
-"detail": "winners 63% against 61%, per pick +6.8% against +5.4%"
+"detail": "winners 63% against 62%, per pick +6.7% against +5.6%"
 },
 {
 "area": "10-year learning",
@@ -328,13 +328,13 @@
 "area": "Daily tracking",
 "check": "Live prices (incl. pre/after-hours)",
 "status": "ok",
-"detail": "274 live quotes at 2026-12-31 20:51 ET"
+"detail": "274 live quotes at 2026-12-31 21:07 ET"
 },
 {
 "area": "Daily tracking",
 "check": "Daily summary written",
 "status": "ok",
-"detail": "last summary 2026-12-31 20:51 ET"
+"detail": "last summary 2026-12-31 21:07 ET"
 },
 {
 "area": "Stock pages",
@@ -346,7 +346,7 @@
 "area": "Portfolios",
 "check": "Portfolios revalued today",
 "status": "ok",
-"detail": "last valued 2026-12-31 20:51 ET"
+"detail": "last valued 2026-12-31 21:02 ET"
 },
 {
 "area": "Portfolios",
