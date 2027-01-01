@@ -8,6 +8,7 @@ open; a stock that is still held is not bought again; 0.2% costs) and writes dat
           'proven', 'mixed' or 'lagging'. Lagging lists are shown as experimental and never bought by the test portfolio.
           The proven lists are also compared with randomly chosen large stocks under the same plan (the control group).
   plans   the selling plan per proven list. The steady list's goal is re-tuned: the biggest goal that ~9 of 10 picks reached.
+  account 10 years of whole accounts with the test portfolio's rules, against the S&P 500 and random large stocks.
   market  10 years of the market itself: every year, big drops, how often stocks and the index rose.
 
 Limits (also shown on the site): only stocks that are still listed today are known, which flatters every test a little, and
@@ -351,6 +352,88 @@ def control_group(W: pd.DataFrame, tab: str, paths: Paths, mk: Market, p: dict, 
     return {"win_rate": round(float(win), 3), "avg_pct": round(float(avg), 2), "vs_market_pct": round(float(x), 2), "draws": draws}
 
 
+# ------------------------------------------------------------------ a whole account
+def account(weekly: dict, paths: Paths, mk: Market, plans: dict, slots: dict, per_week: dict) -> tuple[pd.Series, np.ndarray]:
+    """One account that follows the rules of the app's test portfolio day by day: every week's lists are bought at the next open, each stock
+    for an equal share of the account; every position is sold at its goal, its stop or its time limit. Cash earns nothing.
+    weekly: {day: {list: [symbols]}}. Returns the value of the account per day and the result of every finished trade."""
+    cal = mk.s["US"][0]
+    at = {c: d[0].get_indexer(cal) for c, d in paths.data.items()}                # where each day is in each country's prices (-1 = closed)
+    i0 = int(cal.get_loc(min(weekly)))
+    cash, pos, value, trades, n_all = 1.0, [], [1.0], [], sum(slots.values())
+    for i in range(i0 + 1, len(cal)):
+        share = value[-1] / n_all
+        for tab, syms in weekly.get(cal[i - 1], {}).items():                         # at the open: buy from last evening's lists
+            new = 0
+            for sym in syms:
+                if new >= per_week.get(tab, 0) or sum(p["tab"] == tab for p in pos) >= slots.get(tab, 0) or min(share, cash) < 0.5 * share:
+                    break
+                ct, j = paths.where[sym]
+                k = at[ct][i]
+                if k < 0 or any(p["sym"] == sym for p in pos) or not paths.data[ct][1][j, k] > 0:
+                    continue
+                paid, amount, g = float(paths.data[ct][1][j, k]), min(share, cash), plans[tab]
+                pos.append({"sym": sym, "tab": tab, "c": ct, "j": j, "k0": k, "paid": paid, "n": amount / paid, "days": g["days"],
+                            "goal": paid * (1 + g["goal"]), "stop": paid * (1 - g["stop"]), "last": paid})
+                cash -= amount
+                new += 1
+        for p in list(pos):                                                          # during the day: goal, stop or time limit
+            k = at[p["c"]][i]
+            if k < 0:
+                continue
+            _, o, h, l, c = paths.data[p["c"]]
+            j, px = p["j"], np.nan
+            if l[j, k] <= p["stop"]:
+                px = min(p["stop"], o[j, k])
+            elif h[j, k] >= p["goal"]:
+                px = max(p["goal"], o[j, k])
+            elif k - p["k0"] >= p["days"] - 1:
+                px = c[j, k]
+            if px == px:
+                cash += p["n"] * px * (1 - proven.COST)
+                trades.append(px / p["paid"] - 1 - proven.COST)
+                pos.remove(p)
+            elif c[j, k] == c[j, k]:
+                p["last"] = c[j, k]
+        value.append(cash + sum(p["n"] * p["last"] for p in pos))
+    return pd.Series(value, index=cal[i0:]), np.array(trades)
+
+
+def account_report(wk: dict, W: pd.DataFrame, paths: Paths, mk: Market, plans: dict, draws: int = 10) -> dict:
+    """What an account would have made with the app's own rules (paper.py), against the S&P 500, each list alone and random large stocks.
+
+    An account holds only 20 stocks, so a single replay is partly luck (the yearly return of one replay varies by several %). The order
+    inside a list says nothing about later returns (tested: every rank group did equally well), so each figure is the average over
+    replays that buy the week's picks in a different random order."""
+    from .paper import AUTO_PER_WEEK, AUTO_SLOTS
+    lists = {d: {"steady": s} for d, s in wk["steady"]}
+    for d, s in wk["leaders"]:
+        lists.setdefault(d, {})["leaders"] = s
+    size = W.groupby("date")["dollar_vol"].rank(ascending=False)
+    pool = {d: {"leaders": list(x)} for d, x in W[size <= proven.POOL["leaders"]].groupby("date", sort=True).symbol}
+    n = sum(AUTO_SLOTS.values())
+    runs = {"portfolio": (lists, AUTO_SLOTS, AUTO_PER_WEEK), "steady_only": (lists, {"steady": n}, {"steady": 6}),
+            "leaders_only": (lists, {"leaders": n}, {"leaders": 3}), "random": (pool, {"leaders": n}, {"leaders": 3})}
+
+    def figures(vals: list[pd.Series]) -> dict:
+        grow = [(float(v.iloc[-1] / v.iloc[0]) ** (365.25 / (v.index[-1] - v.index[0]).days) - 1) * 100 for v in vals]
+        end = [v.resample("YE").last() for v in vals]
+        years = pd.DataFrame([(e / e.shift(1).fillna(v.iloc[0]) - 1).rename(lambda k: k.year) for e, v in zip(end, vals)]).mean() * 100
+        return {"per_year_pct": round(float(np.mean(grow)), 1), "range_pct": [round(float(x), 1) for x in np.percentile(grow, [10, 90])],
+                "worst_drop_pct": round(100 * float(np.mean([(v / v.cummax() - 1).min() for v in vals])), 1),
+                "by_year": {int(y): round(float(r), 1) for y, r in years.items() if y >= 2017}}
+    out = {"slots": AUTO_SLOTS, "per_week": AUTO_PER_WEEK, "draws": draws}
+    for name, (weekly, slots, per_week) in runs.items():
+        res = []
+        for seed in range(draws):
+            rng = np.random.default_rng(seed)
+            res.append(account({d: {t: list(rng.permutation(x)) for t, x in v.items()} for d, v in weekly.items()}, paths, mk, plans, slots, per_week))
+        out[name] = {**figures([v for v, _ in res]), "won": round(float(np.mean([(t > 0).mean() for _, t in res if len(t)])), 3)}
+    idx, c, _ = mk.s["US"]
+    out["sp500"] = figures([pd.Series(c, index=idx)[min(lists):]])
+    return out
+
+
 # ------------------------------------------------------------------ the market itself
 def market_report(ref: pd.DataFrame, W: pd.DataFrame, paths: Paths) -> dict:
     spy = ref["SPY"].dropna()
@@ -511,8 +594,10 @@ def run(limit: int = 0, save: bool = True) -> dict:
     lv = live_results()
     for k, v in lv.items():
         lists[k]["live"] = v
+    acc = account_report(wk, W, paths, mk, plans)
+    log.info("accounts, %% per year / worst drop: %s", ", ".join(f"{k} {v['per_year_pct']:+.1f} / {v['worst_drop_pct']:.0f}" for k, v in acc.items() if isinstance(v, dict) and "per_year_pct" in v))
     out = {"updated": date.today().isoformat(), "version": 1, "runtime_sec": round(time.time() - t0), "stocks": int(W.symbol.nunique()), "stock_weeks": int(len(W)),
-           "first_week": str(W.date.min().date()), "last_week": str(W.date.max().date()), "lists": lists, "plans": plans, "market": market_report(ref, W, paths),
+           "first_week": str(W.date.min().date()), "last_week": str(W.date.max().date()), "lists": lists, "plans": plans, "account": acc, "market": market_report(ref, W, paths),
            "limits": "Only stocks still listed today are included, which flatters every result a little. Costs of 0.2% per trade are included; taxes are not. Past results do not guarantee future ones."}
     for k in ("steady", "leaders", "etf", *OLD_LISTS, "turnaround", "dip", "speculative"):
         c = lists[k]

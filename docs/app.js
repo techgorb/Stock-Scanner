@@ -673,8 +673,9 @@
 
   function appPage() {
     if (!PF) return `<div class="card muted">No test portfolio yet.</div>`;
+    const A = L10 && L10.account;
     const g = group("auto");
-    let h = `<p class="intro">The app's own test trades, <b>not your money</b>.</p>${info("To test itself honestly, the app pretends to buy C$5,000 of its own picks. It now buys only from the lists that passed the 10-year test, a few each week: up to 10 Steady and 10 Leaders. Each one is sold at its goal, its stop or after 12 months, whichever comes first. Older positions from the lagging lists are sold step by step to make room. In the 10-year test an account run this way earned about 12-13% a year with 83% winning trades and a worst drop of about 27% (S&P 500: 14% a year, worst drop 34%).")}`;
+    let h = `<p class="intro">The app's own test trades, <b>not your money</b>.</p>${info("To test itself honestly, the app pretends to buy C$5,000 of its own picks. It now buys only from the lists that passed the 10-year test, a few each week: up to 10 Steady and 10 Leaders. Each one is sold at its goal, its stop or after 12 months, whichever comes first. Older positions from the lagging lists are sold step by step to make room. " + (A && A.portfolio && A.sp500 ? `In the 10-year replay an account run this way earned about ${num(A.portfolio.per_year_pct, 0)}% a year with ${num(A.portfolio.won * 100, 0)}% winning trades and a worst drop of ${num(-A.portfolio.worst_drop_pct, 0)}% (S&P 500: ${num(A.sp500.per_year_pct, 0)}% a year, worst drop ${num(-A.sp500.worst_drop_pct, 0)}%). See More → Track record.` : ""))}`;
     h += tiles(g, "auto") + holdingsTable(g.hs, false) + tradeLog(g.trades);
     return h;
   }
@@ -976,6 +977,21 @@
       ${info(`<b>How to read it.</b> A high share of winners is not the same as a high return: Steady wins small and often, and its rare losers cost about four winners each. Leaders win less often but bigger. "vs market" compares each pick with the S&amp;P 500 (or TSX) over the same days; Steady picks swing only about half as much as the market. <b>Bad times come in clusters:</b> in the worst months to buy (${L.steady && L.steady.worst_month ? esc(L.steady.worst_month.month) + `: only ${num(L.steady.worst_month.win_rate * 100, 0)}% winners` : "early 2020"}) many picks failed together.${L.steady && L.steady.random ? ` <b>Is it skill or the plan?</b> Mostly the plan: a small goal with a wide stop is reached often by almost any large stock. Randomly chosen ones win ${num(L.steady.random.win_rate * 100, 0)}% of the time with the Steady plan, the app's choices ${num(L.steady.win_rate * 100, 0)}%; per pick that is ${pct(L.steady.random.avg_pct)} against ${pct(L.steady.avg_pct)}.` : ""} ${esc(L10.limits || "")}`)}`;
   }
 
+  // 10 years of whole accounts that follow the app's rules (weekly learning), next to simply holding the S&P 500
+  function accountTable() {
+    const A = L10 && L10.account;
+    if (!A || !A.portfolio || !A.sp500) return "";
+    const sl = A.slots || {}, worst = (v) => Object.entries(v.by_year || {}).sort((a, b) => a[1] - b[1])[0] || ["", null];
+    const rows = [["portfolio", "The app's test portfolio", `${sl.steady} Steady + ${sl.leaders} Leaders`], ["steady_only", "Only Steady picks", "most winners, small gains"], ["leaders_only", "Only Leaders picks", "fewer winners, bigger gains"],
+      ["random", "Random large stocks", "no choice at all, same rules as Leaders"], ["sp500", "S&amp;P 500 fund", "simply bought and held"]].filter(([k]) => A[k]);
+    const y22 = (k) => (A[k].by_year || {})["2022"];
+    return `<h2>What a whole account would have made</h2><p class="intro">The app's rules replayed day by day since 2017: 20 places of equal size, a few purchases a week, 0.2% costs. Each figure is the average of ${A.draws || "several"} replays, because one single replay is partly luck.</p>
+      <div class="tbl"><table class="mcards"><thead><tr><th class="l">Account</th><th>Per year</th><th>Worst drop</th><th>Worst year</th><th>Trades won</th></tr></thead><tbody>${rows.map(([k, n, sub]) => { const v = A[k], w = worst(v); return `<tr>
+        <td class="l c-main"><b>${n}</b><div class="nm">${sub}</div></td><td data-l="Per year" class="${cls(v.per_year_pct)}"><b>${pct(v.per_year_pct)}</b></td><td data-l="Worst drop" class="down">${pct(v.worst_drop_pct, 0)}</td>
+        <td data-l="Worst year" class="${cls(w[1])}">${pct(w[1], 0)}<div class="nm">${esc(w[0])}</div></td><td data-l="Trades won">${isNum(v.won) ? num(v.won * 100, 0) + "%" : "–"}</td></tr>`; }).join("")}</tbody></table></div>
+      ${info(`<b>What this means.</b> Being right often is not the same as earning the most: the Steady list wins most often but earns less than simply holding an S&amp;P 500 fund, because every winner is sold at a small gain. The app's choices did better than random large stocks with the same rules${isNum(y22("portfolio")) && isNum(y22("sp500")) ? ` and lost less in the bad year 2022 (${pct(y22("portfolio"), 0)} against ${pct(y22("sp500"), 0)} for the S&amp;P 500)` : ""}. Nobody can promise that the next 10 years look like the last.`)}`;
+  }
+
   function decadePage() {
     const M = (L10 && L10.market) || null;
     if (!M) return `<div class="card muted">The 10-year review appears after the first weekly learning run.</div>`;
@@ -990,7 +1006,7 @@
       <div class="dgrid pfg"><div class="card dcard wide"><div class="dct"><b>S&amp;P 500, every year</b></div>${hbars(ys.map((y) => ({ label: y, v: M.sp500_by_year[y], text: pct(M.sp500_by_year[y]), tip: `${y}: S&P 500 ${pct(M.sp500_by_year[y])}\nNasdaq 100 ${pct((M.nasdaq_by_year || {})[y])} · TSX 60 ${pct((M.tsx_by_year || {})[y])}\naverage big stock ${pct((M.equal_weight_by_year || {})[y])}` })))}</div>
       <div class="card dcard"><div class="dct"><b>Big drops and how long they took</b></div>${(M.drops || []).map((d) => `<p class="small"><b class="down">${pct(d.drop_pct, 0)}</b> from ${esc(fmtDate(d.from))} to ${esc(fmtDate(d.low))}<br><span class="muted">${d.recovered ? "back at the old high on " + esc(fmtDate(d.recovered)) : "not back at the old high yet"}</span></p>`).join("")}</div></div>
       <div class="tbl"><table class="mcards"><thead><tr><th class="l">Year</th><th>S&amp;P 500</th><th>Nasdaq 100</th><th>TSX 60</th><th>Average big stock</th><th class="l">Best sector</th><th class="l">Worst sector</th></tr></thead><tbody>${ys.slice().reverse().map((y) => { const a = sec(y); return `<tr><td class="l c-main"><b>${y}</b></td>${[["S&amp;P 500", M.sp500_by_year], ["Nasdaq 100", M.nasdaq_by_year], ["TSX 60", M.tsx_by_year], ["Average big stock", M.equal_weight_by_year]].map(([l, v]) => `<td data-l="${l}" class="${cls((v || {})[y])}">${pct((v || {})[y])}</td>`).join("")}<td class="l" data-l="Best sector">${a.length ? `${esc(a[0][0])} <span class="${cls(a[0][1])}">${pct(a[0][1], 0)}</span>` : "–"}</td><td class="l" data-l="Worst sector">${a.length ? `${esc(a[a.length - 1][0])} <span class="${cls(a[a.length - 1][1])}">${pct(a[a.length - 1][1], 0)}</span>` : "–"}</td></tr>`; }).join("")}</tbody></table></div>`;
-    return h + reportCards();
+    return h + reportCards() + accountTable();
   }
 
   function trackPage() {
@@ -1001,7 +1017,7 @@
       <div class="stat"><div class="l">Reached target</div><div class="v">${isNum(o.hit_rate) ? pct(o.hit_rate * 100, 0, false) : "–"}</div></div>
       <div class="stat"><div class="l">Compared with the market</div><div class="v ${cls(o.avg_excess)}">${isNum(o.avg_excess) ? pct(o.avg_excess) : "–"}</div><div class="l">average, finished picks</div></div></div>`;
     if (!s.n_closed) h += `<div class="card muted">No picks have finished yet. Short-term picks usually finish within 1-4 weeks.</div>`;
-    h += reportCards() + confidenceTable();
+    h += reportCards() + accountTable() + confidenceTable();
     h += `<div class="grid">${statTable("By strategy", s.by_strategy)}${statTable("By list", s.by_tab)}${statTable("By market mood", s.by_regime)}</div>`;
     const L = DATA.learning || {};
     const w = L.weights || {}, reg = (DATA.market || {}).regime;

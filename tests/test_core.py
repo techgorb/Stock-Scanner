@@ -497,6 +497,15 @@ def test_weekly_learning_has_a_control_group():
     g = L.control_group(W, "steady", paths, mk, proven.PLANS["steady"], draws=2)
     assert g == L.control_group(W, "steady", paths, mk, proven.PLANS["steady"], draws=2)
     assert 0.6 < g["win_rate"] <= 1 and g["avg_pct"] < 5
+    # a whole account: the same buying and selling rule as a single pick, never more money spent than there is
+    plans = {"steady": {"goal": .05, "stop": .2, "days": 100}}
+    value, trades = L.account({days[300]: {"steady": ["S1", "S2", "S3"]}}, paths, mk, plans, {"steady": 4}, {"steady": 2})
+    want = []
+    for s_ in ("S1", "S2"):                                               # two a week, so S3 is not bought
+        o, h, l, c, _ = paths.after(s_, days[300], 100)
+        want.append(proven.simulate_plan(o, h, l, c, .05, .2, 100)[0] - proven.COST)
+    assert np.allclose(sorted(trades), sorted(want), atol=1e-4) and value.iloc[0] == 1.0
+    assert abs(value.iloc[-1] - (1 + 0.25 * sum(want))) < 0.01
     o, h, l, c, full = paths.after("S1", days[300], 20)                   # bought at the next open, never the same day
     assert full and len(c) == 20 and abs(o[0] - px["S1"].iloc[301]) < 1e-3
 
