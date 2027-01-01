@@ -1,5 +1,5 @@
 {
-"checked": "2027-01-01 13:57 ET",
+"checked": "2027-01-01 14:01 ET",
 "counts": {
 "ok": 59,
 "warn": 3,
@@ -112,7 +112,7 @@
 "area": "Global risk",
 "check": "Market refreshed today",
 "status": "ok",
-"detail": "last refresh 2027-01-01 13:57 ET"
+"detail": "last refresh 2027-01-01 14:00 ET"
 },
 {
 "area": "Sentiment",
@@ -212,7 +212,7 @@
 },
 {
 "area": "Past events",
-"check": "Stock event check (DEFI.TO)",
+"check": "Stock event check (BTAI)",
 "status": "ok",
 "detail": "0 big moves, 0% explained by company news or the market"
 },
@@ -226,13 +226,13 @@
 "area": "10-year learning",
 "check": "Weekly test up to date",
 "status": "ok",
-"detail": "4,546 stocks, 1,123,799 stock-weeks, updated 2027-01-01"
+"detail": "4,547 stocks, 1,123,711 stock-weeks, updated 2027-01-01"
 },
 {
 "area": "10-year learning",
 "check": "Steady list still reaches its goal about 9 times out of 10",
 "status": "ok",
-"detail": "89% of 2,401 tested picks (90% in the last 2 years)"
+"detail": "89% of 2,399 tested picks (90% in the last 2 years)"
 },
 {
 "area": "10-year learning",
@@ -262,7 +262,7 @@
 "area": "10-year learning",
 "check": "Leaders picks better than random large stocks with the same plan",
 "status": "ok",
-"detail": "winners 46% against 42%, per pick +13.5% against +3.4%"
+"detail": "winners 46% against 41%, per pick +13.5% against +3.3%"
 },
 {
 "area": "10-year learning",
@@ -334,13 +334,13 @@
 "area": "Daily tracking",
 "check": "Live prices (incl. pre/after-hours)",
 "status": "ok",
-"detail": "281 live quotes at 2027-01-01 13:57 ET"
+"detail": "281 live quotes at 2027-01-01 14:01 ET"
 },
 {
 "area": "Daily tracking",
 "check": "Daily summary written",
 "status": "ok",
-"detail": "last summary 2027-01-01 13:57 ET"
+"detail": "last summary 2027-01-01 14:01 ET"
 },
 {
 "area": "Stock pages",
@@ -352,7 +352,7 @@
 "area": "Portfolios",
 "check": "Portfolios revalued today",
 "status": "ok",
-"detail": "last valued 2027-01-01 13:57 ET"
+"detail": "last valued 2027-01-01 13:59 ET"
 },
 {
 "area": "Portfolios",
