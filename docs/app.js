@@ -148,9 +148,9 @@
       <label>Price per share in ${c} <span class="muted">(empty = live market price)</span><input id="f_px" type="number" min="0" step="any" value="${buy && r.entry ? r.entry : ""}"></label>
       ${buy ? `<div class="radios"><label><input type="radio" name="ot" value="now" checked> Add now at this price</label>
       <label><input type="radio" name="ot" value="limit"> Buy only if the price drops to this (waits up to 30 days)</label></div>
-      <div class="two"><label>Target<input id="f_tg" type="number" step="any" value="${r.target ?? ""}"></label>
-      <label>Stop-loss<input id="f_st" type="number" step="any" value="${r.stop ?? ""}"></label></div>
-      <label class="chk"><input id="f_ae" type="checkbox"> Sell automatically at the target or stop</label>` : ""}
+      <div class="two"><label>Target<input id="f_tg" type="number" step="any" value="${r.target ?? ""}" placeholder="${rides(r) ? "none: let it run" : ""}"></label>
+      <label>${rides(r) ? "200-day average" : "Stop-loss"}<input id="f_st" type="number" step="any" value="${r.stop ?? ""}"></label></div>
+      <label class="chk"><input id="f_ae" type="checkbox"> ${rides(r) ? "Sell automatically when its uptrend ends (a week closes below the 200-day average)" : "Sell automatically at the target or stop"}</label>` : ""}
       <div class="mbtns"><button class="btn" id="f_go">${buy ? "Add to my portfolio" : "Sell"}</button><button class="btn ghost" data-close>Cancel</button></div>
       <p id="f_msg" class="small"></p><p class="muted small">Pretend money only. No real order is placed.</p>`);
     $("#f_go", m).onclick = () => {

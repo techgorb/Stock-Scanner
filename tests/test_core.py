@@ -408,6 +408,14 @@ def test_your_own_automatic_sales_follow_the_form(tmp_path, monkeypatch):
     assert [p["stop"] for p in pf["positions"]] == [95.0, 95.0]
     watch.auto_trade(pf, {}, up(106.0))
     assert [p["symbol"] for p in pf["positions"]] == ["HAND"]
+    # a Leaders pick in your own portfolio: no target, sold when its uptrend ends (only with the tick)
+    from scanner import proven
+    for s, tick in (("AUTO", True), ("KEEP", False)):
+        rule = paper._own_rule(proven.LABELS["leaders"] + " pick", None)
+        paper.buy(pf, s, 5000, {**q, "KEEP": q["AUTO"]}, source="manual", stop=95.0, auto_exit=tick, exit_rule=rule)
+    q3 = {**q, "KEEP": {**q["AUTO"], "price": 300.0}, "AUTO": {**q["AUTO"], "price": 300.0}}
+    watch.auto_trade(pf, {}, q3, {s: {"line": 90.0, "week_end": "2027-01-08", "below": True} for s in ("AUTO", "KEEP")})
+    assert sorted(p["symbol"] for p in pf["positions"]) == ["HAND", "KEEP"] and paper._own_rule("added by you", None) is None
 
 
 def test_proven_lists_choose_calm_uptrends():

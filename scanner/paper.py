@@ -199,6 +199,12 @@ def buy(pf: dict, symbol: str, cad_amount: float, quotes: dict, source: str = "m
     return pos
 
 
+def _own_rule(note: str | None, target) -> str | None:
+    """Your own purchase of a Leaders pick follows its plan: no target, sold (if you ticked "automatically") when the uptrend ends."""
+    from .proven import LABELS
+    return "trend" if not target and str(note or "").startswith(LABELS["leaders"]) else None
+
+
 def fill_orders(pf: dict, quotes: dict) -> list[str]:
     """Limit orders placed from the dashboard: buy when the price trades at or below the limit."""
     notes, keep = [], []
@@ -209,7 +215,7 @@ def fill_orders(pf: dict, quotes: dict) -> list[str]:
             b = "XIU.TO" if is_cad(o["symbol"]) else "SPY"
             pos = buy(pf, o["symbol"], o["amount_cad"], quotes, source="manual", price=min(q["price"], o["limit"]),
                       reason=o.get("note") or "limit order filled", target=o.get("target"), stop=o.get("stop"),
-                      auto_exit=o.get("auto_exit", False), bench_at_buy=quotes.get(b, {}).get("price"))
+                      auto_exit=o.get("auto_exit", False), exit_rule=_own_rule(o.get("note"), o.get("target")), bench_at_buy=quotes.get(b, {}).get("price"))
             if pos:
                 notes.append(f"LIMIT ORDER FILLED: bought {o['symbol']} C${o['amount_cad']:,.0f} at {pos['buy_price']:.2f} "
                              f"(limit {o['limit']:.2f}, {q.get('session')}).")
@@ -304,7 +310,7 @@ def execute_request(pf: dict, req: dict, quotes: dict) -> str:
     b = "XIU.TO" if is_cad(sym) else "SPY"
     if act == "buy":
         meta = dict(reason=req.get("note") or "manual paper trade", target=req.get("target"), stop=req.get("stop"),
-                    auto_exit=bool(req.get("auto_exit")), req_id=req["id"])
+                    auto_exit=bool(req.get("auto_exit")), exit_rule=_own_rule(req.get("note"), req.get("target")), req_id=req["id"])
         if req.get("limit") and req.get("price") and not (req.get("exec_price") and req["exec_price"] <= req["price"]):
             pf.setdefault("orders", []).append({"symbol": sym, "limit": req["price"], "amount_cad": req["amount"],
                                                 "placed": req["time"], "expires": req["expires"], "target": req.get("target"),
