@@ -6,18 +6,13 @@ The rule (tested on 6 years of daily prices for ~1,300 randomly chosen liquid US
   * it just climbed back above its 200-day average (was below it within the last 20 days)
   * volume is picking up (20-day average >= 1.2x the 100-day average)
 
-Test result: these beat the market by ~+3.4% over 3 months with a 20% stop (+5.5% without a stop), while crashed stocks
-still below their 200-day average did ~0%; ahead of them in all 6 years (clearly in 4, about even in 2021-22). BUT fewer than half were winners: a few big
-comebacks pay for many small losses, so positions must be small. Companies that went bankrupt are missing from the
-test, so live picks also need a financial-health check (no bankruptcy risk, no heavy share dilution)."""
+First test result (6 years, 1,300 stocks): +3.4% vs the market over 3 months. The full 10-year test on every stock, bought at
+the next open, did NOT confirm that: about 41% winners and behind the market in most years (ahead only in the big rebounds of
+2020 and 2025). The list is therefore an experiment: see data/learning10.json for the current numbers."""
 from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-
-TEST = {"excess_3m_with_stop_pct": 3.4, "excess_3m_no_stop_pct": 5.5, "control_excess_3m_pct": 0.0, "win_rate_pct": 47,
-        "years_better_than_control": "6 of 6 (clearly in 4)", "stocks_tested": 1292, "signals": 1980, "stop_pct": 20,
-        "note": "6-year weekly test on ~1,300 random liquid US stocks; bankrupt companies are missing, which flatters it."}
 
 
 def features(close: pd.DataFrame, volume: pd.DataFrame, syms: list[str]) -> pd.DataFrame:
@@ -119,6 +114,9 @@ def reason(r: pd.Series, good: list[str]) -> str:
          f"(now {r.ta_up_from_low * 100:+.0f}% from the low).")
     if good:
         t += " Business signs: " + ", ".join(good) + "."
-    t += (f" In a 6-year test this pattern beat the market by about {TEST['excess_3m_with_stop_pct']:+.1f}% over 3 months (with a 20% stop), "
-          f"but only ~{TEST['win_rate_pct']}% of cases were winners: a few big comebacks pay for many small losses, so keep the position small.")
+    from . import proven
+    c = (proven.load().get("lists") or {}).get("turnaround") or {}
+    if c.get("win_rate") is not None:
+        t += (f" In the 10-year test only {round(100 * c['win_rate'])}% of such stocks ended as winners ({c['vs_market_pct']:+.1f}% vs the market per pick): "
+              "a few big comebacks, many losses. Speculative; keep the position small.")
     return t

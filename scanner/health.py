@@ -150,6 +150,21 @@ def run() -> dict:
             + (" (none today is normal: the pattern is rare)" if not ta else ""))
     else:
         add("Turnaround", "Turnaround list built", False, "not in the latest scan yet", warn=True)
+    # ---------------- weekly 10-year learning and the proven lists
+    L10 = _load("learning10.json") or {}
+    if not L10:
+        add("10-year learning", "Weekly test done", False, "data/learning10.json missing - built by the weekly learning job")
+    else:
+        st = (L10.get("lists") or {}).get("steady") or {}
+        add("10-year learning", "Weekly test up to date", _days_old(L10.get("updated")) <= 9,
+            f"{L10.get('stocks', 0):,} stocks, {L10.get('stock_weeks', 0):,} stock-weeks, updated {L10.get('updated')}", warn=_days_old(L10.get("updated")) <= 30)
+        add("10-year learning", "Steady list still reaches its goal about 9 times out of 10", (st.get("win_rate") or 0) >= 0.88,
+            f"{100 * (st.get('win_rate') or 0):.0f}% of {st.get('picks', 0):,} tested picks ({100 * (st.get('win_rate_last_2y') or 0):.0f}% in the last 2 years)", warn=(st.get("win_rate") or 0) >= 0.8)
+        lag = [v.get("label", k) for k, v in (L10.get("lists") or {}).items() if v.get("status") == "lagging" and "parts" not in v]
+        add("10-year learning", "Lagging lists marked as experimental", True, f"{len(lag)} lag: {', '.join(lag)}" if lag else "none lag")
+        for t in ("steady", "leaders"):
+            rows = L.get("tabs", {}).get(t, [])
+            add("10-year learning", f"{t.capitalize()} list built", bool(rows), f"{len(rows)} picks" + (" (no calm uptrend is in a 3-8% dip today)" if t == "steady" and not rows else ""), warn=True)
     # ---------------- 5-year market history
     H = _load("market_history.json") or {}
     hs = H.get("stats") or {}
@@ -207,9 +222,8 @@ def run() -> dict:
     add("Portfolios", "Separate cash pots", P.get("cash_manual") is not None and P.get("cash_manual", -1) >= 0 and P.get("cash_auto", -1) >= 0,
         f"yours C${P.get('cash_manual', 0):,.0f}, app's test pot C${P.get('cash_auto', 0):,.0f}")
     n_auto = sum(1 for x in P.get("positions", []) if x.get("source") == "auto")
-    add("Portfolios", "App's test positions within the limit", n_auto <= 18,
-        f"{n_auto} open test positions (limit 18)" + ("; bought before the limit existed, no new buys until below 18" if n_auto > 18 else ""),
-        warn=True)
+    from .paper import MAX_AUTO_OPEN
+    add("Portfolios", "App's test positions within the limit", n_auto <= MAX_AUTO_OPEN, f"{n_auto} open test positions (limit {MAX_AUTO_OPEN})", warn=True)
     bad = [x["symbol"] for x in P.get("positions", []) if x.get("stop0") and x.get("stop") and x["stop"] < x["stop0"] - 1e-6]
     raised = [x["symbol"] for x in P.get("positions", []) if x.get("stop0") and x.get("stop") and x["stop"] > x["stop0"] + 1e-6]
     add("Portfolios", "Trailing stops only move up", not bad, f"{len(raised)} stops raised so far" + (f"; moved DOWN: {bad}" if bad else ""))

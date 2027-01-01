@@ -24,7 +24,10 @@ PORTFOLIO_FILE = DATA_DIR / "portfolio.json"
 ET = ZoneInfo("America/New_York")
 START_CASH = 100_000.0
 POSITION_CAD = 5_000.0
-AUTO_PER_TAB = {"short": 2, "medium": 2, "long": 2, "etf": 2, "dip": 2}
+# the app's own test portfolio buys only the lists that passed the 10-year test: half steady, half leaders, a few each week
+# (the way it was tested: 2017-2026, about 12-13% a year with ~83% winning trades and a worst drop of about -27%)
+AUTO_PER_WEEK = {"steady": 3, "leaders": 2}
+AUTO_SLOTS = {"steady": 10, "leaders": 10}
 
 
 def now_et() -> datetime:
@@ -57,7 +60,7 @@ def live_quotes(symbols: list[str]) -> dict[str, dict]:
         intr = yf.download(symbols, period="5d", interval="5m", prepost=True, group_by="ticker",
                            auto_adjust=False, progress=False, threads=True)
         daily = yf.download(symbols, period="10d", interval="1d", group_by="ticker", auto_adjust=False,
-                            progress=False, threads=True)
+                            actions=True, progress=False, threads=True)
     except Exception as e:
         log.warning("quote download failed: %s", e)
         return out
@@ -83,11 +86,34 @@ def live_quotes(symbols: list[str]) -> dict[str, dict]:
                   "prev_close": round(prev_close, 4) if pd.notna(prev_close) else None,
                   "change_pct": round((last / prev_close - 1) * 100, 2) if prev_close else None,
                   "today_close": round(float(reg_today[-1]), 4) if reg_today and sess == "after-hours" else None}
+        try:
+            sp = daily[s]["Stock Splits"].dropna()
+            sp = [[str(pd.Timestamp(k).date()), float(v)] for k, v in sp[sp > 0].items()]
+            if sp:
+                out[s]["splits"] = sp
+        except KeyError:
+            pass
         if out[s]["today_close"]:
             out[s]["ext_move_pct"] = round((last / out[s]["today_close"] - 1) * 100, 2)
         elif sess == "pre-market" and prev_close:
             out[s]["ext_move_pct"] = out[s]["change_pct"]
     return out
+
+
+def apply_splits(pf: dict, quotes: dict) -> list[str]:
+    """A stock split changes the number of shares and every price level of a holding, not its value."""
+    notes = []
+    for pos in pf.get("positions", []):
+        for day, ratio in (quotes.get(pos["symbol"]) or {}).get("splits", []):
+            if day <= str(pos.get("buy_time", ""))[:10] or day in pos.get("splits_done", []) or not ratio > 0:
+                continue
+            pos["qty"] = round(pos["qty"] * ratio, 4)
+            for k in ("buy_price", "stop", "stop0", "target", "target_hit", "high"):
+                if pos.get(k):
+                    pos[k] = round(pos[k] / ratio, 4)
+            pos.setdefault("splits_done", []).append(day)
+            notes.append(f"{pos['symbol']} split its shares {ratio:g}-for-1 on {day}: you now hold {pos['qty']:g} shares at the same total value.")
+    return notes
 
 
 def fx_rate(quotes: dict) -> float:
@@ -98,9 +124,10 @@ def fx_rate(quotes: dict) -> float:
 # ------------------------------------------------------------------ state
 POT = {"manual": "cash_manual", "auto": "cash_auto"}
 MAX_AUTO_OPEN = 20          # the app's own test trades: at most 20 open positions (C$100,000)
-# A test position whose stock has left every list is sold to make room for new picks once it has had this
-# many calendar days, unless it is working (stop already raised, or up 5%+): winners keep running.
-ROTATE_AFTER_DAYS = {"short": 7, "dip": 7, "speculative": 7, "turnaround": 14, "medium": 14, "etf": 14, "income": 14, "long": 30}
+# Test positions from the older lists (which lag in the 10-year test) make room for the proven lists: after this many calendar
+# days they are sold unless they are working (stop already raised, or up 5%+). Positions from the proven lists are never
+# rotated out: their plan needs patience.
+ROTATE_AFTER_DAYS = 5
 ROTATE_KEEP_GAIN_PCT = 5.0
 ROTATE_MAX_PER_SCAN = 6
 

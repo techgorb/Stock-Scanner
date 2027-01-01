@@ -252,10 +252,10 @@ def test_rotation_keeps_winners():
         {"id": "c", "symbol": "NEW", "qty": 10, "currency": "USD", "buy_time": "2026-12-29 10:00 ET", "buy_price": 10.0,
          "fx_at_buy": 1.4, "cost_cad": 140.0, "source": "auto", "tab": "short", "stop": 8.0, "stop0": 8.0},
         {"id": "d", "symbol": "LISTED", "qty": 10, "currency": "USD", "buy_time": "2026-12-01 10:00 ET", "buy_price": 10.0,
-         "fx_at_buy": 1.4, "cost_cad": 140.0, "source": "auto", "tab": "short", "stop": 8.0, "stop0": 8.0}]}
+         "fx_at_buy": 1.4, "cost_cad": 140.0, "source": "auto", "tab": "steady", "exit_rule": "plan", "stop": 8.0, "stop0": 8.0}]}
     q = {s: {"price": p, "session": "regular", "time": "2026-12-31 10:00 ET"} for s, p in
          (("LOSE", 9.5), ("WIN", 11.0), ("NEW", 9.0), ("LISTED", 9.0), ("CAD=X", 1.4))}
-    notes = watch.rotate_stale(pf, {"tabs": {"short": [{"symbol": "LISTED"}]}}, q, date(2026, 12, 31))
+    notes = watch.rotate_stale(pf, q, date(2026, 12, 31))          # LISTED is from a proven list: its plan needs patience
     assert len(notes) == 1 and "LOSE" in notes[0]
     assert {p["symbol"] for p in pf["positions"]} == {"WIN", "NEW", "LISTED"}
 
@@ -274,3 +274,149 @@ def test_trailing_sell_rule():
     # nothing happens: still open, original stop
     r = simulate_trail(np.array([101.0]), np.array([99.0]), np.array([100.0]), 100, 90, 130, 60)
     assert r["status"] == "open" and r["stop_now"] == 90
+
+
+def test_saved_prices_follow_splits_and_dividends():
+    import pandas as pd
+    from scanner.prices import rescale_history
+    days = pd.date_range("2026-12-01", periods=10, freq="B")
+    def rows(sym, closes, d):
+        return pd.DataFrame({"date": d, "symbol": sym, "Open": closes, "High": closes, "Low": closes, "Close": closes, "Volume": 1000.0})
+    cache = pd.concat([rows("SPLIT", [1.0] * 10, days), rows("DIV", [100.0] * 10, days), rows("SAME", [50.0] * 10, days)], ignore_index=True)
+    new = days[-5:].append(pd.DatetimeIndex(["2026-12-15"]))
+    fresh = pd.concat([rows("SPLIT", [10.0] * 6, new), rows("DIV", [99.0] * 5 + [98.5], new), rows("SAME", [50.0] * 6, new)], ignore_index=True)
+    out, redo = rescale_history(cache, fresh)
+    assert redo == ["SPLIT"]                                         # 1-for-10 reverse split: download again
+    d = out[out.symbol == "DIV"].set_index("date").Close
+    assert abs(d.iloc[0] - 99.0) < 1e-6 and (out[out.symbol == "SAME"].Close == 50.0).all()   # dividend: the past is scaled by 0.99
+
+
+def _panel(rows: dict, days):
+    import pandas as pd
+    return {k: pd.DataFrame({s: v[j] for s, v in rows.items()}, index=days, dtype=float) for j, k in enumerate(("Open", "High", "Low", "Close"))}
+
+
+def test_picks_are_scored_from_the_next_open(tmp_path, monkeypatch):
+    import pandas as pd
+    from scanner import learning
+    monkeypatch.setattr(learning, "PICKS_FILE", tmp_path / "picks.csv")
+    days = pd.DatetimeIndex(["2026-12-29", "2026-12-30", "2026-12-31"])
+    #            open             high             low              close
+    rows = {"GAP": ([10, 16, 20], [10, 21, 30], [10, 11, 15], [10.8, 19, 20]),      # opened far above its target: nobody could buy it there
+            "EARLY": ([100, 100, 100], [101, 106, 101], [99, 99, 99], [100, 101, 100]),   # hits the +5% goal on the very first day
+            "LATE": ([100, 100, 102], [101, 106, 103], [99, 99, 101], [100, 101, 103]),   # scanned after the close: first day is the 31st
+            "SPY": ([100, 100, 110], [1, 1, 1], [1, 1, 1], [100, 110, 121])}
+    learning.record_picks([{"id": s, "date": "2026-12-30", "tab": "steady", "symbol": s, "entry": e, "target": t, "stop": st, "hold_days": 252,
+                            "scan_time": f"2026-12-30 {hm} ET", "exit_rule": "plan", "strategy": "steady", "horizon": "long"}
+                           for s, e, t, st, hm in (("GAP", 10.8, 13.0, 8.6, "07:30"), ("EARLY", 100, 105, 80, "07:30"), ("LATE", 101, 106, 81, "16:40"))])
+    h = learning.evaluate_open(_panel(rows, days)).set_index("id")
+    assert h.at["GAP", "status"] == "skipped" and pd.isna(h.at["GAP", "return_pct"])
+    assert h.at["EARLY", "status"] == "target" and h.at["EARLY", "return_pct"] == 5.0 and h.at["EARLY", "fill_date"] == "2026-12-30"
+    assert h.at["EARLY", "bench_return_pct"] == 10.0                 # the market over the same day (open to close)
+    assert h.at["LATE", "status"] == "open" and h.at["LATE", "fill_price"] == 102 and h.at["LATE", "return_pct"] == round(100 * (103 / 102 - 1), 2)
+    assert "skipped" not in {*learning.closed_samples(h.reset_index()).status}
+
+
+def test_selling_plan():
+    import numpy as np
+    from scanner.proven import simulate_plan
+    f = lambda *x: np.array(x, float)  # noqa: E731
+    assert simulate_plan(f(100, 101), f(101, 106), f(99, 100), f(101, 104), .05, .20, 252)[2] == "target"
+    r, n, st = simulate_plan(f(100, 70), f(101, 75), f(99, 65), f(100, 72), .05, .20, 252)      # gap through the stop: sold at the open
+    assert st == "stop" and abs(r + 0.30) < 1e-9 and n == 2
+    assert simulate_plan(f(100, 100), f(106, 101), f(79, 99), f(100, 100), .05, .20, 252)[2] == "stop"    # both on one day counts as the stop
+    assert simulate_plan(f(100, 100), f(101, 101), f(99, 99), f(100, 101), .05, .20, 2)[2] == "expired"
+
+
+def test_learning_is_fair_and_repeatable(tmp_path, monkeypatch):
+    import pandas as pd
+    from scanner import learning
+    monkeypatch.setattr(learning, "WEIGHTS_FILE", tmp_path / "w.json")
+    base = {c: None for c in learning.PICK_COLS}
+    mk = lambda i, st, ret, **k: {**base, "id": str(i), "date": "2026-11-02", "fill_date": "2026-11-02", "tab": "short", "strategy": "momentum_breakout",  # noqa: E731
+                                  "regime": "bull_low", "entry": 100.0, "stop": 90.0, "target": 120.0, "hold_days": 20, "status": st, "return_pct": ret, "last_checked": "2026-12-31", **k}
+    h = pd.DataFrame([mk(i, "stop", -10.0) for i in range(20)] + [mk(100 + i, "open", 8.0) for i in range(20)] + [mk(200, "skipped", None), mk(201, "open", 1.0, fill_date="2026-12-30", date="2026-12-30")])
+    s = learning.learning_samples(h)
+    assert len(s) == 40                                   # the running winners count too; skipped and brand-new picks do not
+    assert 0.4 < s.success.mean() < 0.6
+    a = learning.update_weights(s, None)["reward_r"]["short"]
+    assert learning.update_weights(s, None)["reward_r"]["short"] == a      # scanning again with the same picks changes nothing
+
+
+def test_test_portfolio_follows_the_plan(tmp_path, monkeypatch):
+    from scanner import paper, watch
+    monkeypatch.setattr(paper, "PORTFOLIO_FILE", tmp_path / "p.json")
+    pf = paper.load()
+    row = lambda s: {"symbol": s, "price": 100.0, "entry": 100.0, "target": 105.0, "stop": 80.0, "hold_days": 252, "strategy": "steady"}  # noqa: E731
+    q = {"CAD=X": {"price": 1.0}, **{s: {"price": p, "time": watch.date.today().isoformat() + " 10:00 ET", "session": "regular"} for s, p in
+                                     (("A", 100.0), ("B", 102.0), ("C", 120.0), ("D", 100.0), ("E", 100.0))}}
+    notes = watch.auto_trade(pf, {"generated": "g1", "tabs": {"steady": [row(s) for s in "ABCDE"], "short": [row("Z")]}}, q)
+    held = {p["symbol"]: p for p in pf["positions"]}
+    assert set(held) == {"A", "B", "D"}                     # 3 a week; C ran away since the scan; lagging lists are not bought
+    assert any("Did not buy C" in n for n in notes)
+    assert abs(held["B"]["target"] - 107.1) < 1e-6          # the plan is measured from the price really paid
+    watch.auto_trade(pf, {"generated": "g2", "tabs": {"steady": [row("E")]}}, q)
+    assert len(pf["positions"]) == 3                         # the weekly limit also holds for the next scan
+    watch.auto_trade(pf, {}, {**q, "A": {**q["A"], "price": 104.0}, "D": {**q["D"], "price": 85.0}})
+    assert held["A"]["stop"] == 80.0 and len(pf["positions"]) == 3      # no trailing stop, no panic selling
+    watch.auto_trade(pf, {}, {**q, "A": {**q["A"], "price": 105.5}})
+    assert {p["symbol"] for p in pf["positions"]} == {"B", "D"}          # everything sold at the goal
+
+
+def test_proven_lists_choose_calm_uptrends():
+    from scanner import proven
+    n = 400
+    rng = np.random.default_rng(2)
+    df = pd.DataFrame({"ivol120": rng.uniform(.15, .8, n), "maxret21": rng.uniform(.01, .2, n), "upshare126": rng.uniform(-.2, .2, n), "smooth126": rng.normal(0, 1, n),
+                       "dist_52w_high": rng.uniform(-.5, 0, n), "dist_sma200": rng.uniform(-.2, .3, n), "slope200": rng.uniform(-.05, .05, n), "drawdown20": rng.uniform(-.2, 0, n),
+                       "dollar_vol": rng.uniform(3e6, 5e9, n)}, index=[f"S{i}" for i in range(n)])
+    s = proven.score(df)
+    a = df.loc[s.steady.dropna().index]
+    assert len(a) and a.drawdown20.between(-.08, -.03).all() and (a.dist_sma200 > 0).all() and (a.slope200 > 0).all() and a.ivol120.mean() < df.ivol120.mean()
+    top = proven.choose(s.leaders, pd.Series("Tech", index=df.index), 15, 4)
+    assert len(top) == 4                                                  # sector limit
+    assert top[0] == s.leaders.idxmax()
+    L = {"lists": {"steady": {"win_rate": 0.9, "by_mood": {"bear_low": {"n": 100, "win_rate": 0.8}}}}, "plans": {"steady": {"goal": 0.04, "stop": 9}}}
+    assert abs(proven.success_rate("steady", "bear_low", L) - 0.85) < 1e-9 and proven.success_rate("steady", "bull_low", L) == 0.9
+    assert proven.plan("steady", L) == {"goal": 0.04, "stop": 0.20, "days": 252}          # nonsense values are ignored
+
+
+def test_splits_payouts_and_gaps_are_not_losses(tmp_path, monkeypatch):
+    import pandas as pd
+    from scanner import learning, paper
+    monkeypatch.setattr(learning, "PICKS_FILE", tmp_path / "picks.csv")
+    monkeypatch.setattr(learning, "PAYOUTS_FILE", tmp_path / "payouts.json")
+    (tmp_path / "payouts.json").write_text('{"PAY.TO": {"2026-12-09": 2.0}}')
+    days = pd.bdate_range("2026-12-07", periods=3)
+    def panel(extra=0):
+        d = pd.bdate_range("2026-12-07", periods=3 + extra)
+        f = lambda *x: list(x) + [x[-1]] * extra  # noqa: E731
+        p = {k: pd.DataFrame({"SPLIT": f(25, 25, 25), "PAY.TO": f(10, 10, 8.1), "CRASH": f(10, 10, 7), "SPY": f(1, 1, 1), "XIU.TO": f(1, 1, 1)}, index=d, dtype=float) for k in ("Open", "High", "Low", "Close", "Adj Close")}
+        p["Volume"] = p["Open"] * 0 + 1000
+        p["Stock Splits"] = p["Open"] * 0
+        p["Stock Splits"].loc[days[1], "SPLIT"] = 4.0        # 4-for-1 on the 8th: the whole history is already re-scaled
+        return p
+    learning.record_picks([{"id": s, "date": "2026-12-07", "tab": "steady", "symbol": s, "entry": e, "target": t, "stop": st, "hold_days": 252,
+                            "scan_time": "2026-12-07 07:30 ET", "strategy": "steady", "horizon": "medium"}
+                           for s, e, t, st in (("SPLIT", 100.0, 105.0, 80.0), ("PAY.TO", 10.0, 10.5, 8.5), ("CRASH", 10.0, 10.5, 8.0))])
+    h = learning.evaluate_open(panel()).set_index("id")
+    assert h.at["SPLIT", "status"] == "open" and h.at["SPLIT", "target"] == 26.25 and abs(h.at["SPLIT", "return_pct"]) < 0.01
+    assert h.at["PAY.TO", "status"] == "open" and h.at["PAY.TO", "return_pct"] > 0        # 8.10 + 2.00 paid out is a small gain
+    assert h.at["CRASH", "status"] == "open" and h.at["CRASH", "return_pct"] == -30.0     # wait three days before booking a gap...
+    h = learning.evaluate_open(panel(3)).set_index("id")
+    assert h.at["CRASH", "status"] == "stop" and h.at["CRASH", "return_pct"] == -30.0     # ...then it is a real loss
+    assert h.at["SPLIT", "target"] == 26.25                                                # the split is applied only once
+    pf = {"positions": [{"symbol": "X", "qty": 10.0, "buy_time": "2026-12-01 10:00 ET", "buy_price": 100.0, "stop": 80.0, "target": 105.0}]}
+    q = {"X": {"price": 25.0, "splits": [["2026-12-08", 4.0]]}}
+    paper.apply_splits(pf, q)
+    paper.apply_splits(pf, q)
+    assert pf["positions"][0]["qty"] == 40 and pf["positions"][0]["buy_price"] == 25 and pf["positions"][0]["stop"] == 20
+
+
+def test_published_picks_are_never_removed(tmp_path, monkeypatch):
+    from scanner import learning
+    monkeypatch.setattr(learning, "PICKS_FILE", tmp_path / "picks.csv")
+    mk = lambda s, **k: {"id": f"2027-01-04-short-{s}", "date": "2027-01-04", "tab": "short", "symbol": s, "entry": 10.0, "target": 12.0, "stop": 9.0, "hold_days": 20, "scan_time": "2027-01-04 07:30 ET", **k}  # noqa: E731
+    learning.record_picks([mk("A"), mk("B")])
+    h = learning.record_picks([mk("B", entry=11.0, scan_time="2027-01-04 13:00 ET"), mk("C")])       # a second scan the same day
+    assert list(h.symbol) == ["A", "B", "C"] and float(h[h.symbol == "B"].entry.iloc[0]) == 10.0     # A stays, B keeps its first plan

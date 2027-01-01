@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 import numpy as np
 import pandas as pd
 
-from . import backtest, breadth, dip, etf, events, fundamentals, learning, macro, portfolio
+from . import backtest, breadth, dip, etf, events, fundamentals, learning, macro, portfolio, proven
 from .config import (ALPHAVANTAGE_KEY, DATA_DIR, DISCLAIMER, FINNHUB_KEY, FMP_KEY, FRED_KEY, MIN_DOLLAR_VOL,
                      MIN_DOLLAR_VOL_CA, MIN_DOLLAR_VOL_ETF, MIN_DOLLAR_VOL_PENNY, MIN_DOLLAR_VOL_PENNY_CA, MIN_HISTORY_DAYS, MIN_PRICE_PENNY,
                      PASS2_CANDIDATES, PENNY_PRICE, SEC_USER_AGENT, TOP_N)
@@ -24,7 +24,7 @@ from .universe import load_universe
 
 log = logging.getLogger("scanner")
 MIN_UPSIDE = {"short": 4.0, "medium": 8.0, "long": 12.0}
-TABS = {"short": "Short term", "medium": "Medium term", "long": "Long term", "etf": "ETFs", "income": "Income ETFs",
+TABS = {"steady": "Steady", "leaders": "Leaders", "short": "Short term", "medium": "Medium term", "long": "Long term", "etf": "ETFs", "income": "Income ETFs",
         "speculative": "Speculative", "dip": "Dip & Reversal", "turnaround": "Turnaround"}
 # Income-type funds (covered-call, bond, dividend, utilities, low-volatility...) go to their own "Income ETFs" list.
 # A 6-year test showed the main ETF list does much better ranked by 12-month momentum among stock ETFs above their
@@ -36,6 +36,7 @@ NONSTOCK_ETF = re.compile(r"weekly ?pay|single.?stock|\b\d(\.\d+)?x\b|commodit|f
                           r"gold trust|silver trust|physical|bullion|freight|breakwave|volatility|vix|"
                           # inverse / bear funds and option-income funds built on one stock (YieldMax-style)
                           r"inverse|\bbear\b|\bshort (?!term|duration|maturity|treasur|bond|-)|option income strategy|yieldmax", re.I)
+EXPERIMENTAL_N = 5      # lists that lag in the weekly 10-year test stay visible (and keep being measured) but only with a few picks
 DIP_SECTOR_CAP = 5      # at most 5 Dip & Reversal stocks from one sector (same returns in a 6-year test, far less concentration)
 
 
@@ -113,6 +114,8 @@ def build_features(long, meta):
             continue
         p = to_panel(long[long.symbol.isin(syms)])
         fr = compute_frames(p, p["Close"][bench] if bench in p["Close"] else None)
+        if bench in p["Close"]:
+            fr.update(proven.extra_frames(p["Close"], fr["vol60"], p["Close"][bench]))
         snap = snapshot(fr)
         snap["rs5"] = fr["ret5"].iloc[-1]
         snaps.append(snap)
@@ -175,7 +178,9 @@ def _adjust(feat: pd.DataFrame, horizon: str, mac: dict, earn: dict) -> tuple[pd
         mult *= 0.85
         tighten *= 0.9
     flag(feat.get("beneish_m", pd.Series(np.nan, index=feat.index)) > -1.78, "Beneish M-score warns of possible earnings manipulation", 0.8)
-    flag(feat.get("altman_z", pd.Series(np.nan, index=feat.index)) < 1.8, "Altman Z in distress zone", 0.85 if horizon != "short" else 0.95)
+    # the Altman score was made for industrial companies: banks, REITs and utilities always look "distressed" on it
+    industrial = ~feat.get("sector", pd.Series("", index=feat.index)).isin(["Financial Services", "Real Estate", "Utilities"])
+    flag((feat.get("altman_z", pd.Series(np.nan, index=feat.index)) < 1.8) & industrial, "Altman Z in distress zone", 0.85 if horizon != "short" else 0.95)
     flag(feat.get("dilution_1y", pd.Series(np.nan, index=feat.index)) > 0.10, "share count up >10% in a year (dilution)", 0.85)
     crowded = (feat.get("inst_pct", pd.Series(np.nan, index=feat.index)) > 0.95) | ((feat.rsi14 > 80) & (feat.dist_sma50 > 0.25))
     flag(crowded, "crowded / extended (over-owned or far above trend)", 0.9)
@@ -203,8 +208,46 @@ def _context_reason(r, fit_w, labels) -> str:
     return (" " + "; ".join(out)[0].upper() + "; ".join(out)[1:] + ".") if out else ""
 
 
+def _details(sym: str, r: pd.Series, fsc: pd.DataFrame, earn: dict) -> dict:
+    """Everything the site shows about a pick besides its plan."""
+    return {"factor_scores": {g: round(float(fsc.at[sym, g]) * 100) for g in fsc.columns},
+            "pe": r.get("pe"), "fwd_pe": r.get("fwd_pe"), "piotroski": r.get("piotroski"), "altman_z": r.get("altman_z"),
+            "fund": {k: r.get(k) for k in ("rev_growth", "eps_growth", "net_margin", "roe", "debt_to_equity", "current_ratio", "pb",
+                                           "ev_ebitda", "peg", "market_cap", "target_mean", "rec_mean", "n_analysts", "inst_pct",
+                                           "inst_holder_change", "insider_buys", "insider_recent_buy", "short_pct_float", "div_yield",
+                                           "sentiment", "eps_rev_30d", "last_surprise", "beneish_m", "dilution_1y")
+                     if not isinstance(r.get(k), (list, dict))},
+            "headlines": (r.get("headlines") or [])[:4] if isinstance(r.get("headlines"), list) else [],
+            "rsi14": round(float(r.rsi14), 1) if pd.notna(r.rsi14) else None, "ret_3m_pct": round(float(r.ret63) * 100, 1) if pd.notna(r.ret63) else None,
+            "dollar_volume_m": round(float(r.dollar_vol) / 1e6, 1), "next_earnings": earn.get(sym) or r.get("next_earnings"),
+            "beta_mkt": r.get("beta_mkt"), "beta_china": r.get("beta_china")}
+
+
+def proven_rows(tab: str, syms: list[str], feat: pd.DataFrame, fsc: pd.DataFrame, learned: dict, regime: str, mac: dict, earn: dict) -> list[dict]:
+    """The lists that passed the 10-year test, with their tested plan. Order and choice come from proven.py only: news and
+    fundamentals could not be tested, so they add warnings but never change the ranking."""
+    syms = [s for s in syms if s in feat.index]          # all among the 1,000 most traded stocks: no extra spread check needed
+    if not syms:
+        return []
+    p = proven.plan(tab, learned)
+    rate = proven.success_rate(tab, regime, learned)
+    f = feat.loc[syms].copy()
+    _, _, flags = _adjust(f, "long", mac, earn)
+    out = []
+    for i, sym in enumerate(syms):
+        r = f.loc[sym]
+        lv = proven.levels(float(r.close), p)
+        out.append({"symbol": sym, "name": _s(r.get("name")) or _s(r.get("uname")), "exchange": r.get("exchange"), "country": r.get("country"),
+                    "sector": r.get("sector"), **lv, "confidence": int(round(100 * rate)), "score": round(100 - i * 100 / (2 * len(syms)), 1),
+                    "strategy": tab, "strategy_label": proven.LABELS[tab], "reason": proven.reason(tab, r, learned, p, rate), "history_notes": [],
+                    "sector_rank": None if pd.isna(r.get("sector_rank")) else round(float(r.get("sector_rank")), 2), "sector_etf": r.get("sector_etf"),
+                    "trend_fit": round(float(r.get("trend_fit", 0.5)), 2), "warnings": list(flags[sym]),
+                    "position_size_pct": portfolio.position_size(lv["entry"], lv["stop"], mac["risk_score"]), **_details(sym, r, fsc, earn)})
+    return out
+
+
 def score_tab(feat, sig, fsc, tab, horizon, strategies, weights, regime, mac, earn, model, close, n=TOP_N, sector_cap=3,
-              etf_info=None, fit_w=None, trait_labels=None, hist_rules=None):
+              etf_info=None, fit_w=None, trait_labels=None, hist_rules=None, learned=None):
     wts = weights["strategy"].get(regime, {})
     fw = weights["factor"].get(tab, weights["factor"].get(horizon, {}))
     strat_mat = pd.DataFrame({s: sig[s] * wts.get(s, 1.0) for s in strategies})
@@ -266,6 +309,8 @@ def score_tab(feat, sig, fsc, tab, horizon, strategies, weights, regime, mac, ea
     for sym, r in chosen.iterrows():
         lv = compute_levels(r.close, r.atr, horizon, r.support20, r.resist60, r.get("target_mean"), r.vol60,
                             stop_tighten=float(r.tighten), reward_r=weights.get("reward_r", {}).get(tab))
+        if tab == "etf":                 # plan from the weekly 10-year test
+            lv = proven.levels(float(r.close), proven.plan("etf", learned))
         if not lv or lv["upside_pct"] < MIN_UPSIDE[horizon] * (0.6 if tab in ("etf", "income") else 1):
             continue
         rows.append((sym, r, lv))
@@ -281,6 +326,10 @@ def score_tab(feat, sig, fsc, tab, horizon, strategies, weights, regime, mac, ea
         hr = weights["hit_rate"].get(regime, {}).get(r.strategy) or weights.get("neutral_rate", 0.45)
         p = (0.6 * pm[sym] + 0.4 * hr) if pd.notna(pm[sym]) else hr
         p *= 0.9 + 0.2 * (1 - i / max(len(rows), 1))
+        # confidence = how often such picks ended as winners in the 10-year test (the model's guess only where there is no test)
+        key = "etf" if tab == "etf" else tab if tab == "speculative" else None if tab == "income" else r.strategy
+        if key and (((learned or {}).get("lists") or {}).get(key) or {}).get("win_rate") is not None:
+            p = proven.success_rate(key, regime, learned)
         conf = int(np.clip(round(p * 100), 5, 95))
         spec = tab == "speculative"
         out.append({
@@ -295,17 +344,7 @@ def score_tab(feat, sig, fsc, tab, horizon, strategies, weights, regime, mac, ea
             "sector_rank": None if pd.isna(r.get("sector_rank")) else round(float(r.get("sector_rank")), 2),
             "sector_etf": r.get("sector_etf"), "trend_fit": round(float(r.get("trend_fit", 0.5)), 2),
             "warnings": list(r.warn_flags), "position_size_pct": portfolio.position_size(lv["entry"], lv["stop"], mac["risk_score"], spec),
-            "factor_scores": {g: round(float(fsc.at[sym, g]) * 100) for g in fsc.columns},
-            "pe": r.get("pe"), "fwd_pe": r.get("fwd_pe"), "piotroski": r.get("piotroski"), "altman_z": r.get("altman_z"),
-            "fund": {k: r.get(k) for k in ("rev_growth", "eps_growth", "net_margin", "roe", "debt_to_equity", "current_ratio", "pb",
-                                           "ev_ebitda", "peg", "market_cap", "target_mean", "rec_mean", "n_analysts", "inst_pct",
-                                           "inst_holder_change", "insider_buys", "insider_recent_buy", "short_pct_float", "div_yield",
-                                           "sentiment", "eps_rev_30d", "last_surprise", "beneish_m", "dilution_1y")
-                     if not isinstance(r.get(k), (list, dict))},
-            "headlines": (r.get("headlines") or [])[:4] if isinstance(r.get("headlines"), list) else [],
-            "rsi14": round(float(r.rsi14), 1) if pd.notna(r.rsi14) else None, "ret_3m_pct": round(float(r.ret63) * 100, 1) if pd.notna(r.ret63) else None,
-            "dollar_volume_m": round(float(r.dollar_vol) / 1e6, 1), "next_earnings": earn.get(sym) or r.get("next_earnings"),
-            "beta_mkt": r.get("beta_mkt"), "beta_china": r.get("beta_china"),
+            **_details(sym, r, fsc, earn),
             "etf": etf_info.get(sym) if etf_info else None,
             "_ml": {k: (None if pd.isna(v) else float(v)) for k, v in mdf.loc[sym].items() if k in learning.ML_FEATURES},
         })
@@ -343,6 +382,8 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
     snap = snap.join(betas)
     regime = mac["regime"]
     weights = learning.load_weights()
+    learned = proven.load()            # weekly 10-year test: success rates, plans, which lists lag
+    size = lambda tab, n=TOP_N: EXPERIMENTAL_N if proven.status(tab, learned) == "lagging" else n  # noqa: E731
 
     # ---------------- whole-market learning, part 1 (before ranking, so "what's working now" can shape the picks)
     from . import context
@@ -382,6 +423,16 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
         log.info("Turnaround: %d stocks match the rule", len(ta_hit))
     except Exception as e:
         log.warning("turnaround scan failed: %s", e)
+    # the lists that passed the 10-year test: chosen from every liquid stock with at least a year of history
+    psyms = {t: [] for t in proven.TABS}
+    try:
+        aged = main[(main.n_days > proven.MIN_AGE_DAYS) & (main.vol60 >= 0.10)]
+        psyms = proven.pick_lists(aged, aged["sector_guess"] if "sector_guess" in aged else pd.Series(index=aged.index, dtype=object))
+        cand += [x for t in proven.TABS for x in psyms[t] if x not in cand]
+        proven.STANDING_FILE.write_text(json.dumps({"date": now_et.strftime("%Y-%m-%d"), "stocks": proven.standing(aged)}, separators=(",", ":")))
+        log.info("Proven lists: %s (from %d stocks)", {t: len(v) for t, v in psyms.items()}, len(aged))
+    except Exception as e:
+        log.warning("proven lists failed: %s", e)
     spec_c = list(pre.loc[snap.index[snap.bucket == "speculative"]].nlargest(40).index)
     etf_all = snap[snap.bucket == "etf"]
     is_inc = etf_all.uname.astype(str).str.contains(INCOME_ETF)
@@ -473,8 +524,8 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
 
     # ---------------- tabs
     stocks = feat.loc[[s for s in cand if s in feat.index]]
-    out_tabs = {}
-    used: set[str] = set()
+    out_tabs = {t: proven_rows(t, psyms[t], feat, fsc, learned, regime, mac, earn) for t in proven.TABS}
+    used: set[str] = {r["symbol"] for rows in out_tabs.values() for r in rows}
     # tested 2021-2025: 12-month momentum stocks lagged the market by ~1.8% while the S&P 500 was below its
     # 200-day average; leaving them out then helped in all 5 years -> paused in that market (ETF list unaffected)
     spy_row = next((r for r in mac.get("rows", []) if r.get("symbol") == "SPY"), {})
@@ -485,7 +536,7 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
         strats = [s for s, v in STRATEGIES.items() if hz in v["horizons"] and not (pause_mom and s == "momentum_12_1")]
         pool = stocks.loc[[s for s in stocks.index if s not in used]]      # each stock in one horizon tab only
         out_tabs[hz] = score_tab(pool, sig.loc[pool.index], fsc.loc[pool.index], hz, hz, strats, weights, regime, mac, earn, model, close,
-                                 fit_w=fit_w, trait_labels=trait_labels, hist_rules=hist_rules)
+                                 n=size(hz), fit_w=fit_w, trait_labels=trait_labels, hist_rules=hist_rules, learned=learned)
         used |= {r["symbol"] for r in out_tabs[hz]}
     etfs = feat.loc[etf_c]
     fav = set(rot["favored"])
@@ -496,7 +547,7 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
     eq_c = [x for x in etf_c if x not in inc_c and not NONSTOCK_ETF.search(str(feat.at[x, "uname"]) + " " + str(feat.at[x, "name"]))]
     out_tabs["etf"] = score_tab(etfs.loc[eq_c], sig_e.loc[eq_c], fsc.loc[eq_c], "etf", "medium",
                                 ["momentum_12_1"], weights, regime, mac, earn, model, close,
-                                sector_cap=TOP_N, etf_info=etf_info, fit_w=fit_w, trait_labels=trait_labels)
+                                sector_cap=TOP_N, etf_info=etf_info, fit_w=fit_w, trait_labels=trait_labels, learned=learned)
     out_tabs["income"] = score_tab(etfs.loc[inc_c], sig_e.loc[inc_c], fsc.loc[inc_c], "income", "medium",
                                    ["momentum_12_1", "low_vol_defensive", "momentum_breakout"], weights, regime, mac, earn, model, close,
                                    n=6, sector_cap=6, etf_info=etf_info, fit_w=fit_w, trait_labels=trait_labels)
@@ -506,8 +557,8 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
                 & (spec.spread_proxy < 0.09) & (spec.zero_vol_days == 0)]
     out_tabs["speculative"] = score_tab(spec, sig.loc[spec.index], fsc.loc[spec.index], "speculative", "short",
                                         ["momentum_breakout", "post_earnings_drift", "oversold_bounce", "revisions_insider"],
-                                        weights, regime, mac, earn, model, close, n=TOP_N, sector_cap=4,
-                                        fit_w=fit_w, trait_labels=trait_labels, hist_rules=hist_rules)
+                                        weights, regime, mac, earn, model, close, n=size("speculative"), sector_cap=4,
+                                        fit_w=fit_w, trait_labels=trait_labels, hist_rules=hist_rules, learned=learned)
     for r in out_tabs["speculative"]:
         r["warnings"] = ["SPECULATIVE: penny stock, high risk of large losses"] + r["warnings"]
     # dip & reversal
@@ -518,7 +569,7 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
         dips["o"] = dips.stage.map(order)
         dips = dips.sort_values(["company_bad", "o", "dip_score"], ascending=[True, True, False])
         for sym, d in dips.iterrows():
-            if len(dip_rows) >= 25:
+            if len(dip_rows) >= (12 if size("dip") == EXPERIMENTAL_N else 25):
                 break
             r = feat.loc[sym]
             if sum(1 for x in dip_rows if x["sector"] == r.sector) >= DIP_SECTOR_CAP:
@@ -550,7 +601,8 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
                              "drop_sector_pct": round(d.drop_sector * 100, 1), "drop_factors_pct": round(d.drop_factors * 100, 1),
                              "drop_company_pct": round(d.drop_company * 100, 1), "external_share": round(d.external_share, 2),
                              "checks": d.checks, "setting_up": d.setting_up, "confirmations": d.confirmations,
-                             "confidence": int(np.clip(round(100 * (0.3 + 0.45 * d.dip_score)), 5, 90)),
+                             "confidence": int(round(100 * proven.success_rate("dip", regime, learned))) if proven.status("dip", learned)
+                             else int(np.clip(round(100 * (0.3 + 0.45 * d.dip_score)), 5, 90)),
                              "score": round(d.dip_score * 100, 1), "hold": "2-8 weeks", "hold_days": 40, "strategy": "dip_reversal",
                              "position_size_pct": portfolio.position_size(d.entry, d.stop, mac["risk_score"]),
                              "headlines": r.get("headlines") if isinstance(r.get("headlines"), list) else [],
@@ -574,7 +626,8 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
                 sc = turnaround.score(r, len(good), len(warn))
                 ta_rows.append({"symbol": sym, "name": _s(r.get("name")) or _s(r.get("uname")), "sector": r.get("sector"),
                                 "country": r.get("country"), "exchange": r.get("exchange"), **lv,
-                                "confidence": int(np.clip(round(100 * (0.38 + 0.15 * sc)), 30, 60)),
+                                "confidence": int(round(100 * proven.success_rate("turnaround", regime, learned))) if proven.status("turnaround", learned)
+                                else int(np.clip(round(100 * (0.38 + 0.15 * sc)), 30, 60)),
                                 "score": round(sc * 100, 1), "strategy": "turnaround", "strategy_label": "Turnaround",
                                 "reason": turnaround.reason(r, good), "warnings": warn,
                                 "position_size_pct": round(0.5 * portfolio.position_size(lv["entry"], lv["stop"], mac["risk_score"], True), 2),
@@ -584,15 +637,17 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
                                 "headlines": (r.get("headlines") or [])[:4] if isinstance(r.get("headlines"), list) else [],
                                 "pe": r.get("pe"), "piotroski": r.get("piotroski"), "altman_z": r.get("altman_z"),
                                 "dollar_volume_m": round(float(r.dollar_vol) / 1e6, 1)})
-            ta_rows = sorted(ta_rows, key=lambda x: -x["score"])[:10]
+            ta_rows = sorted(ta_rows, key=lambda x: -x["score"])[:size("turnaround", 10)]
     except Exception as e:
         log.warning("turnaround list failed: %s", e)
     out_tabs["turnaround"] = ta_rows
     panic = dip.panic_etfs(snap, mac)
 
     # ---------------- learning: evaluate, record, update
-    hist = learning.evaluate_open(panel)
-    today = date.today().isoformat()
+    # picks are scored by the price check (watch.py), which runs right after every scan: it uses prices as traded plus
+    # payouts and splits. The scan's own dividend-adjusted prices do not fit the picks' price levels.
+    hist = learning.load_picks()
+    today = now_et.date().isoformat()          # New York date: an evening scan belongs to that evening, not to tomorrow
     new = []
     for tab, rows in out_tabs.items():
         for r in rows:
@@ -601,7 +656,8 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
             fs = dict(r.get("_ml", {}))
             fs.update({g: v / 100 for g, v in (r.get("factor_scores") or {}).items()})
             new.append({"id": f"{today}-{tab}-{r['symbol']}", "date": today, "tab": tab,
-                        "horizon": {"etf": "medium", "income": "medium", "speculative": "short", "dip": "short", "turnaround": "medium"}.get(tab, tab),
+                        "scan_time": now_et.strftime("%Y-%m-%d %H:%M ET"), "exit_rule": "plan",
+                        "horizon": {"steady": "medium", "leaders": "long", "etf": "medium", "income": "medium", "speculative": "short", "dip": "short", "turnaround": "medium"}.get(tab, tab),
                         "symbol": r["symbol"], "name": r.get("name"), "strategy": r["strategy"], "regime": regime,
                         "entry": r["entry"], "target": r["target"], "stop": r["stop"], "hold_days": r["hold_days"],
                         "score": r["score"], "confidence": r["confidence"], "features": json.dumps(_clean(fs)),
@@ -617,7 +673,7 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
         log.info("Pick reasons saved: %d new", save_reasons(out_tabs))
     except Exception as e:
         log.warning("saving pick reasons failed: %s", e)
-    live = learning.closed_samples(hist)
+    live = learning.learning_samples(hist[~hist.tab.isin(proven.TABS)])      # the proven lists learn through the weekly 10-year test
     if len(live):
         live["source"] = "live"
         for g in ("technical", "fundamental", "sentiment", "smart_money"):
@@ -729,6 +785,8 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
                      "pass2": int(len(pass2) + len(etf_c))},
         "market": {**mac, "breadth": br, "sectors": rot, "panic_etfs": panic, "momentum_paused": pause_mom},
         "tabs": out_tabs, "tab_labels": TABS,
+        "list_test": {k: {x: v.get(x) for x in ("status", "label", "picks", "win_rate", "avg_pct", "avg_win_pct", "avg_loss_pct", "vs_market_pct", "years_ahead", "years", "plan", "live")}
+                      for k, v in (learned.get("lists") or {}).items()},
         "learning": {"market": mkt_info, "weights": weights, "model": {k: blob.get(k) for k in ("auc", "n", "n_market", "n_live", "base_rate", "trained")} if blob else None,
                      "backtest": bsum},
         "runtime_sec": round(time.time() - t0),

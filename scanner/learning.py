@@ -11,11 +11,12 @@ import numpy as np
 import pandas as pd
 
 from .config import CACHE_DIR, DATA_DIR
-from .levels import simulate_trail
+from .levels import simulate, simulate_trail
 from .strategies import FACTOR_GROUPS, STRATEGIES
 
 log = logging.getLogger(__name__)
 PICKS_FILE = DATA_DIR / "picks_history.csv"
+PAYOUTS_FILE = DATA_DIR / "payouts.json"
 WEIGHTS_FILE = DATA_DIR / "weights.json"
 MODEL_FILE = CACHE_DIR / "model.pkl"              # rebuilt automatically if the cache is lost
 BT_SAMPLES = CACHE_DIR / "backtest_samples.parquet"
@@ -30,10 +31,14 @@ PICK_COLS = ["id", "date", "tab", "horizon", "symbol", "name", "strategy", "regi
              "hold_days", "score", "confidence", "features", "status", "exit_date", "exit_price", "return_pct",
              "bench", "bench_return_pct", "excess_pct", "days_held", "cause_label",
              "last_price", "last_checked", "progress_pct", "high_since", "high_date", "low_since", "low_date",
-             "stop_now", "half_taken"]
+             "stop_now", "half_taken",
+             # how the result is measured: first trading day after the scan, bought at its opening price
+             "scan_time", "exit_rule", "fill_date", "fill_price", "split_factor"]
 TEXT_COLS = ["id", "date", "tab", "horizon", "symbol", "name", "strategy", "regime", "features", "status", "exit_date",
-             "bench", "cause_label", "last_checked", "high_date", "low_date", "half_taken"]
+             "bench", "cause_label", "last_checked", "high_date", "low_date", "half_taken",
+             "scan_time", "exit_rule", "fill_date"]
 HALF_LIFE_DAYS = 180
+GAP_WAIT_DAYS = 3
 
 
 # ---------------------------------------------------------------------------------- weights
@@ -89,6 +94,8 @@ def update_weights(samples: pd.DataFrame, prior: pd.DataFrame | None = None, pri
         d = df.copy()
         age = (today - pd.to_datetime(d["date"])).dt.days.clip(lower=0)
         d["wt"] = 0.5 ** (age / HALF_LIFE_DAYS) if decay else 1.0
+        if "w" in d:                              # picks that are still running count less than finished ones
+            d["wt"] = d["wt"] * d["w"]
         d["ws"] = d["wt"] * d["success"]
         return d.groupby(["strategy", "regime"]).agg(a=("ws", "sum"), n=("wt", "sum")).reset_index()
 
@@ -151,23 +158,22 @@ def update_weights(samples: pd.DataFrame, prior: pd.DataFrame | None = None, pri
                     raw[g] = 0.25
             tot = sum(raw.values())
             w["factor"][h] = {g: round(v / tot, 3) for g, v in raw.items()}
-    # Learn how far targets should be, per list: if picks keep running out of time without reaching
-    # the target, bring targets closer; if they reach them easily, aim a little further. Bounded.
+    # How far targets should be, per list: worked out afresh every time, and only from picks that had their full time.
+    # (Never from the previous value: the same picks must not pull the targets closer again at every scan.)
     from .levels import REWARD_R
-    rr = w.setdefault("reward_r", {})
+    rr = {}
     if samples is not None and len(samples) and "tab" in samples:
         for tab, g in samples.groupby("tab"):
-            if len(g) < 15:
+            if "full" in g:
+                g = g[g["full"] >= 1]
+            if len(g) < 30:
                 continue
             hz = {"etf": "medium", "income": "medium", "speculative": "short", "dip": "short", "turnaround": "medium"}.get(tab, tab)
-            base = rr.get(tab, REWARD_R.get(hz, 2.0))
             hit = float((g["status"] == "target").mean())
             flat = float(((g["status"] == "expired") & (g["return_pct"].abs() < 2)).mean())
-            if hit < 0.25 or flat > 0.4:
-                base *= 0.93
-            elif hit > 0.5:
-                base *= 1.05
-            rr[tab] = round(float(np.clip(base, 1.5, 3.5)), 2)
+            k = 0.85 if hit < 0.25 or flat > 0.4 else 1.1 if hit > 0.5 else 1.0
+            rr[tab] = round(float(np.clip(REWARD_R.get(hz, 2.0) * k, 1.5, 3.5)), 2)
+    w["reward_r"] = rr
     w["source"] = "live+backtest" if samples is not None and len(samples) else "backtest"
     save_weights(w)
     return w
@@ -187,7 +193,8 @@ def load_picks() -> pd.DataFrame:
 
 
 def record_picks(new: list[dict]) -> pd.DataFrame:
-    """Append today's picks (one row per symbol+tab per day; re-runs on the same day overwrite)."""
+    """Append new picks. Every published pick stays on the record: a later scan never removes or replaces one, and a stock
+    that is still open in the same list (also from this morning) is not a new pick."""
     hist = load_picks()
     if not new:
         return hist
@@ -197,13 +204,11 @@ def record_picks(new: list[dict]) -> pd.DataFrame:
             nd[c] = np.nan
     nd = nd[PICK_COLS]
     nd["status"] = "open"
-    today = nd["date"].iloc[0]
-    # if the same symbol is already open in the same tab from an earlier day, keep the earlier record
-    still_open = hist[(hist.status == "open") & (hist.date != today)][["symbol", "tab"]]
+    still_open = hist[hist.status == "open"][["symbol", "tab"]]
     key = set(zip(still_open.symbol, still_open.tab))
     nd = nd[[(s, t) not in key for s, t in zip(nd.symbol, nd.tab)]]
-    hist = hist[~((hist.date == today) & (hist.status == "open"))]
-    out = pd.concat([hist, nd], ignore_index=True)
+    nd = nd[~nd.id.isin(hist.id)]                 # picked and already finished today
+    out = pd.concat([hist, nd], ignore_index=True) if len(nd) else hist
     out.to_csv(PICKS_FILE, index=False)
     return out
 
@@ -218,9 +223,11 @@ def _high_low(hist: pd.DataFrame, H: pd.DataFrame, L: pd.DataFrame) -> int:
             continue
         if r.status != "open" and pd.notna(r.get("high_since")):
             continue
-        start = pd.Timestamp(r.date)
+        if r.status == "skipped":
+            continue
+        start = pd.Timestamp(r.fill_date) if isinstance(r.get("fill_date"), str) and r.get("fill_date") else pd.Timestamp(r.date) + pd.Timedelta(days=1)
         end = pd.Timestamp(r.exit_date) if r.status != "open" and isinstance(r.exit_date, str) and r.exit_date else H.index[-1]
-        win = (H.index > start) & (H.index <= end)
+        win = (H.index >= start) & (H.index <= end)
         hi, lo = H.loc[win, sym].dropna(), L.loc[win, sym].dropna()
         if hi.empty or lo.empty:
             continue
@@ -230,97 +237,138 @@ def _high_low(hist: pd.DataFrame, H: pd.DataFrame, L: pd.DataFrame) -> int:
     return n
 
 
-def _ex_dividend_day(sym: str, day) -> bool:
-    """True if Yahoo lists `day` as the stock's ex-dividend date (it often knows the date a day or two before it
-    has the amount and adjusts the price history)."""
+def _known_payouts() -> dict:
+    """Big special payouts checked by hand that Yahoo's price history does not (yet) show: {symbol: {ex-date: amount per share}}."""
     try:
-        import yfinance as yf
-        cal = yf.Ticker(sym).calendar or {}
-        ex = cal.get("Ex-Dividend Date")
-        return ex is not None and pd.Timestamp(ex).date() == pd.Timestamp(day).date()
-    except Exception:  # never let this stop the evaluation
-        return False
+        return json.loads(PAYOUTS_FILE.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def _apply_payouts(F: pd.DataFrame, C: pd.DataFrame, payouts: dict) -> pd.DataFrame:
+    """Put hand-checked payouts into the total-return factor unless Yahoo has adjusted for them by now."""
+    for sym, days in payouts.items():
+        if sym not in C:
+            continue
+        for day, amount in days.items():
+            d = pd.Timestamp(day)
+            before, since = C[sym].loc[C.index < d].dropna(), C.index >= d
+            if before.empty or not since.any():
+                continue
+            step = 1 - float(amount) / float(before.iloc[-1])
+            have = float(F.loc[before.index[-1], sym] / F.loc[since, sym].iloc[0])
+            if 0 < step < 1 and have > 1 - 0.5 * (1 - step):
+                F.loc[C.index < d, sym] *= step
+    return F
+
+
+def first_day_after(scan_time: str | None, day: str) -> tuple[pd.Timestamp, bool]:
+    """The first day a pick could be bought: the scan's own day when it ran before the 9:30 open, otherwise a later day.
+    Returns (date, whether that date itself counts)."""
+    t = str(scan_time)[11:16] if isinstance(scan_time, str) and len(scan_time) >= 16 else ""
+    return pd.Timestamp(day), bool(t) and t < "09:30"
 
 
 def evaluate_open(panel: dict[str, pd.DataFrame]) -> pd.DataFrame:
-    """Close out open picks that hit target / stop / expiry. Uses bars AFTER the pick date."""
+    """Score the open picks the way a person would experience them: bought at the opening price of the first trading day after
+    the scan, then the pick's own selling rule day by day (that first day included). The market is measured over the same days.
+    A pick that opens beyond its stop or target is not bought at all ("skipped")."""
     hist = load_picks()
     if hist.empty:
         return hist
     H, L, C = panel["High"], panel["Low"], panel["Close"]
+    O = panel.get("Open")
+    if O is None:
+        O = C
+    F = None
     if "Adj Close" in panel:
         # put every bar on today's total-return scale (dividends / special distributions reinvested);
         # each pick's levels are then scaled by the same factor as of its pick date
         F = (panel["Adj Close"] / C).where(lambda f: (f > 0.2) & (f <= 1.0001)).ffill().fillna(1.0)
-        H, L, C = H * F, L * F, C * F
-        O = panel["Open"] * F if "Open" in panel else None
-    else:
-        F = None
-        O = panel.get("Open")
+        F = _apply_payouts(F, C, _known_payouts())
+        H, L, C, O = H * F, L * F, C * F, O * F
+    splits = panel.get("Stock Splits")
+    V = panel.get("Volume")
     changed = 0
     for i, r in hist[hist.status == "open"].iterrows():
         sym = r.symbol
         if sym not in C:
             continue
-        after = C.index > pd.Timestamp(r.date)
+        day, same = first_day_after(r.get("scan_time"), r.date)
+        after = (C.index >= day) if same else (C.index > day)
+        traded = O[sym].notna() & C[sym].notna()
+        if V is not None and sym in V:            # a holiday of the other country is filled with yesterday's price and no volume
+            traded &= V[sym] > 0
+        after &= (traded & after).cummax().values
         if not after.any():
             continue
-        f0 = 1.0
-        if F is not None and sym in F:
-            before = F[sym].loc[:pd.Timestamp(r.date)].dropna()
-            f0 = float(before.iloc[-1]) if len(before) else 1.0
-        sim = simulate_trail(H.loc[after, sym].values, L.loc[after, sym].values, C.loc[after, sym].values,
-                             float(r.entry) * f0, float(r.stop) * f0, float(r.target) * f0, int(r.hold_days),
-                             opens=O.loc[after, sym].values if O is not None and sym in O else None)
-        st, ret, days = sim["status"], sim["ret"], sim["days"]
-        hist.loc[i, ["stop_now", "half_taken"]] = [round(sim["stop_now"] / f0, 4), "yes" if sim["half_taken"] else ""]
-        bench = "XIU.TO" if str(sym).endswith((".TO", ".V")) else "SPY"
-        if st in ("stop", "target") and days < int(r.hold_days):
-            # a payout (e.g. a REIT's special distribution) drops the price without a loss: if the stop came on a
-            # 12%+ drop on the ex-dividend day, wait until Yahoo has adjusted the history
-            k = np.where(after)[0][days - 1]
-            prev = C[sym].iloc[:k].dropna()
-            if len(prev) and C[sym].iloc[k] < prev.iloc[-1] * 0.88 and _ex_dividend_day(sym, C.index[k]):
-                log.info("%s: big drop on its ex-dividend day %s; not closing the pick until prices are adjusted", sym, C.index[k].date())
-                continue
-
-        def bench_ret(idx):
-            if bench not in C:
-                return np.nan
-            b0 = C[bench].loc[:pd.Timestamp(r.date)].dropna()
-            b1 = C[bench].iloc[: idx + 1].dropna()
-            return b1.iloc[-1] / b0.iloc[-1] - 1 if len(b0) and len(b1) else np.nan
-
-        if st == "open":
-            # still open: mark to market so the dashboard shows how it is doing today
-            last = C[sym].dropna()
-            if len(last):
-                px = float(last.iloc[-1])
-                ret_now = sim["ret"]          # both halves: the half sold at the target counts at the target price
-                bret = bench_ret(len(C) - 1)
-                span = float(r.target) - float(r.stop)
-                hist.loc[i, ["last_price", "last_checked", "return_pct", "bench", "bench_return_pct", "excess_pct",
-                             "days_held", "progress_pct"]] = [
-                    round(px, 4), str(last.index[-1].date()), round(ret_now * 100, 2), bench,
-                    round(bret * 100, 2) if pd.notna(bret) else np.nan,
-                    round((ret_now - bret) * 100, 2) if pd.notna(bret) else np.nan, int(after.sum()),
-                    round(100 * (px - float(r.stop) * f0) / (span * f0), 1) if span > 0 else np.nan]
-                changed += 1
-            continue
-        idx = np.where(after)[0][days - 1]
-        bret = bench_ret(idx)
-        hist.loc[i, ["status", "exit_date", "exit_price", "return_pct", "bench", "bench_return_pct", "excess_pct", "days_held"]] = [
-            st, str(C.index[idx].date()), round(float(r.entry) * (1 + ret), 4), round(ret * 100, 2), bench,
-            round(bret * 100, 2) if pd.notna(bret) else np.nan,
-            round((ret - bret) * 100, 2) if pd.notna(bret) else np.nan, days]
-        hist.loc[i, ["last_price", "last_checked", "progress_pct"]] = [round(float(r.entry) * (1 + ret), 4), str(C.index[idx].date()),
-                                                                       100.0 if st == "target" else (0.0 if st == "stop" and ret <= 0 else np.nan)]
+        k0 = int(np.flatnonzero(after)[0])
+        f0 = float(F[sym].iloc[max(k0 - 1, 0)]) if F is not None else 1.0
+        if splits is not None and sym in splits:  # a split re-scales the whole price history: the plan must follow (once)
+            x = splits[sym].iloc[k0:]
+            k = float(x[x > 0].prod()) / (float(r.split_factor) if pd.notna(r.get("split_factor")) else 1.0)
+            if abs(k - 1) > 0.001 and k > 0:
+                log.info("%s: %g-for-1 split, plan re-scaled", sym, k)
+                for col in ("entry", "stop", "target"):
+                    r[col] = round(float(r[col]) / k, 4)
+                hist.loc[i, ["entry", "stop", "target", "split_factor"]] = [r.entry, r.stop, r.target, float(x[x > 0].prod())]
+        entry, stop, target = float(r.entry) * f0, float(r.stop) * f0, float(r.target) * f0
+        o, h, l, c = (x[sym].values[k0:] for x in (O, H, L, C))
+        fill = float(o[0])
+        hist.loc[i, ["fill_date", "fill_price"]] = [str(C.index[k0].date()), round(fill / (float(F[sym].iloc[k0]) if F is not None else 1.0), 4)]
         changed += 1
+        if fill <= stop or fill >= target:
+            hist.loc[i, ["status", "exit_date", "last_checked"]] = ["skipped", str(C.index[k0].date()), str(C.index[k0].date())]
+            hist.loc[i, ["return_pct", "bench_return_pct", "excess_pct", "days_held", "progress_pct"]] = np.nan
+            continue
+        hold = int(r.hold_days)
+        if r.get("exit_rule") == "trail":
+            sim = simulate_trail(h, l, c, fill, stop, target, hold, opens=np.r_[np.nan, o[1:]])
+            st, ret, days = sim["status"], sim["ret"], sim["days"]
+            hist.loc[i, ["stop_now", "half_taken"]] = [round(sim["stop_now"] / f0, 4), "yes" if sim["half_taken"] else ""]
+        else:                                     # sell everything at the target, the stop or the time limit
+            st, _, days = simulate(h, l, c, fill, stop, target, hold)
+            px = float(c[max(days - 1, 0)])
+            if st == "stop":                      # a gap through the stop sells at the open
+                px = min(stop, float(o[days - 1])) if days > 1 and o[days - 1] == o[days - 1] else stop
+            elif st == "target":
+                px = max(target, float(o[days - 1])) if days > 1 and o[days - 1] == o[days - 1] else target
+            ret = px / fill - 1
+            hist.loc[i, ["stop_now", "half_taken"]] = [np.nan, ""]
+        bench = "XIU.TO" if str(sym).endswith((".TO", ".V")) else "SPY"
+        k1 = k0 + max(days - 1, 0)
+        if st == "stop" and len(C) - 1 - k1 < GAP_WAIT_DAYS:
+            # a big overnight gap can be a special payout, not a loss. Yahoo needs a day or two to adjust its history,
+            # so the pick stays open (shown at today's price) for three trading days before the loss is booked
+            prev = C[sym].iloc[:k1].dropna()
+            if len(prev) and O[sym].iloc[k1] < prev.iloc[-1] * 0.88:
+                log.info("%s: %.0f%% overnight gap on %s; waiting for adjusted prices before closing the pick", sym,
+                         100 * (O[sym].iloc[k1] / prev.iloc[-1] - 1), C.index[k1].date())
+                last = c[~np.isnan(c)]
+                st, ret, days = "open", float(last[-1]) / fill - 1, len(c)
+                k1 = k0 + days - 1
+        bret = np.nan
+        if bench in C:
+            b0 = O[bench].iloc[k0] if pd.notna(O[bench].iloc[k0]) else C[bench].iloc[k0]
+            b1 = C[bench].iloc[k0:k1 + 1].dropna()
+            bret = float(b1.iloc[-1] / b0 - 1) if len(b1) and pd.notna(b0) else np.nan
+        ex = round((ret - bret) * 100, 2) if pd.notna(bret) else np.nan
+        hist.loc[i, ["return_pct", "bench", "bench_return_pct", "excess_pct", "days_held"]] = [
+            round(ret * 100, 2), bench, round(bret * 100, 2) if pd.notna(bret) else np.nan, ex, int(days)]
+        raw = float(F[sym].iloc[k1]) if F is not None else 1.0
+        if st == "open":                          # still running: where it stands today
+            hist.loc[i, ["last_price", "last_checked", "progress_pct"]] = [
+                round(float(c[~np.isnan(c)][-1]) / raw, 4), str(C.index[-1].date()),
+                round(100 * (float(c[~np.isnan(c)][-1]) - stop) / (target - stop), 1) if target > stop else np.nan]
+            continue
+        exit_px = round(fill * (1 + ret) / raw, 4)
+        hist.loc[i, ["status", "exit_date", "exit_price", "last_price", "last_checked", "progress_pct"]] = [
+            st, str(C.index[k1].date()), exit_px, exit_px, str(C.index[k1].date()), 100.0 if st == "target" else (0.0 if st == "stop" and ret <= 0 else np.nan)]
     changed += _high_low(hist, panel["High"], panel["Low"])   # raw prices: shown as prices on the site
     if changed:
         hist.to_csv(PICKS_FILE, index=False)
-    log.info("Evaluated picks: %d closed, %d still open", int(hist.status.isin(["target", "stop", "expired"]).sum()),
-             int((hist.status == "open").sum()))
+    log.info("Evaluated picks: %d closed, %d still open, %d never bought (opened past their stop or target)",
+             int(hist.status.isin(["target", "stop", "expired"]).sum()), int((hist.status == "open").sum()), int((hist.status == "skipped").sum()))
     return hist
 
 
@@ -329,6 +377,29 @@ def closed_samples(hist: pd.DataFrame) -> pd.DataFrame:
     if d.empty:
         return d
     d["success"] = [success_value(s, r / 100, e, st) for s, r, e, st in zip(d.status, d.return_pct, d.entry, d["stop"])]
+    feats = d["features"].apply(lambda x: json.loads(x) if isinstance(x, str) and x.startswith("{") else {})
+    fdf = pd.DataFrame(list(feats.values), index=d.index)
+    return pd.concat([d, fdf[[c for c in fdf.columns if c not in d.columns]]], axis=1)
+
+
+def learning_samples(hist: pd.DataFrame, min_days: int = 5) -> pd.DataFrame:
+    """What the app learns from: every pick that has had at least a week, finished OR still running.
+
+    Learning only from finished picks is misleading: stops are hit within days while winners need weeks, so the first
+    finished picks are mostly losers. A running pick counts with where it stands today, and with less weight while young."""
+    d = hist[hist.status.isin(["target", "stop", "expired", "open"]) & hist.return_pct.notna()].copy()
+    if d.empty:
+        return d
+    end = pd.to_datetime(hist.last_checked, errors="coerce").max()
+    start = pd.to_datetime(d.fill_date.where(d.fill_date.notna() & (d.fill_date != ""), d.date), errors="coerce").fillna(pd.to_datetime(d.date))
+    age = np.busday_count(start.values.astype("datetime64[D]"), np.datetime64(end if pd.notna(end) else pd.Timestamp(date.today()), "D"))
+    hold = pd.to_numeric(d.hold_days, errors="coerce").fillna(20).clip(lower=5).values
+    d["w"] = np.clip(age / hold, 0.1, 1.0)
+    d["full"] = (age >= hold).astype(float)
+    d = d[age >= min_days]
+    if d.empty:
+        return d
+    d["success"] = [success_value("expired" if s == "open" else s, r / 100, e, st) for s, r, e, st in zip(d.status, d.return_pct, d.entry, d["stop"])]
     feats = d["features"].apply(lambda x: json.loads(x) if isinstance(x, str) and x.startswith("{") else {})
     fdf = pd.DataFrame(list(feats.values), index=d.index)
     return pd.concat([d, fdf[[c for c in fdf.columns if c not in d.columns]]], axis=1)
@@ -350,7 +421,7 @@ def outcome(status: str, ret_pct: float) -> str:
 
 def track_record(hist: pd.DataFrame) -> dict:
     d = closed_samples(hist)
-    out = {"n_open": int((hist.status == "open").sum()), "n_closed": int(len(d))}
+    out = {"n_open": int((hist.status == "open").sum()), "n_closed": int(len(d)), "n_skipped": int((hist.status == "skipped").sum())}
     op = hist[(hist.status == "open") & hist.return_pct.notna()]
     if len(op):
         out["open_now"] = {"n": int(len(op)), "avg_return": round(float(op.return_pct.mean()), 2),

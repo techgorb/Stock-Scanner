@@ -21,28 +21,44 @@
   };
 
   const PICK_TABS = {
+    steady: ["⭐ Steady", "Calm, large companies in a long uptrend, bought after a small 3-8% dip. Small goal, wide stop, patience: the list with the most winners."],
+    leaders: ["🚀 Leaders", "The smoothest, strongest uptrends among the 300 most traded stocks. Bigger goal: fewer winners than Steady, but much larger ones."],
     short: ["Short term", "Ideas for up to about a month: breakouts, post-earnings moves and bounces in healthy uptrends."],
     medium: ["Medium term", "Ideas for 1-6 months: momentum leaders and companies with rising estimates or insider buying."],
     long: ["Long term", "Ideas for 6+ months: quality companies at fair prices and steady defensive names."],
-    etf: ["ETFs", "Stock ETFs ranked by their 12-month momentum (only funds above their 200-day average), then checked on what they hold: markets, sectors, fees, size and how healthy the stocks inside are. In a 6-year test this beat the S&P 500 by about 1.6% every 3 months. Similar funds are not picked twice; leveraged, inverse and income funds are left out (income funds have their own list)."],
+    etf: ["ETFs", "Stock ETFs ranked by their 12-month momentum (only funds above their 200-day average), then checked on what they hold: markets, sectors, fees, size and how healthy the stocks inside are. Similar funds are not picked twice; leveraged, inverse and income funds are left out (income funds have their own list)."],
     income: ["Income ETFs", "Covered-call, dividend, bond, utility and low-volatility funds: steadier and paying more income, but they usually lag in rising markets."],
     speculative: ["Speculative", "Penny stocks (under $5) that passed extra safety checks. High risk: small amounts only."],
     dip: ["Dip & Reversal", "Good stocks that fell hard, mostly because of the market rather than the company. Only act at the 'Buy signal' stage."],
-    turnaround: ["Turnaround", "Stocks that crashed 40%+, stopped falling and just climbed back above their 200-day average on rising volume. In a 6-year test they beat the market by ~3% over 3 months (with a 20% stop), but fewer than half were winners: small positions only."],
+    turnaround: ["Turnaround", "Stocks that crashed 40%+, stopped falling and just climbed back above their 200-day average on rising volume. A few big comebacks pay for many losses: small positions only."],
   };
+  // lists that passed the weekly 10-year test come first; the others stay visible as experiments
+  const PROVEN = ["steady", "leaders"];
+  const tested = (k) => ((DATA && DATA.list_test) || (L10 && L10.lists) || {})[k] || null;
+  const isProven = (r) => PROVEN.includes(r.tab);
+  const groupHas = (list, r) => list === "all" || list === r.tab || (list === "proven" && isProven(r)) || (list === "experimental" && !isProven(r) && r.tab !== "etf");
+  function testText(k) {
+    const t = tested(k);
+    if (!t || !isNum(t.win_rate)) return "";
+    const w = Math.round(t.win_rate * 100), pl = t.plan;
+    return `<b>10-year test:</b> ${num(t.picks, 0)} picks, <b>${w}% winners</b> (average ${pct(t.avg_win_pct, 0)} when right, ${pct(t.avg_loss_pct, 0)} when wrong), ${pct(t.avg_pct)} per pick, ${pct(t.vs_market_pct)} vs the market.`
+      + (pl ? ` Plan: sell at ${pct(pl.goal * 100, 0)}, stop at -${num(pl.stop * 100, 0)}%, up to ${Math.round(pl.days / 21)} months.` : "")
+      + (t.status === "mixed" ? " <b>Mixed result: it made money, but a simple S&amp;P 500 fund did better over the same days.</b>" : "")
+      + (t.status === "lagging" ? " <b>This list has lagged the market, so it is an experiment: watch it, don't rely on it.</b>" : "");
+  }
   // 5 sections; each has one or more pages shown as a sub-menu
   const GROUPS = [
     ["today", "Today", [["today", "Today"]]],
     ["dash", "Dashboard", [["dash", "Dashboard"]]],
     ["picks", "Picks", [["picks", "Running picks"], ["done", "Finished picks"]]],
     ["portfolio", "Portfolio", [["mine", "My portfolio"], ["app", "App's test portfolio"]]],
-    ["market", "Market", [["market", "Overview"], ["themes", "Themes"], ["history", "History"]]],
+    ["market", "Market", [["market", "Overview"], ["decade", "10 years"], ["themes", "Themes"], ["history", "History"]]],
     ["more", "More", [["track", "Track record"], ["analyze", "Analyze a stock"], ["admin", "⚙ Admin"]]],
   ];
   const PAGES = GROUPS.flatMap(([, , subs]) => subs);
   const groupOf = (p) => (GROUPS.find(([, , subs]) => subs.some(([k]) => k === p)) || GROUPS[0])[0];
   const LAST = {};   // last page used in each section
-  let DATA = null, TRACK = null, PF = null, REPORTS = null, WATCH = null, EVH = null, HEALTH = null, MHIST = null, THEMES = null, REASONS = null, UPDATES = null;
+  let DATA = null, TRACK = null, PF = null, REPORTS = null, WATCH = null, EVH = null, HEALTH = null, MHIST = null, THEMES = null, REASONS = null, UPDATES = null, L10 = null;
   let HF = { type: "", q: "", pat: "" };
   let page = "today";
   function go(p) {
@@ -308,6 +324,7 @@
       <div class="grid"><div class="card"><h3>Run now</h3>
         <div class="runbtns"><button class="btn" data-run="scan">▶ Full market scan</button><span class="small muted">All ~15,000 stocks and ETFs. About 20-60 minutes.</span>
         <button class="btn ghost" data-run="watch">▶ Price check now</button><span class="small muted">Updates prices, picks, portfolios and the Today summary. About 3 minutes.</span>
+        <button class="btn ghost" data-run="learn">▶ 10-year learning now</button><span class="small muted">Runs by itself every Saturday. Replays every list on 10 years of prices. About 30 minutes.</span>
         <button class="btn ghost" data-run="backtest">▶ Full scan + re-run history test</button><span class="small muted">Rebuilds the 6-year test that the learning starts from.</span>
         <button class="btn ghost" data-run="publish">▶ Republish the page</button><span class="small muted">Only if the page looks out of date.</span></div></div>
       <div class="card"><h3>Schedule</h3>
@@ -412,7 +429,7 @@
 
   // Picks: one table of every pick still running (all scans) + this scan's dip watch-list,
   // with sorting and filters. Current prices come from the latest daily check.
-  const F_DEFAULT = { list: "all", sort: "new", q: "", date: "", pmin: "", pmax: "", cmin: "", umin: "", done: false };
+  const F_DEFAULT = { v: 2, list: "proven", sort: "new", q: "", date: "", pmin: "", pmax: "", cmin: "", umin: "", done: false };
   let F = { ...F_DEFAULT };
 
   function allPicks() {
@@ -427,13 +444,15 @@
       const L = latest[k] && pickedOn(latest[k]) === p.date ? latest[k] : (p.status === "open" ? latest[k] : null);
       const q = quotes[p.symbol] || {};
       const open = p.status === "open";
-      const now = open ? (isNum(q.price) ? q.price : isNum(p.last_price) ? p.last_price : p.entry) : p.exit_price;
+      if (p.status === "skipped") { if (L) L._listed = true; continue; }          // opened past its target or stop: never bought
+      const buy = isNum(p.fill_price) ? p.fill_price : p.entry;                     // results count from the next opening price
+      const now = open ? (isNum(q.price) ? q.price : isNum(p.last_price) ? p.last_price : buy) : p.exit_price;
       const keep = (REASONS && REASONS[p.id]) || {};
-      out.push({ ...keep, ...(L || {}), id: p.id, symbol: p.symbol, name: (L && L.name) || p.name || keep.name, tab: p.tab, picked: p.date, entry: p.entry, target: p.target,
+      out.push({ ...keep, ...(L || {}), id: p.id, exit_rule: p.exit_rule, symbol: p.symbol, name: (L && L.name) || p.name || keep.name, tab: p.tab, picked: p.date, entry: buy, listed: p.entry, filled: isNum(p.fill_price) ? p.fill_date : null, target: p.target,
         stop: p.stop, stopNow: isNum(p.stop_now) && p.stop_now > p.stop + 1e-6 ? p.stop_now : null, halfTaken: p.half_taken === "yes", confidence: isNum(p.confidence) ? p.confidence : L && L.confidence, strategy: p.strategy, status: p.status,
         now, nowTime: open ? q.time || p.last_checked : p.exit_date, session: open ? q.session : "",
-        chg: isNum(now) && p.entry ? (now / p.entry - 1) * 100 : null, excess: p.excess_pct,
-        upside: p.entry ? (p.target / p.entry - 1) * 100 : null, downside: p.entry ? (p.stop / p.entry - 1) * 100 : null,
+        chg: isNum(now) && buy ? (now / buy - 1) * 100 : null, excess: p.excess_pct,
+        upside: buy ? (p.target / buy - 1) * 100 : null, downside: buy ? (p.stop / buy - 1) * 100 : null,
         until: holdUntil(p.date, p.hold_days), progress: isNum(now) && p.target > p.stop ? (100 * (now - p.stop)) / (p.target - p.stop) : null,
         reason: (L && L.reason) || keep.reason || "", inLatest: !!L, update: UPDATES && UPDATES.updates ? UPDATES.updates[p.id] : null,
         high: open && isNum(now) ? Math.max(isNum(p.high_since) ? p.high_since : now, now) : p.high_since, high_date: p.high_date,
@@ -469,7 +488,7 @@
   function filtered() {
     const n = (v) => (v === "" || v === null ? null : Number(v));
     return allPicks().filter((r) => {
-      if (F.list !== "all" && r.tab !== F.list) return false;
+      if (!groupHas(F.list, r)) return false;
       if (!(r.status === "open" || r.tab === "dip")) return false;
       if (F.date && r.picked !== F.date) return false;
       if (F.q && !(r.symbol + " " + (r.name || "")).toLowerCase().includes(F.q.toLowerCase())) return false;
@@ -492,15 +511,20 @@
 
   function picksPage() {
     const all = allPicks();
-    const count = (k) => all.filter((r) => (k === "all" || r.tab === k) && (r.status === "open" || r.tab === "dip")).length;
-    const chips = [["all", "All"], ...Object.entries(PICK_TABS).map(([k, v]) => [k, v[0]])].map(([k, l]) => `<button class="chip" data-pt="${k}" aria-pressed="${k === F.list}">${l} <span>${count(k)}</span></button>`).join("");
+    const count = (k) => all.filter((r) => groupHas(k, r) && (r.status === "open" || r.tab === "dip")).length;
+    const chip = ([k, l]) => `<button class="chip" data-pt="${k}" aria-pressed="${k === F.list}">${l} <span>${count(k)}</span></button>`;
+    const exp = Object.keys(PICK_TABS).filter((k) => !PROVEN.includes(k) && k !== "etf"), inExp = F.list === "experimental" || F.list === "all" || exp.includes(F.list);
+    const chips = [["proven", "Proven lists"], ...PROVEN.concat("etf").map((k) => [k, PICK_TABS[k][0]])].map(chip).join("") + `<button class="chip ghosty" data-pt="experimental" aria-pressed="${inExp}">🧪 Experimental <span>${count("experimental")}</span></button>`;
+    const chips2 = inExp ? `<div class="chips sub2">${[["experimental", "All experimental"], ...exp.map((k) => [k, PICK_TABS[k][0]]), ["all", "Every pick"]].map(chip).join("")}</div>` : "";
     const rows = filtered();
     const byDate = {};
-    all.filter((r) => (F.list === "all" || r.tab === F.list) && (r.status === "open" || r.tab === "dip") && r.picked)
+    all.filter((r) => groupHas(F.list, r) && (r.status === "open" || r.tab === "dip") && r.picked)
       .forEach((r) => (byDate[r.picked] = (byDate[r.picked] || 0) + 1));
     const dates = Object.keys(byDate).sort().reverse();
     const mp = (DATA.market || {}).momentum_paused;
-    let h = `<div class="chips">${chips}</div>${mp ? `<div class="card note small">⏸ <b>12-month momentum picks are paused</b> while the S&amp;P 500 is below its 200-day average (in a 2021-2025 test they lagged the market by ~1.8% in that situation). They come back automatically when it recovers. ETFs are not affected.</div>` : ""}
+    const grp = { proven: "Lists that passed the 10-year test. Everything else is an experiment.", experimental: "These older lists win less than half the time and lag the market in the 10-year test. They stay here so the app can keep measuring them; they are not recommendations.", all: "Every pick still running, from all lists." };
+    const noneYet = ["proven", "steady", "leaders"].includes(F.list) && !all.some((r) => r.tab === "steady" || r.tab === "leaders");
+    let h = `<div class="chips">${chips}</div>${chips2}${noneYet ? `<div class="card note good small">⭐ <b>Steady and Leaders are new.</b> Their first picks appear with the next scan${DATA.list_test ? " that finds a match" : ""}.</div>` : ""}${mp && (F.list === "medium" || F.list === "experimental") ? `<div class="card note small">⏸ <b>12-month momentum picks are paused</b> while the S&amp;P 500 is below its 200-day average: over 10 years they lagged the market by about 2% per pick in that situation. They come back automatically when it recovers.</div>` : ""}
       <div class="filters">
         <label>Picked on<select id="f-date"><option value="">All dates</option>${dates.map((d) => `<option value="${esc(d)}" ${d === F.date ? "selected" : ""}>${esc(fmtDate(d))} (${byDate[d]})</option>`).join("")}${F.date && !byDate[F.date] ? `<option value="${esc(F.date)}" selected>${esc(fmtDate(F.date))} (0)</option>` : ""}</select></label>
         <label>Sort<select id="f-sort">${Object.entries(SORTS).map(([k, v]) => `<option value="${k}" ${k === F.sort ? "selected" : ""}>${v[0]}</option>`).join("")}</select></label>
@@ -512,23 +536,23 @@
         <label>Min upside %<input id="f-umin" type="number" step="any" value="${esc(F.umin)}"></label>
         <button class="btn sm ghost" id="f-reset">Reset</button></div></details>
       </div>
-      <p class="intro">${F.list === "all" ? "Every pick still running, from all scans." : esc(PICK_TABS[F.list][1])} Tap a ticker for its full page. Prices as of ${esc(WATCH && WATCH.as_of ? fmtDate(WATCH.as_of) + " " + WATCH.as_of.slice(11) : "the latest close")}.</p>`;
+      <p class="intro">${grp[F.list] || esc(PICK_TABS[F.list][1])} Tap a ticker for its full page. Prices as of ${esc(WATCH && WATCH.as_of ? fmtDate(WATCH.as_of) + " " + WATCH.as_of.slice(11) : "the latest close")}.</p>${(() => { const ks = (F.list === "proven" ? PROVEN : [F.list]).filter((k) => testText(k)); return ks.length ? `<div class="small tested ${(tested(ks[0]) || {}).status || ""}">${ks.map((k) => `<div>${F.list === "proven" ? `<b>${esc(PICK_TABS[k][0])}</b> · ` : ""}${testText(k)}</div>`).join("")}</div>` : ""; })()}`;
     if (!rows.length) return h + `<div class="card muted">No picks match these filters.</div>`;
-    h += `<div class="tbl"><table class="picks"><thead><tr><th class="l">Picked</th><th class="l">Stock</th><th>Price then</th><th>Price now</th><th>Since picked</th><th>High since picked</th><th>Low since picked</th><th>Target</th><th>Stop</th><th>Confidence</th><th class="l">Status</th><th></th></tr></thead><tbody>`;
+    h += `<div class="tbl"><table class="picks"><thead><tr><th class="l">Picked</th><th class="l">Stock</th><th title="Opening price of the first trading day after the pick: what you could really have paid">Bought at</th><th>Price now</th><th>Since bought</th><th>High since picked</th><th>Low since picked</th><th>Target</th><th>Stop</th><th title="Share of similar picks that ended as winners in the 10-year test">Chance to win</th><th class="l">Status</th><th></th></tr></thead><tbody>`;
     rows.forEach((r, i) => {
       const key = "p:" + i, c = cur(r);
       ROWS[key] = r;
       h += `<tr class="prow" data-row="${key}">
         <td class="l" data-l="Picked" data-sort="${esc(r.picked || "")}">${esc(fmtDate(r.picked))}<div class="nm">${esc((PICK_TABS[r.tab] || [r.tab])[0])}</div></td>
         <td class="l stock" data-sort="${esc(r.symbol)}"><a class="sym" href="${yahoo(r.symbol)}" target="_blank" rel="noopener">${esc(r.symbol)}</a><div class="nm">${esc(r.name || "")}</div></td>
-        <td data-l="Price then">${c}${price(r.entry)}</td>
+        <td data-l="Bought at">${c}${price(r.entry)}<div class="nm">${r.filled ? "open " + esc(fmtDate(r.filled).replace(/, \d{4}$/, "")) : r.tab === "dip" && r.status !== "open" ? "not bought" : "next open"}</div></td>
         <td data-l="Price now">${c}${price(r.now)}<div class="nm">${esc(r.session && r.session !== "regular" ? r.session : "")}</div></td>
-        <td data-l="Since picked" class="${cls(r.chg)}"><b>${pct(r.chg)}</b>${isNum(r.excess) ? `<div class="nm">${pct(r.excess)} vs mkt</div>` : ""}</td>
+        <td data-l="Since bought" class="${cls(r.chg)}"><b>${pct(r.chg)}</b>${isNum(r.excess) ? `<div class="nm">${pct(r.excess)} vs mkt</div>` : ""}</td>
         <td data-l="High since picked" data-sort="${isNum(r.high) && r.entry ? ((r.high / r.entry - 1) * 100).toFixed(2) : ""}">${isNum(r.high) ? `${c}${price(r.high)}<div class="nm up">${pct((r.high / r.entry - 1) * 100)}${r.high_date ? " · " + esc(fmtDate(r.high_date).replace(/, \d{4}$/, "")) : ""}</div>` : "–"}</td>
         <td data-l="Low since picked" data-sort="${isNum(r.low) && r.entry ? ((r.low / r.entry - 1) * 100).toFixed(2) : ""}">${isNum(r.low) ? `${c}${price(r.low)}<div class="nm down">${pct((r.low / r.entry - 1) * 100)}${r.low_date ? " · " + esc(fmtDate(r.low_date).replace(/, \d{4}$/, "")) : ""}</div>` : "–"}</td>
         <td data-l="Target" class="up">${c}${price(r.target)}<div class="nm up">${pct(r.upside, 0)}</div></td>
         <td data-l="Stop" class="down">${r.stopNow ? `<span title="The stop was raised after the price went up (break-even, then trailing). Original stop ${c}${price(r.stop)}.">${c}${price(r.stopNow)} ↑</span><div class="nm">raised${r.stopNow >= r.entry ? (r.stopNow > r.entry * 1.001 ? ", locks in " + pct((r.stopNow / r.entry - 1) * 100, 0) : ", at break-even") : ""}</div>` : `${c}${price(r.stop)}<div class="nm down">${pct(r.downside, 0)}</div>`}${r.halfTaken ? `<div class="nm up">half sold at target</div>` : ""}</td>
-        <td data-l="Confidence">${isNum(r.confidence) ? r.confidence + "%" : "–"}</td>
+        <td data-l="Chance to win" title="${r.exit_rule === "old" ? "Older pick: an earlier estimate, before the 10-year test existed" : "Share of similar picks that ended as winners in the 10-year test"}">${isNum(r.confidence) ? r.confidence + "%" : "–"}${r.exit_rule === "old" && r.confidence ? '<div class="nm">old estimate</div>' : ""}</td>
         <td class="l" data-l="Status" data-sort="${isNum(r.progress) ? r.progress.toFixed(1) : -1}">${statusCell(r)}</td>
         <td class="act">${r.status === "open" || r.tab === "dip" ? `<button class="btn sm" data-buy="${key}">+ Add</button>` : ""}</td></tr>
         <tr class="pdetail" id="d-${i}" hidden><td colspan="12">${details(r, r.tab === "dip")}</td></tr>`;
@@ -558,9 +582,10 @@
     const days = { week: 7, month: 31, quarter: 92, all: 1e5 }[DF.period];
     const cutoff = new Date(Date.now() - days * 864e5).toISOString().slice(0, 10);
     const fin = ((TRACK && TRACK.picks) || []).filter((p) => ["target", "stop", "expired"].includes(p.status) && (p.exit_date || p.date) >= cutoff);
+    const skip = ((TRACK && TRACK.picks) || []).filter((p) => p.status === "skipped").length;
     const counts = (rows) => rows.reduce((a, p) => ((a[outcomeOf(p)] = (a[outcomeOf(p)] || 0) + 1), a), {});
     const per = [["week", "Last 7 days"], ["month", "Last month"], ["quarter", "Last 3 months"], ["all", "All time"]];
-    let h = `<p class="intro">Picks that reached their target, hit their stop or ran out of time: the honest scorecard the app learns from.</p>
+    let h = `<p class="intro">Picks that reached their target, hit their stop or ran out of time: the honest scorecard the app learns from. Results count from the opening price of the next trading day, the price you could really have paid.${skip ? ` ${skip} pick${skip === 1 ? " was" : "s were"} never bought because the price had already jumped past the target or stop at the open.` : ""}</p>
       <div class="chips">${per.map(([k, l]) => `<button class="chip" data-per="${k}" aria-pressed="${k === DF.period}">${l}</button>`).join("")}</div>`;
     if (!fin.length) return h + `<div class="card muted">No picks have finished ${DF.period === "all" ? "yet" : "in this period"}. Short-term picks usually finish within 1-4 weeks of being picked; the first ones are due around mid-January.</div>`;
     const c = counts(fin);
@@ -574,14 +599,14 @@
       : DF.sort === "best" ? (a, b) => (b.return_pct || 0) - (a.return_pct || 0) : (a, b) => (a.return_pct || 0) - (b.return_pct || 0));
     h += `<div class="filters"><label>Show<select id="df-list"><option value="all">All lists</option>${Object.entries(PICK_TABS).map(([k, v]) => `<option value="${k}" ${k === DF.list ? "selected" : ""}>${v[0]}</option>`).join("")}</select></label>
       <label>Sort<select id="df-sort">${[["new", "Most recently finished"], ["best", "Best return"], ["worst", "Worst return"]].map(([k, l]) => `<option value="${k}" ${k === DF.sort ? "selected" : ""}>${l}</option>`).join("")}</select></label></div>`;
-    h += `<div class="tbl"><table class="picks"><thead><tr><th class="l">Picked</th><th class="l">Stock</th><th>Price then</th><th>Exit price</th><th>Return</th><th>vs market</th><th>High while running</th><th>Low while running</th><th class="l">Finished</th><th class="l">Result</th></tr></thead><tbody>${listed.map((p) => {
+    h += `<div class="tbl"><table class="picks"><thead><tr><th class="l">Picked</th><th class="l">Stock</th><th>Bought at</th><th>Exit price</th><th>Return</th><th>vs market</th><th>High while running</th><th>Low while running</th><th class="l">Finished</th><th class="l">Result</th></tr></thead><tbody>${listed.map((p) => {
       const o = OUTCOMES[outcomeOf(p)];
       return `<tr class="prow"><td class="l" data-l="Picked" data-sort="${esc(p.date || "")}">${esc(fmtDate(p.date))}<div class="nm">${esc((PICK_TABS[p.tab] || [p.tab])[0])}</div></td>
         <td class="l stock"><a class="sym" href="${yahoo(p.symbol)}" target="_blank" rel="noopener">${esc(p.symbol)}</a><div class="nm">${esc(p.name || "")}</div></td>
-        <td data-l="Price then">${price(p.entry)}</td><td data-l="Exit price">${price(p.exit_price)}</td>
+        <td data-l="Bought at">${price(p.fill_price ?? p.entry)}</td><td data-l="Exit price">${price(p.exit_price)}</td>
         <td data-l="Return" class="${cls(p.return_pct)}"><b>${pct(p.return_pct)}</b></td><td data-l="vs market" class="${cls(p.excess_pct)}">${pct(p.excess_pct)}</td>
-        <td data-l="High while running">${isNum(p.high_since) ? `${price(p.high_since)}<div class="nm up">${pct((p.high_since / p.entry - 1) * 100)}</div>` : "–"}</td>
-        <td data-l="Low while running">${isNum(p.low_since) ? `${price(p.low_since)}<div class="nm down">${pct((p.low_since / p.entry - 1) * 100)}</div>` : "–"}</td>
+        <td data-l="High while running">${isNum(p.high_since) ? `${price(p.high_since)}<div class="nm up">${pct((p.high_since / (p.fill_price ?? p.entry) - 1) * 100)}</div>` : "–"}</td>
+        <td data-l="Low while running">${isNum(p.low_since) ? `${price(p.low_since)}<div class="nm down">${pct((p.low_since / (p.fill_price ?? p.entry) - 1) * 100)}</div>` : "–"}</td>
         <td class="l" data-l="Finished" data-sort="${esc(p.exit_date || "")}">${esc(fmtDate(p.exit_date))}<div class="nm">${p.days_held ? p.days_held + " trading days" : ""}</div></td>
         <td class="l" data-l="Result" data-sort="${esc(p.return_pct ?? "")}"><span class="badge ${o[2]}">${o[0]} ${o[1]}</span></td></tr>`;
     }).join("")}</tbody></table></div>`;
@@ -602,7 +627,7 @@
   function tiles(g, source) {
     const cashLeft = PF && PF.summary ? (source === "auto" ? PF.summary.cash_auto : PF.summary.cash_manual) : null;
     return `<div class="stats">
-      ${isNum(cashLeft) ? `<div class="stat"><div class="l">Cash available</div><div class="v">${cad(cashLeft)}</div><div class="l">of C$100,000 pretend money${source === "auto" ? " (max 18 test positions)" : ""}</div></div>` : ""}
+      ${isNum(cashLeft) ? `<div class="stat"><div class="l">Cash available</div><div class="v">${cad(cashLeft)}</div><div class="l">of C$100,000 pretend money${source === "auto" ? " (20 positions of C$5,000)" : ""}</div></div>` : ""}
       <div class="stat"><div class="l">Value now</div><div class="v">${cad(g.val)}</div><div class="l">invested ${cad(g.cost)}</div></div>
       <div class="stat"><div class="l">Gain / loss</div><div class="v ${cls(g.val - g.cost)}">${cadSigned(g.val - g.cost)}</div><div class="l ${cls(g.val - g.cost)}">${g.cost ? pct(((g.val / g.cost) - 1) * 100, 2) : "–"}</div></div>
       <div class="stat"><div class="l">Today</div><div class="v ${cls(g.day)}">${cadSigned(g.day)}</div></div>
@@ -648,7 +673,7 @@
   function appPage() {
     if (!PF) return `<div class="card muted">No test portfolio yet.</div>`;
     const g = group("auto");
-    let h = `<p class="intro">The app's own test trades, <b>not your money</b>.</p>${info("To test itself honestly, the app pretends to buy C$5,000 of its own top picks after each full scan and sells them at the target, the stop (which it raises as a stock gains) or the time limit. If this portfolio does well over time, the picks are worth trusting.")}`;
+    let h = `<p class="intro">The app's own test trades, <b>not your money</b>.</p>${info("To test itself honestly, the app pretends to buy C$5,000 of its own picks. It now buys only from the lists that passed the 10-year test, a few each week: up to 10 Steady and 10 Leaders. Each one is sold at its goal, its stop or after 12 months, whichever comes first. Older positions from the lagging lists are sold step by step to make room. In the 10-year test an account run this way earned about 12-13% a year with 83% winning trades and a worst drop of about 27% (S&P 500: 14% a year, worst drop 34%).")}`;
     h += tiles(g, "auto") + holdingsTable(g.hs, false) + tradeLog(g.trades);
     return h;
   }
@@ -683,15 +708,15 @@
     const alerts = reps.length ? ((reps[0].sections || {}).alerts || []) : [];
     if (alerts.length) h += `<div class="card note"><h3>⚠ Alerts</h3><ul>${alerts.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>`;
     // top ideas from the latest scan
-    const ideas = allPicks().filter((r) => r.inLatest && r.status === "open" && !["dip", "speculative", "turnaround"].includes(r.tab) && r.picked === pickedOn(r) && isNum(r.confidence))
-      .sort((a, b) => (b.picked || "").localeCompare(a.picked || "") || b.confidence - a.confidence).slice(0, 6);
+    const cand = allPicks().filter((r) => r.inLatest && r.status === "open" && isProven(r) && isNum(r.confidence)).sort((a, b) => (b.score || 0) - (a.score || 0));
+    const ideas = PROVEN.flatMap((k) => cand.filter((r) => r.tab === k).slice(0, 5));
     if (ideas.length) {
-      h += `<div class="card"><div class="ch"><h3>Latest top ideas</h3><button class="btn sm ghost" data-go="picks">All picks →</button></div>
-        <div class="tbl flat"><table class="ideas mcards"><thead><tr><th class="l">Stock</th><th class="l">List</th><th>Price</th><th>Target</th><th>Confidence</th><th></th></tr></thead><tbody>${ideas.map((r, i) => {
+      h += `<div class="card"><div class="ch"><h3>Top picks now</h3><button class="btn sm ghost" data-go="picks">All picks →</button></div>
+        <div class="tbl flat"><table class="ideas mcards"><thead><tr><th class="l">Stock</th><th class="l">List</th><th>Price</th><th>Target</th><th>Chance to win</th><th></th></tr></thead><tbody>${ideas.map((r, i) => {
           const key = "t:" + i; ROWS[key] = r;
           const px = isNum(r.now) ? r.now : isNum(r.price) ? r.price : r.entry;
-          return `<tr><td class="l c-main"><a class="sym" href="${yahoo(r.symbol)}">${esc(r.symbol)}</a><div class="nm">${esc(r.name || "")}</div></td><td class="l small" data-l="List">${esc((PICK_TABS[r.tab] || [r.tab])[0])}</td><td data-l="Price">${cur(r)}${price(px)}</td><td class="up" data-l="Target">${cur(r)}${price(r.target)} <span class="nm">${pct(r.upside, 0)}</span></td><td data-l="Confidence">${r.confidence}%</td><td class="act"><button class="btn sm" data-buy="${key}">+ Add</button></td></tr>`;
-        }).join("")}</tbody></table></div><p class="small muted">From the scan on ${esc(fmtDate(DATA.generated_et))}. Tap a ticker for the full story.</p></div>`;
+          return `<tr><td class="l c-main"><a class="sym" href="${yahoo(r.symbol)}">${esc(r.symbol)}</a><div class="nm">${esc(r.name || "")}</div></td><td class="l small" data-l="List">${esc((PICK_TABS[r.tab] || [r.tab])[0])}</td><td data-l="Price">${cur(r)}${price(px)}</td><td class="up" data-l="Target">${cur(r)}${price(r.target)} <span class="nm">${pct(r.upside, 0)}</span></td><td data-l="Chance to win">${r.confidence}%</td><td class="act"><button class="btn sm" data-buy="${key}">+ Add</button></td></tr>`;
+        }).join("")}</tbody></table></div><p class="small muted">Only from the lists that passed the 10-year test. "Chance to win" is how many similar picks ended as winners in that test. From the scan on ${esc(fmtDate(DATA.generated_et))}. Tap a ticker for the full story.</p></div>`;
     }
     h += themeSummaryHtml();
     if (!reps.length) return h + `<div class="card muted">The first daily summary appears after the next check (weekdays: pre-market, midday, after the close and after-hours).</div>`;
@@ -917,7 +942,7 @@
     try { all = allPicks().filter((r) => isNum(r.confidence) && isNum(r.chg) && (r.status === "open" || ["target", "stop", "expired"].includes(r.status))); } catch (e) { return ""; }
     if (!all.length) return "";
     const fin = ((TRACK && TRACK.picks) || []).filter((p) => ["target", "stop", "expired"].includes(p.status) && isNum(p.confidence));
-    const bands = [["Under 40%", 0, 40], ["40-44%", 40, 45], ["45-49%", 45, 50], ["50-54%", 50, 55], ["55% and up", 55, 101]];
+    const bands = [["Under 40%", 0, 40], ["40-44%", 40, 45], ["45-49%", 45, 50], ["50-59%", 50, 60], ["60-79%", 60, 80], ["80% and up", 80, 101]];
     const med = (a) => { const b = a.slice().sort((x, y) => x - y); return b.length ? (b.length % 2 ? b[(b.length - 1) / 2] : (b[b.length / 2 - 1] + b[b.length / 2]) / 2) : null; };
     const rows = bands.map(([l, lo, hi]) => {
       const g = all.filter((r) => r.confidence >= lo && r.confidence < hi), f = fin.filter((p) => p.confidence >= lo && p.confidence < hi);
@@ -927,11 +952,44 @@
         nf: f.length, hit: f.length ? (100 * f.filter((p) => p.status === "target").length) / f.length : null };
     }).filter((r) => r.n);
     return `<h2>Returns by confidence</h2><p class="intro">Does a higher confidence really mean better results? Every pick so far, grouped by the confidence it was given. Running picks use the near-live price.</p>
-      ${info("Confidence is the estimated chance of reaching the target before the stop, not a forecast of the size of the gain. If it works, higher bands should show more picks in profit and more targets hit. Small groups (under ~30 picks) are mostly noise.")}
+      ${info("From January 2027 the number is the share of similar picks that ended as winners in the 10-year test (before that it was an estimate that proved unreliable). If it works, higher bands should show more picks in profit. Small groups (under ~30 picks) are mostly noise.")}
       <div class="tbl"><table class="mcards"><thead><tr><th class="l">Confidence</th><th>Picks</th><th>Avg return</th><th>Median</th><th>In profit</th><th>vs market</th><th>Finished</th><th>Hit target</th></tr></thead><tbody>${rows.map((r) => `<tr>
         <td class="l c-main"><b>${esc(r.l)}</b></td><td data-l="Picks">${r.n}</td><td data-l="Avg return" class="${cls(r.avg)}">${pct(r.avg)}</td><td data-l="Median" class="${cls(r.med)}">${pct(r.med)}</td>
         <td data-l="In profit">${isNum(r.prof) ? num(r.prof, 0) + "%" : "–"}</td><td data-l="vs market" class="${cls(r.ex)}">${isNum(r.ex) ? pct(r.ex) : "–"}</td>
         <td data-l="Finished">${r.nf}</td><td data-l="Hit target">${isNum(r.hit) ? num(r.hit, 0) + "%" : "–"}</td></tr>`).join("")}</tbody></table></div>`;
+  }
+
+  // report card of every list from the weekly 10-year test
+  function reportCards() {
+    const L = (L10 && L10.lists) || null;
+    if (!L) return "";
+    const order = ["steady", "leaders", "etf", "oversold_bounce", "post_earnings_drift", "momentum_breakout", "momentum_12_1", "low_vol_defensive", "dip", "turnaround", "speculative"].filter((k) => L[k] && isNum(L[k].win_rate));
+    const B = { proven: ["good", "✓ proven"], lagging: ["bad", "lagging"], mixed: ["warn", "mixed"] };
+    const live = (k) => { const a = ((TRACK && TRACK.picks) || []).filter((p) => p.tab === k && ["target", "stop", "expired"].includes(p.status)); return a.length ? `${a.filter((p) => p.return_pct > 0).length} of ${a.length}` : "–"; };
+    return `<h2>10-year report card</h2><p class="intro">Every weekend the app replays each list week by week on ${num(L10.stocks, 0)} stocks since 2017: only what was known that evening, bought at the next day's open, 0.2% costs. Lists that lag are marked as experiments and the test portfolio ignores them. Updated ${esc(fmtDate(L10.updated))}.</p>
+      <div class="tbl"><table class="mcards"><thead><tr><th class="l">List</th><th class="l">Verdict</th><th>Picks tested</th><th>Winners</th><th>When right</th><th>When wrong</th><th>Per pick</th><th>vs market</th><th>Years ahead</th><th>Worst year</th></tr></thead><tbody>${order.map((k) => { const t = L[k], b = B[t.status] || ["", "–"]; return `<tr>
+        <td class="l c-main"><b>${esc(PICK_TABS[k] ? PICK_TABS[k][0] : t.label)}</b><div class="nm">${t.plan ? `sell at ${pct(t.plan.goal * 100, 0)} / -${num(t.plan.stop * 100, 0)}%, up to 12 months` : t.tab && PICK_TABS[t.tab] && !PICK_TABS[k] ? "part of " + esc(PICK_TABS[t.tab][0]) : ""}</div></td>
+        <td class="l" data-l="Verdict"><span class="badge ${b[0]}">${b[1]}</span></td><td data-l="Picks tested">${num(t.picks, 0)}</td><td data-l="Winners" data-sort="${t.win_rate}"><b>${num(t.win_rate * 100, 0)}%</b></td>
+        <td data-l="When right" class="up">${pct(t.avg_win_pct, 0)}</td><td data-l="When wrong" class="down">${pct(t.avg_loss_pct, 0)}</td><td data-l="Per pick" class="${cls(t.avg_pct)}">${pct(t.avg_pct)}</td>
+        <td data-l="vs market" class="${cls(t.vs_market_pct)}">${pct(t.vs_market_pct)}</td><td data-l="Years ahead">${t.years_ahead} of ${t.years}</td><td data-l="Worst year">${t.worst_year ? `${num(t.worst_year.win_rate * 100, 0)}%<div class="nm">${t.worst_year.year}</div>` : "–"}</td></tr>`; }).join("")}</tbody></table></div>
+      ${info(`<b>How to read it.</b> A high share of winners is not the same as a high return: Steady wins small and often, and its rare losers cost about four winners each. Leaders win less often but bigger. "vs market" compares each pick with the S&amp;P 500 (or TSX) over the same days; Steady picks swing only about half as much as the market. <b>Bad times come in clusters:</b> in the worst months to buy (${L.steady && L.steady.worst_month ? esc(L.steady.worst_month.month) + `: only ${num(L.steady.worst_month.win_rate * 100, 0)}% winners` : "early 2020"}) many picks failed together. ${esc(L10.limits || "")}`)}`;
+  }
+
+  function decadePage() {
+    const M = (L10 && L10.market) || null;
+    if (!M) return `<div class="card muted">The 10-year review appears after the first weekly learning run.</div>`;
+    const ys = Object.keys(M.sp500_by_year || {}), S = { XLB: "Materials", XLC: "Communication", XLE: "Energy", XLF: "Financials", XLI: "Industrials", XLK: "Technology", XLP: "Staples", XLRE: "Real estate", XLU: "Utilities", XLV: "Healthcare", XLY: "Consumer cyclical" };
+    const sec = (y) => Object.entries(M.sectors_by_year || {}).map(([k, v]) => [S[k] || k, v[y]]).filter((x) => isNum(x[1])).sort((a, b) => b[1] - a[1]);
+    const up = M.sp500_up_share || {}, up3 = Math.round((up["3m"] || 0) * 100);
+    let h = `<p class="intro">What 10 years of the market teach: how often it rises, how bad the drops get, and which sectors led. The app re-learns this every weekend from ${num(L10.stock_weeks, 0)} weekly snapshots of ${num(L10.stocks, 0)} US and Canadian stocks.</p>
+      <div class="stats dstats"><div class="stat"><div class="l">S&amp;P 500 per year</div><div class="v up">${pct(M.sp500_per_year_pct)}</div><div class="sub">since 2017, dividends included</div></div>
+      <div class="stat"><div class="l">S&amp;P 500 higher after</div><div class="v">${up3}%</div><div class="sub">of 3-month periods (${Math.round((up["1m"] || 0) * 100)}% of months, ${Math.round((up["12m"] || 0) * 100)}% of years)</div></div>
+      <div class="stat"><div class="l">An ordinary stock</div><div class="v">${isNum(M.ordinary_stock_up_3m) ? num(M.ordinary_stock_up_3m * 100, 0) + "%" : "–"}</div><div class="sub">higher after 3 months: single stocks are close to a coin flip</div></div>
+      <div class="stat"><div class="l">Drops of 10% or more</div><div class="v">${(M.drops || []).length}</div><div class="sub">about one every ${num(ys.length / Math.max(1, (M.drops || []).length), 0)}-${num(ys.length / Math.max(1, (M.drops || []).length) + 1, 0)} years</div></div></div>
+      <div class="dgrid pfg"><div class="card dcard wide"><div class="dct"><b>S&amp;P 500, every year</b></div>${hbars(ys.map((y) => ({ label: y, v: M.sp500_by_year[y], text: pct(M.sp500_by_year[y]), tip: `${y}: S&P 500 ${pct(M.sp500_by_year[y])}\nNasdaq 100 ${pct((M.nasdaq_by_year || {})[y])} · TSX 60 ${pct((M.tsx_by_year || {})[y])}\naverage big stock ${pct((M.equal_weight_by_year || {})[y])}` })))}</div>
+      <div class="card dcard"><div class="dct"><b>Big drops and how long they took</b></div>${(M.drops || []).map((d) => `<p class="small"><b class="down">${pct(d.drop_pct, 0)}</b> from ${esc(fmtDate(d.from))} to ${esc(fmtDate(d.low))}<br><span class="muted">${d.recovered ? "back at the old high on " + esc(fmtDate(d.recovered)) : "not back at the old high yet"}</span></p>`).join("")}</div></div>
+      <div class="tbl"><table class="mcards"><thead><tr><th class="l">Year</th><th>S&amp;P 500</th><th>Nasdaq 100</th><th>TSX 60</th><th>Average big stock</th><th class="l">Best sector</th><th class="l">Worst sector</th></tr></thead><tbody>${ys.slice().reverse().map((y) => { const a = sec(y); return `<tr><td class="l c-main"><b>${y}</b></td>${[["S&amp;P 500", M.sp500_by_year], ["Nasdaq 100", M.nasdaq_by_year], ["TSX 60", M.tsx_by_year], ["Average big stock", M.equal_weight_by_year]].map(([l, v]) => `<td data-l="${l}" class="${cls((v || {})[y])}">${pct((v || {})[y])}</td>`).join("")}<td class="l" data-l="Best sector">${a.length ? `${esc(a[0][0])} <span class="${cls(a[0][1])}">${pct(a[0][1], 0)}</span>` : "–"}</td><td class="l" data-l="Worst sector">${a.length ? `${esc(a[a.length - 1][0])} <span class="${cls(a[a.length - 1][1])}">${pct(a[a.length - 1][1], 0)}</span>` : "–"}</td></tr>`; }).join("")}</tbody></table></div>`;
+    return h + reportCards();
   }
 
   function trackPage() {
@@ -942,7 +1000,7 @@
       <div class="stat"><div class="l">Reached target</div><div class="v">${isNum(o.hit_rate) ? pct(o.hit_rate * 100, 0, false) : "–"}</div></div>
       <div class="stat"><div class="l">Beat the market</div><div class="v ${cls(o.avg_excess)}">${isNum(o.avg_excess) ? pct(o.avg_excess) : "–"}</div><div class="l">average, finished picks</div></div></div>`;
     if (!s.n_closed) h += `<div class="card muted">No picks have finished yet. Short-term picks usually finish within 1-4 weeks.</div>`;
-    h += confidenceTable();
+    h += reportCards() + confidenceTable();
     h += `<div class="grid">${statTable("By strategy", s.by_strategy)}${statTable("By list", s.by_tab)}${statTable("By market mood", s.by_regime)}</div>`;
     const L = DATA.learning || {};
     const w = L.weights || {}, reg = (DATA.market || {}).regime;
@@ -952,10 +1010,11 @@
       h += `<h2>What the app has learned</h2><div class="grid"><div class="card"><h3>Trust in each strategy right now</h3><p class="small muted">Market mood: <b>${esc(String(reg).replace("_", " / "))} volatility</b>. 1.0 = neutral; higher = picked more often.</p>
         <table class="mini">${sw.map(([k, v]) => `<tr><td class="l">${esc(k.replace(/_/g, " "))}</td><td><div class="bar" style="min-width:90px"><i style="width:${Math.min(100, (v / 1.8) * 100)}%"></i></div></td><td>${num(v, 2)}</td><td class="muted">${isNum(hr[k]) ? pct(hr[k] * 100, 0, false) + " success" : ""}</td></tr>`).join("")}</table></div>
         <div class="card"><h3>How it learns</h3><ul class="small">
-          <li>Every finished pick updates how much each strategy is trusted, separately for each market mood (rising, falling or sideways; calm or volatile). Recent results count more.</li>
+          <li><b>Every weekend it replays all lists on 10 years of the whole market</b> (see the report card above): success rates, the Steady goal and the verdict on each list are updated, and lists that lag lose their place.</li>
+          <li>Every pick, finished or still running, updates how much each strategy is trusted, separately for each market mood (rising, falling or sideways; calm or volatile). Recent results count more.</li>
           <li>A success model (${L.model ? `trained on ${num(L.model.n, 0)} examples${L.model.n_market ? `, ${num(L.model.n_market, 0)} of them from the whole market in the last 12 months` : ""}; accuracy score ${num(L.model.auc, 2)} where 0.5 = guessing` : "not trained yet"}) re-ranks candidates only once it proves better than guessing on data it never saw. ${L.model && L.model.auc < 0.55 ? "<b>Right now it does not, so it is switched off and has no influence.</b>" : ""}</li>
           <li>Strategy trust also uses what each strategy would have earned across the whole market recently, not only the app's own picks.</li>
-          <li>Targets adjust themselves per list: closer if picks keep running out of time, further if they hit easily.${Object.keys(w.reward_r || {}).length ? " Current target distances (× the risk): " + Object.entries(w.reward_r).map(([k, v]) => esc((PICK_TABS[k] || [k])[0]) + " " + num(v, 2)).join(", ") + "." : ""}</li>
+          <li>Targets of the older lists adjust once at least 30 picks have had their full time.${Object.keys(w.reward_r || {}).length ? " Current target distances (× the risk): " + Object.entries(w.reward_r).map(([k, v]) => esc((PICK_TABS[k] || [k])[0]) + " " + num(v, 2)).join(", ") + "." : ""}</li>
           <li>It started from a ${L.backtest ? L.backtest.years + "-year" : ""} historical test so it did not begin from guesses.</li></ul>
           ${w.updated ? `<p class="small muted">Last updated ${esc(fmtDate(w.updated))}.</p>` : ""}</div></div>`;
     }
@@ -984,7 +1043,7 @@
       if (tr.length) h += `<div class="card"><h3>What is working in the market now</h3><p class="small muted">${esc(MK.factors.note)}</p><table class="mini"><tr><th class="l">Trait</th><th>Last 3 months</th><th>Last 12 months</th></tr>${tr.map((t) => `<tr><td class="l">${esc(t.trait)}</td><td class="${cls(t.ic_3m)}">${t.ic_3m > 0 ? "+" : ""}${num(t.ic_3m, 3)}</td><td class="${cls(t.ic_12m)}">${t.ic_12m > 0 ? "+" : ""}${num(t.ic_12m, 3)}</td></tr>`).join("")}</table></div>`;
     }
     const picks = (TRACK && TRACK.picks) || [];
-    if (picks.length) h += `<h2>All picks</h2><div class="tbl"><table><thead><tr><th class="l">Picked</th><th class="l">Stock</th><th class="l">List</th><th>Entry</th><th>Now / exit</th><th>Return</th><th>vs market</th><th class="l">Status</th></tr></thead><tbody>${picks.slice(0, 300).map((p) => `<tr><td class="l">${esc(fmtDate(p.date))}</td><td class="l"><a class="sym" href="${yahoo(p.symbol)}" target="_blank" rel="noopener">${esc(p.symbol)}</a></td><td class="l">${esc((PICK_TABS[p.tab] || [p.tab])[0])}</td><td>${price(p.entry)}</td><td>${price(p.last_price)}</td><td class="${cls(p.return_pct)}">${pct(p.return_pct)}</td><td class="${cls(p.excess_pct)}">${pct(p.excess_pct)}</td><td class="l">${p.status === "target" ? "✅ target" : p.status === "stop" ? "❌ stopped" : p.status === "expired" ? "⏱ time up" : "open"}</td></tr>`).join("")}</tbody></table></div>`;
+    if (picks.length) h += `<h2>All picks</h2><div class="tbl"><table><thead><tr><th class="l">Picked</th><th class="l">Stock</th><th class="l">List</th><th>Entry</th><th>Now / exit</th><th>Return</th><th>vs market</th><th class="l">Status</th></tr></thead><tbody>${picks.slice(0, 300).map((p) => `<tr><td class="l">${esc(fmtDate(p.date))}</td><td class="l"><a class="sym" href="${yahoo(p.symbol)}" target="_blank" rel="noopener">${esc(p.symbol)}</a></td><td class="l">${esc((PICK_TABS[p.tab] || [p.tab])[0])}</td><td>${price(p.fill_price ?? p.entry)}</td><td>${price(p.last_price)}</td><td class="${cls(p.return_pct)}">${pct(p.return_pct)}</td><td class="${cls(p.excess_pct)}">${pct(p.excess_pct)}</td><td class="l">${p.status === "target" ? "✅ target" : p.status === "stop" ? "❌ stopped" : p.status === "expired" ? "⏱ time up" : "open"}</td></tr>`).join("")}</tbody></table></div>`;
     const bt = DATA.learning && DATA.learning.backtest;
     if (bt && bt.by_strategy) h += `<details class="card"><summary><b>Historical test</b> (${bt.n_trades} simulated trades, ${bt.years} years)</summary><p class="small muted">${esc(bt.note)}</p><table class="mini"><tr><th class="l">Strategy</th><th>Trades</th><th>Hit target</th><th>Avg return</th></tr>${Object.entries(bt.by_strategy).map(([k, v]) => `<tr><td class="l">${esc(k.replace(/_/g, " "))}</td><td>${v.n}</td><td>${pct(v.target_rate * 100, 0, false)}</td><td class="${cls(v.avg_return_pct)}">${pct(v.avg_return_pct)}</td></tr>`).join("")}</table></details>`;
     return h;
@@ -1313,7 +1372,7 @@
 
   // ------------------------------------------------------------------ shell
   function render() {
-    const fn = { dash: dashPage, analyze: analyzePage, admin: adminPage, today: todayPage, picks: picksPage, done: donePage, mine: minePage, app: appPage, market: marketPage, themes: themesPage, history: historyPage, track: trackPage }[page] || todayPage;
+    const fn = { dash: dashPage, analyze: analyzePage, admin: adminPage, today: todayPage, picks: picksPage, done: donePage, mine: minePage, app: appPage, market: marketPage, decade: decadePage, themes: themesPage, history: historyPage, track: trackPage }[page] || todayPage;
     const grp = GROUPS.find((g) => g[0] === groupOf(page));
     const sub = grp[2].length > 1 ? `<div class="subnav" role="tablist">${grp[2].map(([k, l]) => `<button role="tab" data-go="${k}" aria-selected="${k === page}">${l}</button>`).join("")}</div>` : "";
     $("#main").innerHTML = sub + fn();
@@ -1362,6 +1421,7 @@
     $$("[data-run]").forEach((b) => (b.onclick = () => {
       const k = b.dataset.run;
       if (k === "scan") adminRun("scan.yml", { force_backtest: "false" }, "Full market scan");
+      if (k === "learn") adminRun("learn.yml", {}, "10-year learning");
       if (k === "backtest") adminRun("scan.yml", { force_backtest: "true" }, "Full scan + history test");
       if (k === "watch") adminRun("watch.yml", {}, "Price check");
       if (k === "publish") adminRun("deploy.yml", {}, "Republish");
@@ -1437,12 +1497,20 @@
     if (!isNum(now) || !isNum(entry) || !isNum(target) || !isNum(stop)) return ["", "No active plan for this stock."];
     const R = entry - stop, gainR = R > 0 ? (now - entry) / R : 0, chg = (now / entry - 1) * 100;
     const today = new Date().toISOString().slice(0, 10);
+    const tb = p && p.tab, patient = (own && own.exit_rule === "plan") || tb === "steady" || tb === "leaders";
+    if (patient && now < target && now > stop) {
+      const late = p && p.until && p.until < today;
+      if (late) return ["warn", "The plan's 12 months are over without reaching the goal. Sell and use the money for a new pick."];
+      if (!own && now > entry * 1.05) return ["warn", `The price is already ${pct(chg)} above the buying price, so much of the plan's gain is gone. Look for a fresher pick.`];
+      if (!own && Math.abs(chg) <= 3) return ["good", `Still buyable: the price is close to the plan's buying price (${price(entry)}). Sell at ${price(target)}, stop at ${price(stop)}, and be patient: most picks need days to a few months.`];
+      return [chg >= 0 ? "good" : "", `Hold (${pct(chg)} so far). The tested plan is simple: sell at ${price(target)}, at ${price(stop)}, or after 12 months. ${chg < -5 ? "Dips like this are normal: selling early turned many later winners into losses in the 10-year test." : "No need to act before that."}`];
+    }
     if (now >= target * 0.98) return ["good", `At or near the target (${price(target)}). Consider taking profit, or raise the stop to lock in most of the ${pct(chg)} gain.`];
     if (now <= stop * 1.02) return ["bad", `Close to the stop-loss (${price(stop)}). Be ready to exit if it closes below it. That is what the stop is for.`];
     if (p && p.until && p.until < today) return ["warn", "The planned holding period has ended without reaching the target. Reassess or exit."];
     if (isNum(t.dist_sma50) && t.dist_sma50 < 0 && now < entry && p && /momentum|breakout|earnings/.test(p.strategy || ""))
       return ["warn", "The upward trend is weakening (price fell below its 50-day average and below the entry). Consider exiting early or tightening the stop."];
-    if (gainR >= 1) return ["good", `Working well (${pct(chg)}). Hold, and consider moving the stop up to the entry price (${price(entry)}) so this trade can no longer turn into a loss.`];
+    if (gainR >= 1) return ["good", `Working well (${pct(chg)}). Hold until the target (${price(target)}) or the stop (${price(stop)}).`];
     const stage = dipStage(ctx);
     if (!own && stage && stage !== "Buy signal")
       return ["warn", `Watch only for now: this dip has not confirmed a turn yet (stage: ${stage}). Being a little above the planned entry is not enough: wait for the "Buy signal" stage (a strong up day on heavy volume, back above its short-term averages) before buying. Planned entry ${price(entry)}, stop ${price(stop)}. The stage is re-checked at every morning scan.`];
@@ -1554,14 +1622,14 @@
     let [acls, atext] = advice(ctx, det);
     const since = own ? (own.buy_time || "").slice(0, 10) : p && p.picked;
     const [trail, tnote] = trailFor(entry, own && own.stop0 ? own.stop0 : stop, highSince(det, since));
-    const showTrail = isNum(trail) && isNum(stop) && trail > stop * 1.0005 && !(p && ["target", "stop", "expired"].includes(p.status));
+    const showTrail = own && own.stop_note && own.exit_rule !== "plan" && isNum(trail) && isNum(stop) && trail > stop * 1.0005 && !(p && ["target", "stop", "expired"].includes(p.status));
     if (showTrail) atext += ` Suggested stop now: ${price(trail)} (raised from ${price(stop)}; ${tnote}). A stop that only moves up locks in gains.`;
     if (own && own.stop_note && own.stop0 && isNum(own.stop) && own.stop > own.stop0) atext += ` The app already raised this position's stop to ${price(own.stop)} (${own.stop_note}).`;
     let h = `<div class="sheet-h"><div><span class="sym">${esc(sym)}</span> <span class="nm" style="display:inline">${esc(r.name || (p && p.name) || (an && an.name) || "")}</span>
         <div class="nm">${esc(r.sector || "")}${watchOnly ? ` · Dip &amp; Reversal <b>watch list</b> since ${esc(fmtDate(flagged))} <span class="badge ${stage === "Setting up" ? "warn" : ""}">${esc(stage)}</span>` : p ? " · " + esc((PICK_TABS[p.tab] || [p.tab])[0]) + " pick from " + esc(fmtDate(p.picked)) : ""}${own ? " · in " + (ctx.mine ? "your portfolio" : "the app's test portfolio") : ""}</div></div>
         <button class="btn sm ghost" data-close>✕</button></div>
       <div class="levels"><div><span>Price now</span><b>${c}${price(now)}</b>${lp.when ? `<i class="muted">${esc(lp.when)}</i>` : ""}</div>
-        <div><span>${own ? "Bought at" : watchOnly ? "Planned entry (not bought)" : "Price when picked"}</span><b>${c}${price(entry)}</b>${isNum(now) && isNum(entry) ? `<i class="${cls(now - entry)}">${pct((now / entry - 1) * 100)}${watchOnly ? " vs plan" : ""}</i>` : ""}</div>
+        <div><span>${own ? "Bought at" : watchOnly ? "Planned entry (not bought)" : p && p.filled ? "Buying price (next open)" : "Price when picked"}</span><b>${c}${price(entry)}</b>${isNum(now) && isNum(entry) ? `<i class="${cls(now - entry)}">${pct((now / entry - 1) * 100)}${watchOnly ? " vs plan" : ""}</i>` : ""}</div>
         ${isNum(target) || isNum(stop) ? `<div><span>Target</span><b class="up">${price(target)}</b>${isNum(target) && isNum(now) ? `<i class="up">${pct((target / now - 1) * 100, 0)} from here</i>` : ""}<span style="margin-top:4px">Stop</span><b class="down">${price(stop)}</b></div>` : `<div><span>Target / stop</span><b class="muted">none set</b></div>`}</div>
       <div class="advice ${acls}"><b>What to do now:</b> ${esc(atext)}</div>${updateBox(p && p.update)}`;
     const lines = [{ v: entry, c: "var(--accent)", t: "entry" }, { v: target, c: "var(--good)", t: "target" }, { v: stop, c: "var(--bad)", t: "stop" }];
@@ -1574,7 +1642,7 @@
     const why = r.reason || (p && p.reason) || (p && REASONS && REASONS[p.id] && REASONS[p.id].reason) || (an && an.verdict_text);
     if (why || p) h += `<h3>${watchOnly ? "Why it is on the watch list" : "Why it was picked"}</h3><p>${esc(why || "This pick's detailed reasons are no longer stored. Run a fresh analysis below.")}</p>`;
     else if (ctx.mine) h += `<h3>Why it is here</h3><p>You added it to your portfolio yourself on ${esc(fmtDate(ctx.mine.buy_time))}. It is not on the scanner's current lists; tap "Run a fresh full analysis" for the scanner's view.</p>`;
-    if (r.strategy_label || (p && p.strategy)) h += `<p class="small muted">Strategy: ${esc(r.strategy_label || String(p.strategy).replace(/_/g, " "))}${isNum((p && p.confidence) || r.confidence) ? ` · confidence ${(p && p.confidence) || r.confidence}%` : ""}${r.hold ? ` · planned hold ${esc(r.hold)}` : ""}${p && p.until ? ` (until ${esc(fmtDate(p.until))})` : ""}</p>`;
+    if (r.strategy_label || (p && p.strategy)) h += `<p class="small muted">Strategy: ${esc(r.strategy_label || String(p.strategy).replace(/_/g, " "))}${isNum((p && p.confidence) || r.confidence) ? ` · chance to win ${(p && p.confidence) || r.confidence}% (10-year test)` : ""}${r.hold ? ` · planned hold ${esc(r.hold)}` : ""}${p && p.until ? ` (until ${esc(fmtDate(p.until))})` : ""}</p>`;
     if ((r.warnings || []).length) h += `<ul class="warns">${r.warnings.map((w) => `<li>⚠ ${esc(w)}</li>`).join("")}</ul>`;
     if (isNum(r.sector_rank) || isNum(r.trend_fit)) h += `<p class="small muted">${isNum(r.sector_rank) ? `Sector strength: ${r.sector_rank >= 0.75 ? "one of the strongest" : r.sector_rank <= 0.25 ? "one of the weakest" : "middle of the pack"} (${esc(r.sector_etf || "")}, ${num(r.sector_rank * 100, 0)}/100). ` : ""}${isNum(r.trend_fit) ? `Fit with what is working in the market now: ${num(r.trend_fit * 100, 0)}/100.` : ""}</p>`;
     const tt0 = themeTag(sym);
@@ -1683,10 +1751,10 @@
   async function load() {
     try {
       const bust = "?t=" + Date.now();
-      const res = await Promise.all(["latest", "track_record", "portfolio", "daily_reports", "watch", "event_history", "health", "market_history", "themes", "pick_reasons", "pick_updates"].map((f) => fetch(`data/${f}.json` + bust)));
+      const res = await Promise.all(["latest", "track_record", "portfolio", "daily_reports", "watch", "event_history", "health", "market_history", "themes", "pick_reasons", "pick_updates", "learning10"].map((f) => fetch(`data/${f}.json` + bust)));
       if (!res[0].ok) throw new Error("latest.json " + res[0].status);
       DATA = await res[0].json();
-      [TRACK, PF, REPORTS, WATCH, EVH, HEALTH, MHIST, THEMES, REASONS, UPDATES] = await Promise.all(res.slice(1).map((r) => (r.ok ? r.json().catch(() => null) : null)));
+      [TRACK, PF, REPORTS, WATCH, EVH, HEALTH, MHIST, THEMES, REASONS, UPDATES, L10] = await Promise.all(res.slice(1).map((r) => (r.ok ? r.json().catch(() => null) : null)));
     } catch (e) {
       $("#main").innerHTML = `<div class="card">No results yet. They appear after the first scan runs.<br><span class="muted small">${esc(e.message)}</span></div>`;
       $("#meta").textContent = "";
@@ -1696,7 +1764,7 @@
       const p = localStorage.getItem("page");
       if (p && PAGES.some(([k]) => k === p)) { page = p; LAST[groupOf(p)] = p; }
       const f = JSON.parse(localStorage.getItem("pickFilters") || "null");
-      if (f && typeof f === "object") F = { ...F_DEFAULT, ...f };
+      if (f && typeof f === "object" && f.v === F_DEFAULT.v) F = { ...F_DEFAULT, ...f };
     } catch (e) { /* ignore */ }
     header();
     setupTips();

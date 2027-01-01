@@ -6,8 +6,18 @@ on your phone and your computer.
 
 For each pick you get the **entry price, target (exit) price, stop-loss, estimated upside %, risk/reward,
 a confidence score, a suggested holding period, a suggested position size, and a short plain-English reason**.
-It also **learns from its own past picks**: every pick is tracked until it hits its target or stop, and the
-results change how much it trusts each strategy.
+It also **learns every weekend from 10 years of the whole market**: every list is replayed week by week on ~4,600
+stocks, lists that lag are demoted to "experimental", and every live pick is tracked until it ends.
+
+| List | 10-year test (2017-2026, bought at the next open, costs included) |
+|---|---|
+| ⭐ **Steady** – calm, large companies in a long uptrend after a 3-8% dip. Sell at +5%, stop -20%, up to 12 months | **about 9 of 10 picks won**, +2.4% per pick; the rare loser costs about 19% |
+| 🚀 **Leaders** – the smoothest strong uptrends among the 300 most traded stocks. Sell at +25%, stop -25% | **about 2 of 3 won**, +7% per pick |
+| ETFs | about 2 of 3 won, but a simple S&P 500 fund did better |
+| 🧪 Experimental – the older lists (breakouts, after-earnings jumps, dips, turnarounds, penny stocks...) | 36-44% won, behind the market |
+
+An account holding 10 Steady + 10 Leaders would have made about 12-13% a year with a worst drop of about 27%
+(S&P 500: 14% a year, worst drop 34%). High hit rate does not mean market-beating returns.
 
 > ⚠️ **Not financial advice.** This is an educational research tool. Targets, stops and confidence scores are
 > estimates based on historical data and can be wrong. Do your own research and never risk money you can't
@@ -17,7 +27,8 @@ results change how much it trusts each strategy.
 
 ## How it runs (nothing to install)
 
-* **Full market scan** (all ~15,000 US + Canadian listings): **Monday and Thursday, ~5:15 PM Eastern**.
+* **Full market scan** (all ~15,000 US + Canadian listings): **every weekday before the open** (change it in the Admin tab); market holidays are skipped.
+* **10-year learning** (`learn.yml`): every Saturday, about 30 minutes.
 * **Daily watch**, every weekday at **pre-market (~8 AM), midday, after the close (~4:30 PM) and after-hours
   (~7:30 PM)**: checks every open pick and the paper portfolio at real prices (including pre-market and
   after-hours moves), evaluates targets/stops, refreshes the global risk dashboard and writes a plain-English
@@ -76,11 +87,10 @@ From then on it runs by itself every weekday. You can press **Run workflow** any
 
 ## Paper trading (pretend money, real prices)
 
-The paper portfolio starts with **C$100,000** of pretend cash. After each full scan the app "buys" **C$5,000**
-of its top 2 picks in Short, Medium, Long and ETFs (plus up to 2 Dip "Buy signals") at the real price, and
-"sells" each one at its target, its stop or when its holding period ends. US stocks are converted to C$ at the
-real exchange rate. It started with a manual buy of **C$5,000 of AAPL** on 2026-12-15 at US$329.80, held
-with no automatic sell.
+There are two separate pots of **C$100,000** pretend cash: yours, and the app's own test portfolio. The test portfolio
+buys only from the proven lists, **C$5,000** each, up to 3 Steady and 2 Leaders picks a week (10 + 10 places), and sells
+each one at its goal, its stop or after 12 months. US stocks are converted to C$ at the real exchange rate; stock splits
+are applied automatically.
 
 **To make your own paper trade from the web page** (one-time setup per browser/phone):
 1. On github.com click your photo (top right) → **Settings** → **Developer settings** (bottom of the left menu)
@@ -105,20 +115,21 @@ You can also trade without the page: open `https://github.com/techgorb/Stock-Sca
 | Tab | What it shows |
 |---|---|
 | **Today** | Plain-English summary of each daily check: market moves, gains and losses, trades, alerts |
-| **Picks** | A sortable, filterable table of every pick still running (from all scans): date picked, price then, price now, % since picked, target, stop, confidence, end of holding period. Lists: Short, Medium, Long, ETFs (with what each fund holds), Speculative, Dip & Reversal. Tap a row for details, **+ Add** to track it |
+| **Picks** | A sortable, filterable table of every pick still running (from all scans): date picked, price then, price now, % since picked, target, stop, confidence, end of holding period. Proven lists first (Steady, Leaders), then ETFs and the experimental lists. Tap a row for details, **+ Add** to track it |
 | **Finished Picks** | Picks that reached their target, hit their stop or ran out of time, with a plain summary (e.g. "10 finished: 7 did what we hoped, 2 barely moved, 1 big loss") per period and per list |
 | **My Portfolio** | Only the stocks **you** add (pretend money, real prices, in C$) |
-| **App's Test Portfolio** | The app's own pretend trades: it buys C$5,000 of its top picks after each scan to test itself honestly. Not your money or your choices |
+| **App's Test Portfolio** | The app's own pretend trades: it buys C$5,000 of its proven picks, a few each week, to test itself honestly. Not your money or your choices |
 | **Analyze a Stock** | Type any ticker (e.g. IONQ, SHOP.TO, QQQ): the app runs its full analysis and gives a verdict (Buy candidate / Watch / Avoid), a plan per time horizon with entry, target and stop, and plain-English findings. Takes 2-4 minutes |
 | **Market** | Risk score, trend, world markets, currencies, commodities, rates, sector ranking, upcoming events, data-source status |
 | **Track Record** | Every pick followed to its target, stop or time limit, compared with the market; what the app has learned |
 | **⚙ Admin** | Run a full scan or price check now, choose the scan days and time, switch daily checks on/off, pause everything, see recent runs. API keys are NOT managed here; they stay in GitHub Secrets |
 
-* **Entry** – the price the idea is based on (last close). If the price has moved a lot since, re-check.
+* **Bought at** – results count from the opening price of the next trading day, the price you could really have paid.
+  A pick that opens past its target or stop is never counted as bought.
 * **Target** – where to consider taking profit. **Stop** – where to exit if wrong.
 * **R/R** – reward ÷ risk. 2.0 means the target is twice as far as the stop.
-* **Confidence** – estimated chance of reaching the target before the stop, learned from the scanner's own
-  results and the backtest. 50% with a 2.0 R/R is a good bet over many trades; no single pick is certain.
+* **Chance to win** – the share of similar picks that ended as winners in the 10-year test, in the current kind of
+  market. It is the same for all picks of a list, because nothing tested could tell the winners from the losers inside a list.
 * **Size** – suggested % of your account so that hitting the stop costs about 1% of your account. Smaller
   when market risk is high.
 * **⚠ warnings** – earnings coming up, accounting red flags (Beneish M-score), dilution, crowding, sensitivity
@@ -139,7 +150,7 @@ You can also trade without the page: open `https://github.com/techgorb/Stock-Sca
    high-yield credit spreads (FRED), geopolitical risk index, Fed/CPI/jobs calendar → market **regime**
    (bull/bear/sideways × low/high volatility) and a **risk score**. Each stock's sensitivity (beta) to the
    market, its sector, China, oil, the dollar, rates and copper is measured; after a shock, exposed names are
-   demoted and given tighter stops.
+   demoted.
 4. **Breadth & sectors** – % of stocks above their 50/200-day averages, advance/decline, new highs/lows,
    ranking of 11 US sectors and TSX sector ETFs, business-cycle phase.
 5. **Pass 2 (top ~350 candidates)** – fundamentals (P/E, forward P/E, PEG, P/B, EV/EBITDA, growth, margins,
@@ -148,15 +159,16 @@ You can also trade without the page: open `https://github.com/techgorb/Stock-Sca
    SEC Form 4), short volume (FINRA), put/call ratios, earnings dates, and **smart money** (13F-based
    institutional holder changes, mutual-fund holders, insider buying, quiet accumulation footprints,
    crowding warnings).
-6. **Strategy ensemble** – momentum breakout, post-earnings drift, oversold quality bounce, 12-1 month
-   momentum, estimate revisions + insider buying, quality + value, low-volatility defensive. Their weights are
-   learned **per market regime**.
+6. **Proven lists** (`proven.py`) – Steady and Leaders, chosen from every liquid stock with at least a year of history
+   by rules that passed the 10-year test. **Experimental strategies** – momentum breakout, post-earnings drift, oversold
+   bounce, 12-1 month momentum, estimate revisions + insider buying, quality + value, low volatility, dips, turnarounds.
 7. **Portfolio sanity** – max 3 picks per sector per tab, no two highly correlated picks, liquidity checks,
    volatility-based position size.
-8. **Learning** – every pick is stored in `data/picks_history.csv` and checked on each run (target hit /
-   stop hit / expired, return vs. SPY or the TSX). Strategy and factor weights are updated with a Bayesian,
-   time-decayed hit rate, and a gradient-boosting model estimates each pick's chance of success. It was
-   bootstrapped with a 6-year walk-forward backtest on price data so it does not start from guesses.
+8. **Learning** – every Saturday `learn10.py` replays all lists on 10+ years of prices of every US and Canadian stock
+   with the same code as the live scan (next-day open, costs, no peeking) and writes `data/learning10.json`: success
+   rates per market mood, the Steady goal (the biggest one ~9 of 10 picks reached) and each list's verdict. Live picks
+   are stored in `data/picks_history.csv` and scored every day; published picks are never removed. Limits: only stocks
+   still listed today are known (flatters results a little), and news / fundamentals cannot be tested this way.
 
 ### Data sources (all free)
 Yahoo Finance (via `yfinance`), Nasdaq Trader, TSX, SEC EDGAR, FRED, FINRA, Finnhub, Financial Modeling Prep,
@@ -175,7 +187,7 @@ Quick test on a small sample: `MAX_TICKERS=500 python -m scanner.run --skip-back
 ### Repository layout
 ```
 scanner/      Python code (universe, prices, indicators, macro, breadth, fundamentals, events,
-              strategies, dip, portfolio, learning, backtest, run)
+              proven, strategies, dip, portfolio, learning, learn10, backtest, run)
 docs/         the dashboard (static HTML/CSS/JS)
 data/         results written by the scheduled runs (latest.json, track_record.json,
               picks_history.csv, weights.json, backtest_summary.json)

@@ -42,13 +42,11 @@ def _f(v, d=2, sign=True):
     return f"{v:+.{d}f}" if sign else f"{v:.{d}f}"
 
 
-def rotate_stale(pf: dict, latest: dict, quotes: dict, today: date) -> list[str]:
-    """Make room for the new scan's picks: sell test positions whose stock is in none of the current lists,
-    has had its minimum time (paper.ROTATE_AFTER_DAYS) and is not working. Winners are kept."""
-    current = {r["symbol"] for rows in latest.get("tabs", {}).values() for r in rows}
+def rotate_stale(pf: dict, quotes: dict, today: date) -> list[str]:
+    """Make room for the proven lists: sell test positions from the older, lagging lists that are not working. Winners are kept."""
     cands = []
     for pos in pf["positions"]:
-        if pos.get("source") != "auto" or pos["symbol"] in current:
+        if pos.get("source") != "auto" or pos.get("tab") in paper.AUTO_SLOTS:
             continue
         q = quotes.get(pos["symbol"])
         if not q or not q.get("price"):
@@ -59,15 +57,15 @@ def rotate_stale(pf: dict, latest: dict, quotes: dict, today: date) -> list[str]
             continue
         gain = (q["price"] / pos["buy_price"] - 1) * 100 if pos.get("buy_price") else 0.0
         raised = pos.get("stop0") and pos.get("stop") and pos["stop"] > pos["stop0"] + 1e-9
-        if held >= paper.ROTATE_AFTER_DAYS.get(pos.get("tab"), 14) and gain < paper.ROTATE_KEEP_GAIN_PCT and not raised and not pos.get("half_taken"):
+        if held >= paper.ROTATE_AFTER_DAYS and gain < paper.ROTATE_KEEP_GAIN_PCT and not raised and not pos.get("half_taken"):
             cands.append((gain, held, pos))
     notes = []
     for gain, held, pos in sorted(cands, key=lambda c: c[0])[:paper.ROTATE_MAX_PER_SCAN]:   # weakest first
-        why = f"left the app's lists and was not working after {held} days"
+        why = f"from an older list that lags in the 10-year test, and not working after {held} days"
         tr = paper.sell(pf, pos, quotes, why)
         if tr:
             notes.append(f"SOLD {pos['symbol']} ({why}): {'gain' if tr['pnl_cad'] >= 0 else 'loss'} of C${abs(tr['pnl_cad']):,.0f} "
-                         f"({_f(tr['pnl_pct'], 1)}%). The money goes to new picks.")
+                         f"({_f(tr['pnl_pct'], 1)}%). The money goes to the proven lists.")
     return notes
 
 
@@ -84,7 +82,8 @@ def auto_trade(pf: dict, latest: dict, quotes: dict) -> list[str]:
         # trailing stop: break-even after +1R, then 1.5R below the highest price once +2R (never moves down)
         stop0 = pos.setdefault("stop0", pos.get("stop"))
         pos["high"] = max(pos.get("high") or pos["buy_price"], px)
-        if stop0:
+        planned = pos.get("exit_rule") == "plan"            # proven lists: sell everything at the goal, the stop or the time limit
+        if stop0 and not planned:
             new_stop, note = trailing_stop(pos["buy_price"], stop0, pos["high"])
             if note and new_stop > (pos.get("stop") or 0) + 1e-9:
                 notes.append(f"Raised the stop on {pos['symbol']} to {new_stop:.2f}: {note}.")
@@ -94,6 +93,8 @@ def auto_trade(pf: dict, latest: dict, quotes: dict) -> list[str]:
         if pos.get("stop") and px <= pos["stop"]:
             trailed = stop0 and pos["stop"] > stop0
             why = f"hit {'trailing ' if trailed else ''}stop ({pos['stop']:.2f})"
+        elif planned and pos.get("target") and px >= pos["target"]:
+            why = f"reached its goal ({pos['target']:.2f})"
         elif pos.get("target") and px >= pos["target"] and not pos.get("half_taken"):
             # take half the profit at the target, let the rest run with the trailing stop
             tr = paper.sell(pf, pos, quotes, f"took half profit at target ({pos['target']:.2f})", qty=pos["qty"] / 2)
@@ -114,35 +115,42 @@ def auto_trade(pf: dict, latest: dict, quotes: dict) -> list[str]:
     # entries after each new full scan
     gen = latest.get("generated")
     if gen and gen != pf.get("last_auto_scan"):
-        notes += rotate_stale(pf, latest, quotes, today)
+        notes += rotate_stale(pf, quotes, today)
         held = {p["symbol"] for p in pf["positions"]}
-        for tab, n in paper.AUTO_PER_TAB.items():
-            rows = latest.get("tabs", {}).get(tab, [])
-            if tab == "dip":
-                rows = [r for r in rows if r.get("stage") == "Buy signal" and not r.get("warnings")]
-            bought = 0
-            for r in rows:
-                if bought >= n:
+        week_ago = (today - timedelta(days=6)).isoformat()
+        for tab, per_week in paper.AUTO_PER_WEEK.items():
+            auto = [p for p in pf["positions"] if p.get("source") == "auto"]
+            bought = sum(1 for p in auto if p.get("tab") == tab and str(p.get("buy_time", ""))[:10] >= week_ago)
+            n_tab = sum(1 for p in auto if p.get("tab") == tab)
+            for r in latest.get("tabs", {}).get(tab, []):
+                if bought >= per_week or n_tab >= paper.AUTO_SLOTS[tab]:
                     break
                 s = r["symbol"]
-                if s in held or any("earnings within" in w for w in r.get("warnings", [])):
+                if s in held:
                     continue
                 n_open = sum(1 for p in pf["positions"] if p.get("source") == "auto")
                 if n_open >= paper.MAX_AUTO_OPEN or paper.cash(pf, "auto") < paper.POSITION_CAD:
                     notes.append(f"App's test portfolio is full ({n_open} positions); new picks are bought only after others are sold.")
                     break
+                q = quotes.get(s) or {}
+                if not q.get("price") or not r.get("price"):
+                    continue
+                k = float(q["price"]) / float(r["price"])             # the plan is a % of the price really paid
+                if not 0.95 <= k <= 1.05:
+                    notes.append(f"Did not buy {s}: its price moved {100 * (k - 1):+.0f}% since the scan.")
+                    continue
                 b = "XIU.TO" if paper.is_cad(s) else "SPY"
-                hold_days = int(r.get("hold_days") or 20)
-                pos = paper.buy(pf, s, paper.POSITION_CAD, quotes, source="auto", tab=tab, strategy=r.get("strategy"),
-                                target=r.get("target"), stop=r.get("stop"),
-                                hold_until=(today + timedelta(days=int(hold_days * 1.45))).isoformat(),
+                pos = paper.buy(pf, s, paper.POSITION_CAD, quotes, source="auto", tab=tab, strategy=r.get("strategy"), exit_rule="plan",
+                                target=round(r["target"] * k, 4), stop=round(r["stop"] * k, 4),
+                                hold_until=(today + timedelta(days=int(int(r.get("hold_days") or 252) * 1.45))).isoformat(),
                                 reason=f"{tab} pick: {r.get('reason', '')[:160]}",
                                 bench_at_buy=quotes.get(b, {}).get("price"))
                 if pos:
                     held.add(s)
                     bought += 1
-                    notes.append(f"BOUGHT {s} (C$5,000, {tab} pick, {r.get('strategy_label') or r.get('strategy')}) at "
-                                 f"{pos['buy_price']:.2f} {pos['currency']}; target {r.get('target')}, stop {r.get('stop')}.")
+                    n_tab += 1
+                    notes.append(f"BOUGHT {s} (C$5,000, {r.get('strategy_label') or tab}) at {pos['buy_price']:.2f} {pos['currency']}; "
+                                 f"goal {pos['target']:.2f}, stop {pos['stop']:.2f}.")
         pf["last_auto_scan"] = gen
     return notes
 
@@ -162,8 +170,11 @@ def evaluate_picks() -> tuple[pd.DataFrame, list[str]]:
     before = hist_before.set_index("id")["status"]
     for _, r in hist.iterrows():
         if before.get(r.id) == "open" and r.status != "open":
+            if r.status == "skipped":
+                notes.append(f"{r.symbol} ({r.tab}, picked {r.date}) was not bought: it opened at {r.fill_price}, already past its target or stop.")
+                continue
             if r.status == "target":
-                word = "reached its TARGET (half sold there, the rest later at its trailing stop or time limit)"
+                word = "reached its TARGET"
             elif r.status == "stop" and (r.return_pct or 0) >= 0:
                 word = "was sold at its raised stop (it had moved up first, so the gain was protected)"
             else:
@@ -233,14 +244,17 @@ def build_report(pf_sum: dict, prev: dict | None, quotes: dict, hist: pd.DataFra
     lines["picks"] += pick_notes
     op = hist[(hist.status == "open") & hist.return_pct.notna()]
     if len(op):
-        lines["picks"].append(f"{len(op)} open picks: average {_f(op.return_pct.mean(), 1)}% since picked, "
-                              f"{_f(op.excess_pct.mean(), 1)}% vs market; {int((op.return_pct > 0).sum())} in profit.")
+        new = op.tab.isin(paper.AUTO_SLOTS)
+        for name, g in (("picks on the proven lists (Steady, Leaders)", op[new]), ("older and experimental picks", op[~new])):
+            if len(g):
+                lines["picks"].append(f"{len(g)} open {name}: average {_f(g.return_pct.mean(), 1)}% since bought, "
+                                      f"{_f(g.excess_pct.mean(), 1)}% vs market; {int((g.return_pct > 0).sum())} in profit.")
         uniq = op.drop_duplicates("symbol")
         best, worst = uniq.nlargest(3, "return_pct"), uniq.nsmallest(3, "return_pct")
         lines["picks"].append("Best open picks: " + ", ".join(f"{r.symbol} {_f(r.return_pct, 1)}%" for r in best.itertuples()) + ".")
         lines["picks"].append("Weakest open picks: " + ", ".join(f"{r.symbol} {_f(r.return_pct, 1)}%" for r in worst.itertuples()) + ".")
     # big extended-hours moves among open picks
-    for s in set(op.symbol) if len(op) else []:
+    for s in set(op[op.tab.isin(paper.AUTO_SLOTS)].symbol) if len(op) else []:
         q = quotes.get(s, {})
         if q.get("ext_move_pct") is not None and abs(q["ext_move_pct"]) >= 4 and q.get("session") != "regular":
             lines["alerts"].append(f"Pick {s} moved {_f(q['ext_move_pct'], 1)}% in {q['session']} trading.")
@@ -280,7 +294,7 @@ def run() -> dict:
     quotes = paper.live_quotes(sorted(watch_syms | set(BENCH) | set(US_SECTORS)))
     log.info("Live quotes for %d symbols", len(quotes))
     # 3) paper trading
-    trade_notes = paper.apply_pending(pf, quotes) + paper.fill_orders(pf, quotes) + auto_trade(pf, latest, quotes)
+    trade_notes = paper.apply_splits(pf, quotes) + paper.apply_pending(pf, quotes) + paper.fill_orders(pf, quotes) + auto_trade(pf, latest, quotes)
     pf_sum = paper.mark_to_market(pf, quotes, quotes)
     pf["summary"] = pf_sum
     pf.setdefault("equity_history", []).append({"time": pf_sum["as_of"], "total_cad": pf_sum["total_cad"],
@@ -344,7 +358,12 @@ def run() -> dict:
     try:
         from . import pick_updates
         pu = pick_updates.build(hist, quotes, _load(DATA_DIR / "themes.json", {}))
-        for v in pu["updates"].values():
+        # alerts only for what matters: your holdings and the picks of the proven lists (the notes themselves cover every pick)
+        tab_of = dict(zip(hist.id, hist.tab))
+        held = {p["symbol"] for p in pf["positions"]}
+        for pid, v in pu["updates"].items():
+            if tab_of.get(pid) not in paper.AUTO_SLOTS and v["symbol"] not in held:
+                continue
             if v["level"] == "warn" or (v["level"] == "watch" and len(update_lines) < 8):
                 update_lines.append(f"{v['symbol']}: {v['text']}")
     except Exception as e:

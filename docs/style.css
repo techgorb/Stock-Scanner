@@ -261,3 +261,10 @@ details.tview{margin-top:8px;font-size:13px}details.tview summary{cursor:pointer
 #tip{position:fixed;z-index:50;pointer-events:none;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:12.5px;line-height:1.45;white-space:pre-line;box-shadow:0 4px 16px rgba(0,0,0,.15);max-width:300px}
 #tip i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
 #tip div{white-space:nowrap}
+/* proven vs experimental lists */
+.chips.sub2{margin-top:-4px;padding-left:10px;border-left:3px solid var(--line)}.chips.sub2 .chip{font-size:12.5px;padding:4px 10px}
+.chip.ghosty{border-style:dashed}
+.tested{margin:-4px 0 12px;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,var(--good) 8%,var(--card));border:1px solid var(--line);max-width:980px}
+.tested.lagging{background:color-mix(in srgb,var(--bad) 7%,var(--card))}
+.tested>div+div{margin-top:5px}
+@media (max-width:700px){table.mini{display:block;overflow-x:auto;max-width:100%}table.mini td,table.mini th{white-space:normal}}

@@ -101,6 +101,38 @@ def verdict(best: float, warnings: list[str], trend_up: bool) -> tuple[str, str]
     return "Avoid for now", "The checks do not support buying at the moment."
 
 
+def proven_verdict(sym: str, close: float, old: str, old_text: str, warnings: list[str]) -> tuple[str, str, dict | None]:
+    """The verdict follows the two lists that passed the 10-year test. The older strategies lag the market, so a good score
+    there is no longer enough to call a stock a buy candidate."""
+    from . import proven
+    try:
+        st = json.loads(proven.STANDING_FILE.read_text())
+    except (OSError, ValueError):
+        return old, old_text, None
+    learned = proven.load()
+    x = st.get("stocks", {}).get(sym)
+    info = {"date": st.get("date"), "steady": x[0] if x else None, "below_high_pct": x[1] if x else None, "leader_rank": x[2] if x else None}
+    flags = [w for w in warnings if any(k in w for k in ("manipulation", "company-specific"))]
+    if flags:
+        return "Avoid for now", f"A red flag keeps it off the buy list: {'; '.join(flags)}.", info
+    def plan(tab):
+        p = proven.plan(tab, learned)
+        return (f"Tested plan: buy around {close:.2f}, sell at {close * (1 + p['goal']):.2f} ({100 * p['goal']:+.0f}%), stop at {close * (1 - p['stop']):.2f} "
+                f"(-{100 * p['stop']:.0f}%), up to 12 months; about {round(100 * proven.success_rate(tab, None, learned))}% of such picks ended as winners in the 10-year test.")
+    if x and x[0] is not None and x[0] >= 80 and 3 <= x[1] <= 8:
+        return "Buy candidate", f"It fits the Steady list today: a calm, large company in a long uptrend, {x[1]:.0f}% below its recent high. {plan('steady')}", info
+    if x and x[2] is not None and x[2] <= proven.SIZE["leaders"][0]:
+        return "Buy candidate", f"It is number {x[2]} on the Leaders list today: one of the smoothest strong uptrends among the most traded stocks. {plan('leaders')}", info
+    if x and x[0] is not None and x[0] >= 80:
+        why = "wait for a small dip: the Steady list buys 3-8% below the recent high" if x[1] < 3 else "the dip is deeper than the 3-8% the Steady list looks for, so let it settle first"
+        return "Watch", f"A calm, steady uptrend (better than {x[0]}% of large stocks in uptrends), but {why}. It is {x[1]:.0f}% below its high now.", info
+    if x and x[2] is not None and x[2] <= 60:
+        return "Watch", f"A strong uptrend (number {x[2]} among the leaders), but outside the top {proven.SIZE['leaders'][0]} the app buys.", info
+    if old == "Avoid for now":
+        return old, old_text, info
+    return "Watch", "It does not fit either list that passed the 10-year test (Steady or Leaders). Some older checks look fine, but strategies based on them lagged the market, so this is not a buy signal.", info
+
+
 def run(raw: str) -> dict:
     sym, d = resolve(raw)
     now = datetime.now(ZoneInfo("America/New_York"))
@@ -174,6 +206,8 @@ def run(raw: str) -> dict:
         warns.append(f"next earnings around {str(f['next_earnings'])[:10]}")
 
     # plan per horizon
+    from . import proven
+    learned = proven.load()
     plans = []
     for hz in ("short", "medium", "long"):
         strats = [s for s, v in STRATEGIES.items() if hz in v["horizons"]]
@@ -193,11 +227,16 @@ def run(raw: str) -> dict:
         pm = learning.predict(model, mdf).iloc[0]
         hr = weights["hit_rate"].get(regime, {}).get(best) or 0.45
         conf = int(np.clip(round(100 * ((0.6 * pm + 0.4 * hr) if pd.notna(pm) else hr)), 5, 95))
+        if proven.status(best, learned):          # tested over 10 years: show the real share of winners
+            conf = int(round(100 * proven.success_rate(best, regime, learned)))
         plans.append({"horizon": hz, "score": round(comp * 100, 1), "strategy": best, "strategy_label": STRATEGIES[best]["label"],
                       "signal": round(float(sig[best]) * 100), "confidence": conf, **lv,
                       "fit": "good" if comp >= 0.45 else ("ok" if comp >= 0.32 else "weak")})
     best_score = max((p["score"] for p in plans), default=0) / 100
     v, vtxt = verdict(best_score, warns, bool((r.dist_sma200 or -1) > 0))
+    fit = None
+    if not is_etf:
+        v, vtxt, fit = proven_verdict(sym, float(r.close), v, vtxt, warns)
 
     # dip check
     dip_out = None
@@ -281,7 +320,7 @@ def run(raw: str) -> dict:
     out = {"ok": True, "symbol": sym, "name": f.get("name") or sym, "sector": r.get("sector"), "is_etf": is_etf,
            "currency": "CAD" if is_ca else "USD", "price": float(r.close), "generated_et": now.strftime("%Y-%m-%d %H:%M ET"),
            "verdict": v, "verdict_text": vtxt, "market_regime": regime, "market_risk": mkt.get("risk_score"),
-           "plans": plans, "findings": [{"title": t, "text": x} for t, x in find], "warnings": warns,
+           "plans": plans, "proven_fit": fit, "findings": [{"title": t, "text": x} for t, x in find], "warnings": warns,
            "factor_scores": {k: round(float(x) * 100) for k, x in fs.items()},
            "best_reason": reasons(r, max(plans, key=lambda p: p["score"])["strategy"]) if plans else "",
            "dip": dip_out, "etf": etf_info, "big_moves": big_moves, "history": history_out, "headlines": ev.get("headlines", []),

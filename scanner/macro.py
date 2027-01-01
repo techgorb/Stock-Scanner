@@ -159,7 +159,7 @@ def fear_greed(px: pd.DataFrame, breadth: dict | None, vix: float, term: float) 
             "Fear": "Investors are cautious. Pullback buying tends to work better than chasing breakouts.",
             "Neutral": "No strong emotion in the market.",
             "Greed": "Investors are confident. Trends work, but avoid chasing stocks that already ran a lot.",
-            "Extreme greed": "Investors are euphoric. Rallies can continue, but the risk of a sharp pullback is higher: tighter stops."}[label]
+            "Extreme greed": "Investors are euphoric. Rallies can continue, but the risk of a sharp pullback is higher: don't chase."}[label]
     return {"score": round(score), "label": label, "note": note, "components": {k: round(v) for k, v in comp.items()}}
 
 
@@ -266,7 +266,7 @@ def analyze(breadth: dict | None = None) -> dict:
                                                          for k, v in shocks.items()))
         if near:
             msgs.append("Upcoming: " + ", ".join(f"{e['event']} {e['date']}" for e in near))
-        banner = ". ".join(msgs) + ". Smaller positions and tighter stops suggested."
+        banner = ". ".join(msgs) + ". Smaller positions suggested."
     return {
         "as_of": datetime.utcnow().isoformat(timespec="minutes") + "Z",
         "regime": regime, "trend": trend, "volatility": vol, "risk_score": round(risk, 1), "risk_level": level,

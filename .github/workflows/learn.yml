@@ -1,0 +1,37 @@
+name: Weekly 10-year learning
+# Replays every list of the app on 10 years of the whole market (see scanner/learn10.py), re-tunes the plans and
+# success rates, and marks lists that lag. Free: public repository.
+on:
+  schedule:
+    - cron: "17 10 * * 6"        # Saturday morning, markets closed
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: repo-data-learn
+  cancel-in-progress: false
+
+jobs:
+  learn:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: pip install -r requirements.txt
+      - name: Learn from 10 years of prices
+        run: python -m scanner.learn10
+      - name: Commit results
+        run: bash .github/commit-data.sh "10-year learning"
+
+  publish:
+    needs: learn
+    uses: ./.github/workflows/deploy.yml
