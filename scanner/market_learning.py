@@ -18,7 +18,7 @@ import pandas as pd
 from .config import MIN_DOLLAR_VOL
 from .indicators import snapshot
 from .learning import ML_FEATURES
-from .levels import compute_levels, simulate
+from .levels import compute_levels, simulate_fill
 from .strategies import STRATEGIES, factor_scores, strategy_signals
 
 log = logging.getLogger(__name__)
@@ -43,9 +43,9 @@ def build_samples(frames: dict[str, pd.DataFrame], panel: dict[str, pd.DataFrame
     syms = [s for s in symbols if s in close.columns]
     if len(close) < lookback + fwd + 5 or not syms:
         return pd.DataFrame()
-    H, L, C = (panel[k].reindex(index=close.index, columns=close.columns) for k in ("High", "Low", "Close"))
+    O, H, L, C = (panel[k].reindex(index=close.index, columns=close.columns) for k in ("Open", "High", "Low", "Close"))
     col = {c: i for i, c in enumerate(close.columns)}
-    Hv, Lv, Cv = H.values, L.values, C.values
+    Ov, Hv, Lv, Cv = O.values, H.values, L.values, C.values
     regimes = _regimes(spy, vix)
     rng = np.random.default_rng(seed)
     sector_map = sector_map or {}
@@ -75,8 +75,8 @@ def build_samples(frames: dict[str, pd.DataFrame], panel: dict[str, pd.DataFrame
             if not lv:
                 continue
             j = col[sym]
-            st, ret, days = simulate(Hv[ti + 1:, j], Lv[ti + 1:, j], Cv[ti + 1:, j], lv["entry"], lv["stop"], lv["target"], fwd)
-            if st == "open":
+            st, ret, days = simulate_fill(Ov[ti + 1:, j], Hv[ti + 1:, j], Lv[ti + 1:, j], Cv[ti + 1:, j], lv["stop"], lv["target"], fwd)
+            if st in ("open", "skipped"):
                 continue
             c_fwd = Cv[min(ti + fwd, len(close) - 1), j]
             succ = 1.0 if st == "target" else (0.0 if st == "stop" else float(np.clip(0.5 + ret / (2 * (lv["entry"] - lv["stop"]) / lv["entry"]), 0, 1)))

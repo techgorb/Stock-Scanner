@@ -15,13 +15,13 @@ import pandas as pd
 from .config import DATA_DIR
 from .indicators import compute_frames, snapshot
 from .learning import BT_SAMPLES, load_model, train_model, update_weights
-from .levels import compute_levels, simulate_trail
+from .levels import compute_levels, simulate_fill
 from .prices import _download, to_panel
 from .strategies import STRATEGIES, factor_scores, strategy_signals
 
 log = logging.getLogger(__name__)
 BT_SUMMARY = DATA_DIR / "backtest_summary.json"
-BT_VERSION = 3          # bump when the backtest rules change so stored results are rebuilt (3: trailing-stop selling rule)
+BT_VERSION = 4          # bump when the rules change so stored results are rebuilt (4: bought at the next open, sold at target / stop / time limit)
 MIN_UPSIDE = {"short": 4.0, "medium": 8.0, "long": 12.0}
 HZ_OF = {s: v["horizons"][0] for s, v in STRATEGIES.items()}
 
@@ -48,7 +48,7 @@ def run_backtest(symbols: list[str], years: int = 6, step: int = 5, per_strategy
     close = panel["Close"]
     frames = compute_frames(panel, close["SPY"] if "SPY" in close else None)
     regimes = _regime_series(close["SPY"].dropna(), vix)
-    H, L, C = panel["High"].values, panel["Low"].values, close.values
+    O, H, L, C = panel["Open"].values, panel["High"].values, panel["Low"].values, close.values
     cols = {c: i for i, c in enumerate(close.columns)}
     dates = close.index
     samples = []
@@ -71,11 +71,11 @@ def run_backtest(symbols: list[str], years: int = 6, step: int = 5, per_strategy
                 if not lv or lv["upside_pct"] < MIN_UPSIDE[hz]:
                     continue
                 j = cols[sym]
-                sim = simulate_trail(H[ti + 1:, j], L[ti + 1:, j], C[ti + 1:, j], lv["entry"], lv["stop"], lv["target"], lv["hold_days"])
-                st, ret, days = sim["status"], sim["ret"], sim["days"]     # same selling rule as the live picks
-                if st == "open":
+                # same buying and selling rule as the live picks
+                st, ret, days = simulate_fill(O[ti + 1:, j], H[ti + 1:, j], L[ti + 1:, j], C[ti + 1:, j], lv["stop"], lv["target"], lv["hold_days"])
+                if st in ("open", "skipped"):
                     continue
-                succ = 1.0 if st == "target" else (0.0 if st == "stop" and ret <= 0 else float(np.clip(0.5 + ret / (2 * (lv["entry"] - lv["stop"]) / lv["entry"]), 0, 1)))
+                succ = 1.0 if st == "target" else (0.0 if st == "stop" else float(np.clip(0.5 + ret / (2 * (lv["entry"] - lv["stop"]) / lv["entry"]), 0, 1)))
                 row = {"date": d, "symbol": sym, "strategy": strat, "horizon": hz, "tab": hz, "regime": reg, "status": st,
                        "ret": ret, "days": days, "success": succ, "signal": float(sv),
                        "risk_reward": lv["risk_reward"], "upside": lv["upside_pct"] / 100, "source": "bt"}

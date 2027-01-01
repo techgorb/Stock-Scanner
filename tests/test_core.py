@@ -46,6 +46,13 @@ def test_simulate():
     assert simulate(hi, lo, cl, 100, 95, 110, 10)[0] == "target"
     assert simulate(hi, lo, cl, 100, 98.5, 110, 10)[0] == "stop"
     assert simulate(hi, lo, cl, 100, 90, 130, 3)[0] == "expired"
+    # bought at the next opening price; a stock that opens beyond its plan is not bought; a gap through the stop sells at the open
+    from scanner.levels import simulate_fill
+    op = np.array([101.0, 103.0, 90.0])
+    hi, lo, cl = np.array([104.0, 105.0, 92.0]), np.array([100.0, 102.0, 88.0]), np.array([103.0, 104.0, 91.0])
+    st, ret, n = simulate_fill(op, hi, lo, cl, 95, 120, 10)
+    assert st == "stop" and n == 3 and abs(ret - (90 / 101 - 1)) < 1e-9
+    assert simulate_fill(op, hi, lo, cl, 95, 101, 10)[0] == "skipped" and simulate_fill(op, hi, lo, cl, 80, 105, 10)[:1] == ("target",)
 
 
 def test_quality_scores():

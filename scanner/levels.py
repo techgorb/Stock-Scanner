@@ -97,3 +97,15 @@ def simulate(high, low, close, entry: float, stop: float, target: float, max_day
         j -= 1
         last = close[j]
     return ("expired" if n >= max_days else "open"), float(last / entry - 1), n
+
+
+def simulate_fill(opens, high, low, close, stop: float, target: float, max_days: int) -> tuple[str, float, int]:
+    """simulate() as a person would trade it: bought at the first opening price ("skipped" when that is already beyond the
+    stop or the target), and a gap through the stop sells at that day's open."""
+    fill = float(opens[0]) if len(opens) else np.nan
+    if not stop < fill < target:
+        return "skipped", np.nan, 0
+    st, ret, n = simulate(high, low, close, fill, stop, target, max_days)
+    if st == "stop" and n > 1 and opens[n - 1] < stop:
+        ret = float(opens[n - 1]) / fill - 1
+    return st, ret, n
