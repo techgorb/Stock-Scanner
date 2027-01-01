@@ -130,7 +130,8 @@ You can also trade without the page: open `https://github.com/techgorb/Stock-Sca
 | **⚙ Admin** | Run a full scan or price check now, choose the scan days and time, switch daily checks on/off, pause everything, see recent runs. API keys are NOT managed here; they stay in GitHub Secrets |
 
 * **Bought at** – results count from the opening price of the next trading day, the price you could really have paid.
-  A pick that opens past its target or stop is never counted as bought.
+  On the tested lists (Steady, Leaders, ETFs, Turnaround) target and stop are set from that price; on the others a pick
+  that opens past its target or stop is never counted as bought.
 * **Target** – where to consider taking profit. **Stop** – where to exit if wrong.
 * **R/R** – reward ÷ risk. 2.0 means the target is twice as far as the stop.
 * **Chance to win** – the share of similar picks that ended as winners in the 10-year test, in the current kind of

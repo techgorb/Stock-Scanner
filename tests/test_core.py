@@ -314,7 +314,7 @@ def test_picks_are_scored_from_the_next_open(tmp_path, monkeypatch):
             "EARLY": ([100, 100, 100], [101, 106, 101], [99, 99, 99], [100, 101, 100]),   # hits the +5% goal on the very first day
             "LATE": ([100, 100, 102], [101, 106, 103], [99, 99, 101], [100, 101, 103]),   # scanned after the close: first day is the 31st
             "SPY": ([100, 100, 110], [1, 1, 1], [1, 1, 1], [100, 110, 121])}
-    learning.record_picks([{"id": s, "date": "2026-12-30", "tab": "steady", "symbol": s, "entry": e, "target": t, "stop": st, "hold_days": 252,
+    learning.record_picks([{"id": s, "date": "2026-12-30", "tab": "short" if s == "GAP" else "steady", "symbol": s, "entry": e, "target": t, "stop": st, "hold_days": 252,
                             "scan_time": f"2026-12-30 {hm} ET", "exit_rule": "plan", "strategy": "steady", "horizon": "long"}
                            for s, e, t, st, hm in (("GAP", 10.8, 13.0, 8.6, "07:30"), ("EARLY", 100, 105, 80, "07:30"), ("LATE", 101, 106, 81, "16:40"))])
     h = learning.evaluate_open(_panel(rows, days)).set_index("id")
@@ -323,6 +323,10 @@ def test_picks_are_scored_from_the_next_open(tmp_path, monkeypatch):
     assert h.at["EARLY", "bench_return_pct"] == 10.0                 # the market over the same day (open to close)
     assert h.at["LATE", "status"] == "open" and h.at["LATE", "fill_price"] == 102 and h.at["LATE", "return_pct"] == round(100 * (103 / 102 - 1), 2)
     assert "skipped" not in {*learning.closed_samples(h.reset_index()).status}
+    # tested lists: goal and stop keep their % distance from the price really paid (102, not 101), also when checked again
+    for _ in range(3):
+        late = learning.evaluate_open(_panel(rows, days)).set_index("id").loc["LATE"]
+    assert (late.entry, late.target, late.stop) == (102.0, round(102 * 106 / 101, 4), round(102 * 81 / 101, 4))
 
 
 def test_selling_plan():
@@ -542,3 +546,31 @@ def test_one_company_one_listing(tmp_path, monkeypatch):
     learning.record_picks([pick("CNR.TO", "Canadian National Railway Company", "2027-01-04")])
     h = learning.record_picks([pick("CNI", "Canadian National Railway Co", "2027-01-05"), pick("KO", "Coca-Cola Company", "2027-01-05")])
     assert list(h.symbol) == ["CNR.TO", "KO"]                                                            # the same company is still running
+
+
+def test_missing_evening_prices_are_rebuilt(monkeypatch):
+    """After 8 pm Yahoo lists the finished day without prices: the day is rebuilt from half-hour bars, never silently skipped."""
+    import yfinance
+    from scanner import prices
+    days = pd.DatetimeIndex([pd.Timestamp.utcnow().tz_localize(None).normalize() - pd.Timedelta(days=k) for k in (2, 1)])
+    calls = []
+
+    def fake(batch, interval="1d", **k):
+        calls.append((interval, list(batch)))
+        if interval == "30m":
+            t = pd.date_range(days[1] + pd.Timedelta(hours=9.5), periods=3, freq="30min", tz="America/New_York")
+            one = {"Open": [10.0, 11.0, 12.0], "High": [11.0, 12.5, 12.2], "Low": [9.5, 10.5, 11.0], "Close": [11.0, 12.0, 11.5], "Volume": [5, 5, 5]}
+            return pd.concat({s: pd.DataFrame(one, index=t) for s in batch if s != "HALT"}, axis=1)
+        nan = float("nan")
+        bar = lambda last, v: pd.DataFrame({c: [9.0, last] for c in ("Open", "High", "Low", "Close", "Adj Close")} | {"Volume": [100, v], "Stock Splits": [0, 0]}, index=days)  # noqa: E731
+        return pd.concat({s: bar(nan if s in ("US", "HALT", "^VIX") else 8.0, 0 if s == "^VIX" else 777) for s in batch}, axis=1)
+    monkeypatch.setattr(yfinance, "download", fake)
+    monkeypatch.setattr(prices, "NO_CLOSE", {})
+    d = prices._download(["US", "RY.TO", "HALT", "^VIX"], period="5d", pause=0, auto_adjust=False).set_index(["symbol", "date"])
+    last = d.loc[("US", days[1])]
+    assert (last.Open, last.High, last.Low, last.Close, last.Volume, last["Adj Close"]) == (10.0, 12.5, 9.5, 11.5, 777, 11.5)
+    assert d.loc[("^VIX", days[1])].Close == 11.5 and d.loc[("RY.TO", days[1])].Close == 8.0 and ("HALT", days[1]) not in d.index
+    assert calls[1] == ("30m", ["HALT", "US", "^VIX"])
+    monkeypatch.setattr(prices, "NO_CLOSE", {})
+    prices._download(["RY.TO", "AB.TO"], period="5d", pause=0)
+    assert len(calls) == 3                                                       # nothing missing: no extra requests

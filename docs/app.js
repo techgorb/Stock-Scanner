@@ -448,16 +448,19 @@
       if (p.status === "skipped") { if (L) L._listed = true; continue; }          // opened past its target or stop: never bought
       const buy = isNum(p.fill_price) ? p.fill_price : p.entry;                     // results count from the next opening price
       const now = open ? (isNum(q.price) ? q.price : isNum(p.last_price) ? p.last_price : buy) : p.exit_price;
+      const waiting = open && p.exit_rule === "plan" && !isNum(p.fill_price);          // picked after the close: bought at the next opening price
+      // tested lists: goal and stop are a % of the price paid, so until the purchase they follow the current price
+      const mv = waiting && ["steady", "leaders", "etf", "turnaround"].includes(p.tab) && isNum(now) && p.entry > 0 ? now / p.entry : 1;
       const keep = (REASONS && REASONS[p.id]) || {};
-      out.push({ ...keep, ...(L || {}), id: p.id, exit_rule: p.exit_rule, symbol: p.symbol, name: (L && L.name) || p.name || keep.name, tab: p.tab, picked: p.date, entry: buy, listed: p.entry, filled: isNum(p.fill_price) ? p.fill_date : null, target: p.target,
-        stop: p.stop, stopNow: isNum(p.stop_now) && p.stop_now > p.stop + 1e-6 ? p.stop_now : null, halfTaken: p.half_taken === "yes", confidence: isNum(p.confidence) ? p.confidence : L && L.confidence, strategy: p.strategy, status: p.status,
+      out.push({ ...keep, ...(L || {}), id: p.id, exit_rule: p.exit_rule, symbol: p.symbol, name: (L && L.name) || p.name || keep.name, tab: p.tab, picked: p.date, entry: buy * mv, listed: p.entry, filled: isNum(p.fill_price) ? p.fill_date : null, target: p.target * mv,
+        stop: p.stop * mv, stopNow: isNum(p.stop_now) && p.stop_now > p.stop + 1e-6 ? p.stop_now : null, halfTaken: p.half_taken === "yes", confidence: isNum(p.confidence) ? p.confidence : L && L.confidence, strategy: p.strategy, status: p.status,
         now, nowTime: open ? q.time || p.last_checked : p.exit_date, session: open ? q.session : "",
-        chg: isNum(now) && buy ? (now / buy - 1) * 100 : null, excess: p.excess_pct,
+        waiting, chg: !waiting && isNum(now) && buy ? (now / buy - 1) * 100 : null, excess: p.excess_pct,
         upside: buy ? (p.target / buy - 1) * 100 : null, downside: buy ? (p.stop / buy - 1) * 100 : null,
-        until: holdUntil(p.date, p.hold_days), progress: isNum(now) && p.target > p.stop ? (100 * (now - p.stop)) / (p.target - p.stop) : null,
+        until: holdUntil(p.date, p.hold_days), progress: !waiting && isNum(now) && p.target > p.stop ? (100 * (now - p.stop)) / (p.target - p.stop) : null,
         reason: (L && L.reason) || keep.reason || "", inLatest: !!L, update: UPDATES && UPDATES.updates ? UPDATES.updates[p.id] : null,
-        high: open && isNum(now) ? Math.max(isNum(p.high_since) ? p.high_since : now, now) : p.high_since, high_date: p.high_date,
-        low: open && isNum(now) ? Math.min(isNum(p.low_since) ? p.low_since : now, now) : p.low_since, low_date: p.low_date });
+        high: waiting ? null : open && isNum(now) ? Math.max(isNum(p.high_since) ? p.high_since : now, now) : p.high_since, high_date: p.high_date,
+        low: waiting ? null : open && isNum(now) ? Math.min(isNum(p.low_since) ? p.low_since : now, now) : p.low_since, low_date: p.low_date });
       if (L) L._listed = true;
     }
     for (const [tab, rows] of Object.entries(DATA.tabs || {})) for (const r of rows) {
@@ -506,6 +509,7 @@
     if (r.status === "target") return `<span class="badge good">✅ target hit</span>`;
     if (r.status === "stop") return `<span class="badge bad">❌ stopped</span>`;
     if (r.status === "expired") return `<span class="badge">⏱ time up</span>`;
+    if (r.waiting) return `<span class="badge" title="Picked after the close: bought at the next opening price. Target and stop are then set from that price.">⏳ next open</span>`;
     const u = r.update, um = u && u.level !== "ok" ? `<span class="badge ${u.level === "warn" ? "bad" : u.level === "good" ? "good" : "warn"}" title="${esc(u.text)}">${u.level === "warn" ? "⚠ check" : u.level === "good" ? "near target" : "watch"}</span> ` : "";
     return um + (isNum(r.progress) ? `<div class="bar" title="${num(r.progress, 0)}% of the way from stop to target"><i style="width:${Math.max(0, Math.min(100, r.progress))}%"></i></div><div class="nm">until ${esc(fmtDate(r.until))}</div>` : "");
   }
@@ -546,9 +550,9 @@
       h += `<tr class="prow" data-row="${key}">
         <td class="l" data-l="Picked" data-sort="${esc(r.picked || "")}">${esc(fmtDate(r.picked))}<div class="nm">${esc((PICK_TABS[r.tab] || [r.tab])[0])}</div></td>
         <td class="l stock" data-sort="${esc(r.symbol)}"><a class="sym" href="${yahoo(r.symbol)}" target="_blank" rel="noopener">${esc(r.symbol)}</a><div class="nm">${esc(r.name || "")}</div></td>
-        <td data-l="Bought at">${c}${price(r.entry)}<div class="nm">${r.filled ? "open " + esc(fmtDate(r.filled).replace(/, \d{4}$/, "")) : r.tab === "dip" && r.status !== "open" ? "not bought" : "next open"}</div></td>
+        <td data-l="Bought at">${r.waiting ? "next open" : c + price(r.entry)}<div class="nm">${r.waiting ? "" : r.filled ? "open " + esc(fmtDate(r.filled).replace(/, \d{4}$/, "")) : r.tab === "dip" && r.status !== "open" ? "not bought" : "next open"}</div></td>
         <td data-l="Price now">${c}${price(r.now)}<div class="nm">${esc(r.session && r.session !== "regular" ? r.session : "")}</div></td>
-        <td data-l="Since bought" class="${cls(r.chg)}"><b>${pct(r.chg)}</b>${isNum(r.excess) ? `<div class="nm">${pct(r.excess)} vs mkt</div>` : ""}</td>
+        <td data-l="Since bought" class="${cls(r.chg)}"><b>${pct(r.chg)}</b>${r.waiting ? '<div class="nm">not bought yet</div>' : isNum(r.excess) ? `<div class="nm">${pct(r.excess)} vs mkt</div>` : ""}</td>
         <td data-l="High since picked" data-sort="${isNum(r.high) && r.entry ? ((r.high / r.entry - 1) * 100).toFixed(2) : ""}">${isNum(r.high) ? `${c}${price(r.high)}<div class="nm up">${pct((r.high / r.entry - 1) * 100)}${r.high_date ? " · " + esc(fmtDate(r.high_date).replace(/, \d{4}$/, "")) : ""}</div>` : "–"}</td>
         <td data-l="Low since picked" data-sort="${isNum(r.low) && r.entry ? ((r.low / r.entry - 1) * 100).toFixed(2) : ""}">${isNum(r.low) ? `${c}${price(r.low)}<div class="nm down">${pct((r.low / r.entry - 1) * 100)}${r.low_date ? " · " + esc(fmtDate(r.low_date).replace(/, \d{4}$/, "")) : ""}</div>` : "–"}</td>
         <td data-l="Target" class="up">${c}${price(r.target)}<div class="nm up">${pct(r.upside, 0)}</div></td>
@@ -1515,6 +1519,10 @@
     const R = entry - stop, gainR = R > 0 ? (now - entry) / R : 0, chg = (now / entry - 1) * 100;
     const today = new Date().toISOString().slice(0, 10);
     const tb = p && p.tab, patient = (own && own.exit_rule === "plan") || tb === "steady" || tb === "leaders";
+    if (p && p.waiting && !own) {
+      const g = (target / entry - 1) * 100, l = (1 - stop / entry) * 100;
+      return ["good", `Picked after the last close, so it is bought at the next market open. Measure the plan from the price you pay: sell at ${pct(g, 0)}, stop at -${num(l, 0)}%${patient ? ", and be patient: most picks need days to a few months" : ""}.`];
+    }
     if (patient && now < target && now > stop) {
       const late = p && p.until && p.until < today;
       if (late) return ["warn", "The plan's 12 months are over without reaching the goal. Sell and use the money for a new pick."];
@@ -1647,7 +1655,7 @@
         <div class="nm">${esc(r.sector || "")}${watchOnly ? ` · Dip &amp; Reversal <b>watch list</b> since ${esc(fmtDate(flagged))} <span class="badge ${stage === "Setting up" ? "warn" : ""}">${esc(stage)}</span>` : p ? " · " + esc((PICK_TABS[p.tab] || [p.tab])[0]) + " pick from " + esc(fmtDate(p.picked)) : ""}${own ? " · in " + (ctx.mine ? "your portfolio" : "the app's test portfolio") : ""}</div></div>
         <button class="btn sm ghost" data-close>✕</button></div>
       <div class="levels"><div><span>Price now</span><b>${c}${price(now)}</b>${lp.when ? `<i class="muted">${esc(lp.when)}</i>` : ""}</div>
-        <div><span>${own ? "Bought at" : watchOnly ? "Planned entry (not bought)" : p && p.filled ? "Buying price (next open)" : "Price when picked"}</span><b>${c}${price(entry)}</b>${isNum(now) && isNum(entry) ? `<i class="${cls(now - entry)}">${pct((now / entry - 1) * 100)}${watchOnly ? " vs plan" : ""}</i>` : ""}</div>
+        <div><span>${own ? "Bought at" : watchOnly ? "Planned entry (not bought)" : p && p.waiting ? "Bought at next open, about" : p && p.filled ? "Buying price (next open)" : "Price when picked"}</span><b>${c}${price(entry)}</b>${isNum(now) && isNum(entry) ? `<i class="${cls(now - entry)}">${pct((now / entry - 1) * 100)}${watchOnly ? " vs plan" : ""}</i>` : ""}</div>
         ${isNum(target) || isNum(stop) ? `<div><span>Target</span><b class="up">${price(target)}</b>${isNum(target) && isNum(now) ? `<i class="up">${pct((target / now - 1) * 100, 0)} from here</i>` : ""}<span style="margin-top:4px">Stop</span><b class="down">${price(stop)}</b></div>` : `<div><span>Target / stop</span><b class="muted">none set</b></div>`}</div>
       <div class="advice ${acls}"><b>What to do now:</b> ${esc(atext)}</div>${updateBox(p && p.update)}`;
     const lines = [{ v: entry, c: "var(--accent)", t: "entry" }, { v: target, c: "var(--good)", t: "target" }, { v: stop, c: "var(--bad)", t: "stop" }];

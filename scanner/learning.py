@@ -40,6 +40,7 @@ TEXT_COLS = ["id", "date", "tab", "horizon", "symbol", "name", "strategy", "regi
              "scan_time", "exit_rule", "fill_date"]
 HALF_LIFE_DAYS = 180
 GAP_WAIT_DAYS = 3
+PLAN_TABS = ("steady", "leaders", "etf", "turnaround")      # lists whose plan is a % of the price really paid
 
 
 # ---------------------------------------------------------------------------------- weights
@@ -318,6 +319,10 @@ def evaluate_open(panel: dict[str, pd.DataFrame]) -> pd.DataFrame:
         entry, stop, target = float(r.entry) * f0, float(r.stop) * f0, float(r.target) * f0
         o, h, l, c = (x[sym].values[k0:] for x in (O, H, L, C))
         fill = float(o[0])
+        if r.get("exit_rule") == "plan" and r.tab in PLAN_TABS and abs(fill / entry - 1) > 1e-4:
+            # as in the 10-year test: goal and stop are measured from the price really paid, not from the evening before
+            stop, target, entry = stop * fill / entry, target * fill / entry, fill
+            hist.loc[i, ["entry", "stop", "target"]] = [round(x / f0, 4) for x in (entry, stop, target)]
         hist.loc[i, ["fill_date", "fill_price"]] = [str(C.index[k0].date()), round(fill / (float(F[sym].iloc[k0]) if F is not None else 1.0), 4)]
         changed += 1
         if fill <= stop or fill >= target:

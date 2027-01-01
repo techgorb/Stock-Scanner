@@ -17,8 +17,59 @@ OLD_PRICE_FILE = CACHE_DIR / "prices.parquet"
 FIELDS = ["Open", "High", "Low", "Close", "Volume"]
 
 
+NO_CLOSE: dict[str, tuple[pd.Timestamp, float]] = {}          # symbol -> (day, volume) that Yahoo lists without prices
+
+
+def _note_missing_close(long: pd.DataFrame) -> None:
+    gap = long[long["Close"].isna() & (pd.to_numeric(long["Volume"], errors="coerce") > 0)]
+    for r in gap.sort_values("date").itertuples():
+        day = pd.Timestamp(r.date).tz_localize(None).normalize()
+        if day >= pd.Timestamp.utcnow().tz_localize(None) - pd.Timedelta(days=5):
+            NO_CLOSE[r.symbol] = (day, float(r.Volume))
+
+
+def complete_last_day(long: pd.DataFrame, chunk: int = 150) -> pd.DataFrame:
+    """For some hours after 8 pm (New York) Yahoo lists the finished day of US stocks with its volume but without prices. A scan or check
+    started at night would then quietly work with the day before, so that day is rebuilt from its half-hour prices."""
+    import yfinance as yf
+    if long.empty or not NO_CLOSE:
+        return long
+    last = long.groupby("symbol").date.max()
+    todo = [s for s in last.index if s in NO_CLOSE and NO_CLOSE[s][0] > last[s]]
+    if not todo:
+        return long
+    day = max(NO_CLOSE[s][0] for s in todo)
+    todo = [s for s in todo if NO_CLOSE[s][0] == day] + [s for s in last.index if s.startswith("^") and last[s] < day]      # indices have no volume
+    rows = []
+    for i in range(0, len(todo), chunk):
+        batch = todo[i:i + chunk]
+        try:
+            d = yf.download(batch, start=f"{day:%Y-%m-%d}", end=f"{day + pd.Timedelta(days=1):%Y-%m-%d}", interval="30m", prepost=False,
+                            group_by="ticker", auto_adjust=False, threads=True, progress=False, timeout=30)
+        except Exception as e:  # network / rate limit
+            log.warning("half-hour prices failed: %s", e)
+            continue
+        if d is None or d.empty:
+            continue
+        if not isinstance(d.columns, pd.MultiIndex):
+            d.columns = pd.MultiIndex.from_product([[batch[0]], d.columns])
+        x = d.stack(level=0, future_stack=True).reset_index()
+        x.columns = ["t", "symbol"] + list(x.columns[2:])
+        g = x.dropna(subset=["Close"]).sort_values("t").groupby("symbol")
+        rows.append(pd.DataFrame({"Open": g["Open"].first(), "High": g["High"].max(), "Low": g["Low"].min(), "Close": g["Close"].last()}))
+        time.sleep(0.3)
+    add = pd.concat(rows).reset_index() if rows else pd.DataFrame()
+    log.info("Yahoo has no closing prices for %s yet: %d of %d stocks rebuilt from half-hour prices", day.date(), len(add), len(todo))
+    if add.empty:
+        return long
+    add["date"] = day
+    add["Volume"] = [NO_CLOSE[s][1] if s in NO_CLOSE else 0.0 for s in add["symbol"]]
+    add["Adj Close"], add["Stock Splits"] = add["Close"], 0.0
+    return pd.concat([long, add[list(long.columns)]], ignore_index=True)
+
+
 def _download(symbols: list[str], period: str | None = None, start: str | None = None,
-              chunk: int = 150, pause: float = 1.0, auto_adjust: bool = True) -> pd.DataFrame:
+              chunk: int = 150, pause: float = 1.0, auto_adjust: bool = True, complete: bool = True) -> pd.DataFrame:
     """Return long frame: date, symbol, Open..Volume (plus "Adj Close" and "Stock Splits" when auto_adjust=False)."""
     import yfinance as yf
 
@@ -40,6 +91,7 @@ def _download(symbols: list[str], period: str | None = None, start: str | None =
             df.columns = pd.MultiIndex.from_product([[batch[0]], df.columns])
         long = df.stack(level=0, future_stack=True).reset_index()
         long.columns = ["date", "symbol"] + list(long.columns[2:])
+        _note_missing_close(long)
         long = long.dropna(subset=["Close"])
         frames.append(long[["date", "symbol"] + [c for c in FIELDS + ["Adj Close", "Stock Splits"] if c in long.columns]])
         if (i // chunk) % 10 == 9:
@@ -49,7 +101,7 @@ def _download(symbols: list[str], period: str | None = None, start: str | None =
         return pd.DataFrame(columns=["date", "symbol"] + FIELDS)
     out = pd.concat(frames, ignore_index=True)
     out["date"] = pd.to_datetime(out["date"]).dt.tz_localize(None).dt.normalize()
-    return out
+    return complete_last_day(out) if complete else out
 
 
 MISSING_FILE = CACHE_DIR / "no_data_symbols.json"
@@ -115,7 +167,7 @@ def load_prices(symbols: list[str], refresh_days: int = 7) -> pd.DataFrame:
         refresh_days = max(refresh_days, gap + 5)
         start = (datetime.utcnow() - timedelta(days=refresh_days)).strftime("%Y-%m-%d")
         log.info("Refreshing last %d days for %d cached symbols", refresh_days, len(old))
-        fresh = _download(old, start=start, chunk=250)
+        fresh = _download(old, start=start, chunk=250, complete=False)          # the scan completes the last day for liquid stocks only
         cache, redo = rescale_history(cache, fresh)
         if redo:
             log.info("Splits / large payouts in %d symbols: downloading their full history again (%s)", len(redo), ", ".join(redo[:12]))
@@ -125,7 +177,7 @@ def load_prices(symbols: list[str], refresh_days: int = 7) -> pd.DataFrame:
     want = new + sorted(renew)
     if want:
         log.info("Downloading full history for %d new symbols and %d renewed ones", len(new), len(renew))
-        got = _download(want, period=HISTORY_PERIOD)
+        got = _download(want, period=HISTORY_PERIOD, complete=False)
         have = set(got.symbol.unique())
         now = time.time()
         for s_ in set(new) - have:

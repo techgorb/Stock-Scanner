@@ -18,7 +18,7 @@ from .config import (ALPHAVANTAGE_KEY, DATA_DIR, DISCLAIMER, FINNHUB_KEY, FMP_KE
                      PASS2_CANDIDATES, PENNY_PRICE, SEC_USER_AGENT, TOP_N)
 from .indicators import compute_frames, snapshot
 from .levels import REWARD_R as REWARD_R_DEF, compute_levels
-from .prices import load_prices, to_panel
+from .prices import complete_last_day, load_prices, to_panel
 from .strategies import STRATEGIES, factor_scores, reasons, strategy_signals
 from .universe import company_ids, load_universe, main_listing
 
@@ -368,7 +368,7 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
     long = load_prices(list(uni.symbol))
     meta = prefilter(long, uni)
     keep = set(meta.index) | {"SPY", "XIU.TO"} | set(breadth.US_SECTORS) | set(breadth.CA_SECTORS)
-    long = long[long.symbol.isin(keep)]
+    long = complete_last_day(long[long.symbol.isin(keep)])
     meta = uni.set_index("symbol").loc[[s for s in uni.symbol if s in keep]].join(meta[["bucket"]], how="left")
     meta["bucket"] = meta["bucket"].fillna("ref")
     snap, close, panel, market_panels = build_features(long, meta)
