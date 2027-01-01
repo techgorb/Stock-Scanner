@@ -699,7 +699,7 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
         missed = {}
         for pp, ff in market_panels:
             liq = [c for c in ff["close"].columns if meta.get("bucket", pd.Series()).get(c) == "main"]
-            part = ml.missed_winners(pp["Close"], ff, liq, hist, names)
+            part = ml.missed_winners(pp["Close"], ff, liq, hist, names, opens=pp.get("Open"))
             for k, v in part.items():
                 if k not in missed:
                     missed[k] = v
@@ -714,7 +714,7 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
         losers = {}
         for pp, ff in market_panels:
             liq = [c for c in ff["close"].columns if meta.get("bucket", pd.Series()).get(c) == "main"]
-            part = ml.biggest_losers(pp["Close"], ff, liq, hist, names)
+            part = ml.biggest_losers(pp["Close"], ff, liq, hist, names, opens=pp.get("Open"))
             for k, v in part.items():
                 if k not in losers:
                     losers[k] = v

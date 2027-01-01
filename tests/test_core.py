@@ -427,3 +427,21 @@ def test_published_picks_are_never_removed(tmp_path, monkeypatch):
     learning.record_picks([mk("A"), mk("B")])
     h = learning.record_picks([mk("B", entry=11.0, scan_time="2027-01-04 13:00 ET"), mk("C")])       # a second scan the same day
     assert list(h.symbol) == ["A", "B", "C"] and float(h[h.symbol == "B"].entry.iloc[0]) == 10.0     # A stays, B keeps its first plan
+
+
+def test_movers_report_knows_what_was_held():
+    """The winners / fallers reports count a pick from the price it could be bought at, and know stocks picked before the period."""
+    from scanner.market_learning import PICKED_COLS, _picks_during, _since_pick
+    days = pd.bdate_range("2026-12-21", periods=6)
+    close = pd.Series([10.0, 10.5, 19.0, 18.0, 17.0, 17.6], index=days)
+    opens = pd.Series([9.9, 10.1, 16.0, 19.0, 18.0, 17.0], index=days)
+    h = pd.DataFrame([["A", "2026-12-23", "short", 10.5, "2026-12-23", 16.0, "open", np.nan],        # jumped before the open: paid 16, not 10.5 or 19
+                      ["B", "2026-12-15", "short", 5.0, "2026-12-16", 5.1, "stop", "2026-12-24"],
+                      ["C", "2026-12-15", "short", 5.0, "2026-12-16", 5.1, "stop", "2026-12-18"],
+                      ["D", "2026-12-28", "short", 7.0, np.nan, np.nan, "open", np.nan],
+                      ["E", "2026-12-23", "short", 1.0, "2026-12-24", 2.0, "skipped", "2026-12-24"]], columns=PICKED_COLS)
+    paid, chg = _since_pick(h.iloc[0], close, opens)
+    assert paid == 16.0 and abs(chg - 0.10) < 1e-9
+    assert _since_pick(h.iloc[3], close, opens) == (7.0, 0.0)                                         # not traded yet
+    held = {s: len(_picks_during(h, s, "2026-12-21")) for s in "ABCDE"}
+    assert held == {"A": 1, "B": 1, "C": 0, "D": 1, "E": 0}

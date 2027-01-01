@@ -132,11 +132,35 @@ def strategy_evidence(samples: pd.DataFrame) -> pd.DataFrame:
     return s
 
 
+PICKED_COLS = ["symbol", "date", "tab", "entry", "fill_date", "fill_price", "status", "exit_date"]
+
+
+def _picks_during(picked: pd.DataFrame, sym: str, d0: str) -> pd.DataFrame:
+    """The picks of a stock that were alive at some point since d0 (first one first): made since then, or made earlier and still held."""
+    p = picked[(picked.symbol == sym) & (picked.status != "skipped")]
+    held = (p.status == "open") | (p.exit_date.astype(str) > d0)
+    return p[(p.date >= d0) | held].sort_values("date")
+
+
+def _since_pick(p0: pd.Series, c: pd.Series, o: pd.Series | None) -> tuple[float, float]:
+    """(price paid, change since then), counted from the opening price the pick could really be bought at. That day's closing
+    price would be wrong: it can already include the jump."""
+    if not (isinstance(p0.fill_date, str) and p0.fill_date):
+        return float(p0.entry), 0.0                          # picked just now, not traded yet
+    day = pd.Timestamp(p0.fill_date)
+    base = float(o.get(day, np.nan)) if o is not None else np.nan
+    if not base > 0:
+        later = c.loc[day:].dropna()
+        base = float(later.iloc[0]) if len(later) else np.nan
+    paid = float(p0.fill_price) if pd.notna(p0.fill_price) else base
+    return paid, (float(c.iloc[-1] / base - 1) if base > 0 else np.nan)
+
+
 def missed_winners(close: pd.DataFrame, frames: dict[str, pd.DataFrame], liquid: list[str], hist: pd.DataFrame,
-                   names: dict[str, str], top: int = 12) -> dict:
+                   names: dict[str, str], top: int = 12, opens: pd.DataFrame | None = None) -> dict:
     out = {}
     syms = [s for s in liquid if s in close.columns]
-    picked = hist[["symbol", "date", "tab"]].copy() if len(hist) else pd.DataFrame(columns=["symbol", "date", "tab"])
+    picked = hist.reindex(columns=PICKED_COLS)
     first_scan = str(picked["date"].min()) if len(picked) else None
     for label, w in (("week", 5), ("month", 21), ("quarter", 63)):
         if len(close) <= w + 1:
@@ -151,17 +175,15 @@ def missed_winners(close: pd.DataFrame, frames: dict[str, pd.DataFrame], liquid:
         pre_all = 0.6 * strategy_signals(liq_all).max(axis=1) + 0.4 * factor_scores(liq_all)["technical"]
         rows = []
         for sym, g in gain.items():
-            p = picked[(picked.symbol == sym) & (picked.date >= d0)]
+            p = _picks_during(picked, sym, d0)
             daily = (c[sym].iloc[t0:] / c[sym].iloc[t0:].shift(1) - 1).dropna()
             big_day = float(daily.max()) if len(daily) else 0.0
             big_date = str(daily.idxmax().date()) if len(daily) else ""
             r0 = snap0.loc[sym] if sym in snap0.index else None
             extra = {}
             if len(p):
-                p0 = p.sort_values("date").iloc[0]
-                pser = c[sym].loc[pd.Timestamp(p0.date):].dropna()
-                pk_px = float(pser.iloc[0]) if len(pser) else np.nan
-                after = float(c[sym].iloc[-1] / pk_px - 1) if pk_px == pk_px and pk_px > 0 else np.nan
+                p0 = p.iloc[0]
+                pk_px, after = _since_pick(p0, c[sym], opens[sym] if opens is not None and sym in opens else None)
                 before = float((1 + g) / (1 + after) - 1) if after == after else np.nan
                 share = np.log1p(after) / np.log1p(g) if after == after and g > 0 else 0.0   # share of the move caught
                 extra = {"picked_on": str(p0.date), "pick_price": round(pk_px, 4) if pk_px == pk_px else None,
@@ -169,7 +191,9 @@ def missed_winners(close: pd.DataFrame, frames: dict[str, pd.DataFrame], liquid:
                          "gain_before_pick_pct": round(before * 100, 1) if before == before else None}
                 late_note = (" The app only started scanning on " + first_scan + ", so it could not have picked it earlier."
                              if first_scan and d0 < first_scan and str(p0.date) <= str(pd.Timestamp(first_scan).date() + pd.Timedelta(days=7)) else "")
-                if share >= 0.5:
+                if p0.date < d0:
+                    reason, kind = f"Picked ✅ ({p0.tab}) on {p0.date} at {pk_px:.2f}, before this move: {after * 100:+.0f}% since the pick.", "picked"
+                elif share >= 0.5:
                     reason, kind = (f"Picked ✅ ({p0.tab}) on {p0.date} at {pk_px:.2f}: {after * 100:+.0f}% since the pick "
                                     f"(caught most of the {g * 100:+.0f}% move)."), "picked"
                 else:
@@ -201,11 +225,11 @@ def missed_winners(close: pd.DataFrame, frames: dict[str, pd.DataFrame], liquid:
 
 
 def biggest_losers(close: pd.DataFrame, frames: dict[str, pd.DataFrame], liquid: list[str], hist: pd.DataFrame,
-                   names: dict[str, str], top: int = 12) -> dict:
+                   names: dict[str, str], top: int = 12, opens: pd.DataFrame | None = None) -> dict:
     """The biggest fallers among tradable stocks: did the app avoid them, or did it pick them? And why did they fall?"""
     out = {}
     syms = [s for s in liquid if s in close.columns]
-    picked = hist[["symbol", "date", "tab"]].copy() if len(hist) else pd.DataFrame(columns=["symbol", "date", "tab"])
+    picked = hist.reindex(columns=PICKED_COLS)
     spy = close["SPY"] if "SPY" in close.columns else (close["XIU.TO"] if "XIU.TO" in close.columns else None)
     for label, w in (("week", 5), ("month", 21), ("quarter", 63)):
         if len(close) <= w + 1:
@@ -220,15 +244,14 @@ def biggest_losers(close: pd.DataFrame, frames: dict[str, pd.DataFrame], liquid:
         rows = []
         for sym, g in chg.items():
             r0 = snap0.loc[sym]
-            p = picked[(picked.symbol == sym) & (picked.date >= d0)]
+            p = _picks_during(picked, sym, d0)
             daily = (c[sym].iloc[t0:] / c[sym].iloc[t0:].shift(1) - 1).dropna()
             worst = float(daily.min()) if len(daily) else 0.0
             worst_date = str(daily.idxmin().date()) if len(daily) else ""
             extra = {}
             if len(p):
-                p0 = p.sort_values("date").iloc[0]
-                ser = c[sym].loc[pd.Timestamp(p0.date):].dropna()
-                after = float(c[sym].iloc[-1] / ser.iloc[0] - 1) if len(ser) else np.nan
+                p0 = p.iloc[0]
+                _, after = _since_pick(p0, c[sym], opens[sym] if opens is not None and sym in opens else None)
                 extra = {"picked_on": str(p0.date), "loss_since_pick_pct": round(after * 100, 1) if after == after else None}
                 reason, kind = (f"Picked ({p0.tab}) on {p0.date}: {after * 100:+.0f}% since the pick. The stop limits the damage; "
                                 "this pick counts against the strategy that chose it, so it is trusted less in this kind of market."), "picked"
