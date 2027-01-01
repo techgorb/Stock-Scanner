@@ -668,9 +668,9 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
     for tab, rows in out_tabs.items():
         for r in rows:
             r["picked_on"] = first.get((r["symbol"], tab), today)
-    try:      # keep each pick's ORIGINAL reason forever (the lists change every scan)
+    try:      # keep each pick's ORIGINAL reason as long as the site shows it (the lists change every scan)
         from .pick_updates import save_reasons
-        log.info("Pick reasons saved: %d new", save_reasons(out_tabs))
+        log.info("Pick reasons saved: %d new", save_reasons(out_tabs, {p["id"] for p in learning.site_picks(hist)}))
     except Exception as e:
         log.warning("saving pick reasons failed: %s", e)
     live = learning.learning_samples(hist[~hist.tab.isin(proven.TABS)])      # the proven lists learn through the weekly 10-year test

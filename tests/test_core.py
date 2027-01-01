@@ -499,3 +499,14 @@ def test_weekly_learning_has_a_control_group():
     assert 0.6 < g["win_rate"] <= 1 and g["avg_pct"] < 5
     o, h, l, c, full = paths.after("S1", days[300], 20)                   # bought at the next open, never the same day
     assert full and len(c) == 20 and abs(o[0] - px["S1"].iloc[301]) < 1e-3
+
+
+def test_reasons_are_kept_for_shown_picks_only(tmp_path, monkeypatch):
+    import json
+    from datetime import date
+    from scanner import pick_updates as pu
+    monkeypatch.setattr(pu, "REASONS_FILE", tmp_path / "r.json")
+    (tmp_path / "r.json").write_text(json.dumps({"2020-01-02-long-OLD": {"reason": "a"}, "2020-01-02-long-RUNS": {"reason": "b"}}))
+    today = date.today().isoformat()
+    n = pu.save_reasons({"steady": [{"symbol": "NEW", "reason": "c", "picked_on": today}]}, {"2020-01-02-long-RUNS"})
+    assert n == 1 and set(json.loads((tmp_path / "r.json").read_text())) == {"2020-01-02-long-RUNS", f"{today}-steady-NEW"}

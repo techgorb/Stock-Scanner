@@ -45,8 +45,9 @@ def _load(path, default):
 
 
 # ---------------------------------------------------------------- reasons kept forever
-def save_reasons(out_tabs: dict) -> int:
-    """Store the reason of every listed pick under its pick id (first time only: the ORIGINAL reason is kept)."""
+def save_reasons(out_tabs: dict, shown: set[str] | None = None) -> int:
+    """Store the reason of every listed pick under its pick id (first time only: the ORIGINAL reason is kept).
+    shown: ids of the picks the site still shows; everything else is forgotten after 3 weeks, so the page stays fast."""
     store = _load(REASONS_FILE, {})
     n = 0
     for tab, rows in out_tabs.items():
@@ -59,6 +60,9 @@ def save_reasons(out_tabs: dict) -> int:
                           "history_notes": (r.get("history_notes") or [])[:2],
                           "headlines": [{"title": h.get("title"), "url": h.get("url")} for h in (r.get("headlines") or [])[:3]]}
             n += 1
+    if shown is not None:
+        cut = (date.today() - timedelta(days=21)).isoformat()
+        store = {k: v for k, v in store.items() if k in shown or k[:10] >= cut}
     REASONS_FILE.write_text(json.dumps(store, separators=(",", ":")))
     return n
 
