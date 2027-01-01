@@ -6,7 +6,7 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const isNum = (v) => v !== null && v !== undefined && v !== "" && !isNaN(v);
   const num = (v, d = 2) => (isNum(v) ? Number(v).toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d }) : "–");
-  const pct = (v, d = 1, sign = true) => (isNum(v) ? (sign && v > 0 ? "+" : "") + Number(v).toFixed(d) + "%" : "–");
+  const pct = (v, d = 1, sign = true) => { if (!isNum(v)) return "–"; const t = Number(v).toFixed(d).replace(/^-(0(\.0+)?)$/, "$1"); return (sign && Number(t) > 0 ? "+" : "") + t + "%"; };      // no "-0.0%" or "+0.0%"
   const cls = (v) => (isNum(v) ? (v > 0 ? "up" : v < 0 ? "down" : "") : "");
   const price = (v) => (isNum(v) ? (v >= 1 ? num(v, 2) : num(v, 4)) : "–");
   const isCad = (s) => /\.(TO|V)$/.test(s || "");
