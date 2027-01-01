@@ -75,6 +75,7 @@ jobs:
       - name: Watch prices, paper-trade new picks, write daily summary
         if: steps.guard.outputs.run == 'true'
         env:
+          FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
         run: python -m scanner.watch
 
