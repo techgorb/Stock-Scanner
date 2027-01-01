@@ -34,7 +34,7 @@
   };
   // lists that passed the weekly 10-year test come first; the others stay visible as experiments
   const PROVEN = ["steady", "leaders"];
-  const tested = (k) => ((DATA && DATA.list_test) || (L10 && L10.lists) || {})[k] || null;
+  const tested = (k) => ((L10 && L10.lists) || (DATA && DATA.list_test) || {})[k] || null;
   const isProven = (r) => PROVEN.includes(r.tab);
   const groupHas = (list, r) => list === "all" || list === r.tab || (list === "proven" && isProven(r)) || (list === "experimental" && !isProven(r) && r.tab !== "etf");
   function testText(k) {
@@ -43,6 +43,7 @@
     const w = Math.round(t.win_rate * 100), pl = t.plan;
     return `<b>10-year test:</b> ${num(t.picks, 0)} picks, <b>${w}% winners</b> (average ${pct(t.avg_win_pct, 0)} when right, ${pct(t.avg_loss_pct, 0)} when wrong), ${pct(t.avg_pct)} per pick, ${pct(t.vs_market_pct)} vs the market.`
       + (pl ? ` Plan: sell at ${pct(pl.goal * 100, 0)}, stop at -${num(pl.stop * 100, 0)}%, up to ${Math.round(pl.days / 21)} months.` : "")
+      + (t.random ? ` Randomly chosen large stocks with the same plan: ${Math.round(t.random.win_rate * 100)}% winners, ${pct(t.random.avg_pct)} per pick.` : "")
       + (t.status === "mixed" ? " <b>Mixed result: it made money, but a simple S&amp;P 500 fund did better over the same days.</b>" : "")
       + (t.status === "lagging" ? " <b>This list has lagged the market, so it is an experiment: watch it, don't rely on it.</b>" : "");
   }
@@ -968,11 +969,11 @@
     const live = (k) => { const a = ((TRACK && TRACK.picks) || []).filter((p) => p.tab === k && ["target", "stop", "expired"].includes(p.status)); return a.length ? `${a.filter((p) => p.return_pct > 0).length} of ${a.length}` : "–"; };
     return `<h2>10-year report card</h2><p class="intro">Every weekend the app replays each list week by week on ${num(L10.stocks, 0)} stocks since 2017: only what was known that evening, bought at the next day's open, 0.2% costs. Lists that lag are marked as experiments and the test portfolio ignores them. Updated ${esc(fmtDate(L10.updated))}.</p>
       <div class="tbl"><table class="mcards"><thead><tr><th class="l">List</th><th class="l">Verdict</th><th>Picks tested</th><th>Winners</th><th>When right</th><th>When wrong</th><th>Per pick</th><th>vs market</th><th>Years ahead</th><th>Worst year</th></tr></thead><tbody>${order.map((k) => { const t = L[k], b = B[t.status] || ["", "–"]; return `<tr>
-        <td class="l c-main"><b>${esc(PICK_TABS[k] ? PICK_TABS[k][0] : t.label)}</b><div class="nm">${t.plan ? `sell at ${pct(t.plan.goal * 100, 0)} / -${num(t.plan.stop * 100, 0)}%, up to 12 months` : t.tab && PICK_TABS[t.tab] && !PICK_TABS[k] ? "part of " + esc(PICK_TABS[t.tab][0]) : ""}</div></td>
+        <td class="l c-main"><b>${esc(PICK_TABS[k] ? PICK_TABS[k][0] : t.label)}</b><div class="nm">${t.plan ? `sell at ${pct(t.plan.goal * 100, 0)} / -${num(t.plan.stop * 100, 0)}%, up to 12 months${t.random ? `<br>random stocks, same plan: ${num(t.random.win_rate * 100, 0)}% winners, ${pct(t.random.avg_pct)} per pick` : ""}` : t.tab && PICK_TABS[t.tab] && !PICK_TABS[k] ? "part of " + esc(PICK_TABS[t.tab][0]) : ""}</div></td>
         <td class="l" data-l="Verdict"><span class="badge ${b[0]}">${b[1]}</span></td><td data-l="Picks tested">${num(t.picks, 0)}</td><td data-l="Winners" data-sort="${t.win_rate}"><b>${num(t.win_rate * 100, 0)}%</b></td>
         <td data-l="When right" class="up">${pct(t.avg_win_pct, 0)}</td><td data-l="When wrong" class="down">${pct(t.avg_loss_pct, 0)}</td><td data-l="Per pick" class="${cls(t.avg_pct)}">${pct(t.avg_pct)}</td>
         <td data-l="vs market" class="${cls(t.vs_market_pct)}">${pct(t.vs_market_pct)}</td><td data-l="Years ahead">${t.years_ahead} of ${t.years}</td><td data-l="Worst year">${t.worst_year ? `${num(t.worst_year.win_rate * 100, 0)}%<div class="nm">${t.worst_year.year}</div>` : "–"}</td></tr>`; }).join("")}</tbody></table></div>
-      ${info(`<b>How to read it.</b> A high share of winners is not the same as a high return: Steady wins small and often, and its rare losers cost about four winners each. Leaders win less often but bigger. "vs market" compares each pick with the S&amp;P 500 (or TSX) over the same days; Steady picks swing only about half as much as the market. <b>Bad times come in clusters:</b> in the worst months to buy (${L.steady && L.steady.worst_month ? esc(L.steady.worst_month.month) + `: only ${num(L.steady.worst_month.win_rate * 100, 0)}% winners` : "early 2020"}) many picks failed together. ${esc(L10.limits || "")}`)}`;
+      ${info(`<b>How to read it.</b> A high share of winners is not the same as a high return: Steady wins small and often, and its rare losers cost about four winners each. Leaders win less often but bigger. "vs market" compares each pick with the S&amp;P 500 (or TSX) over the same days; Steady picks swing only about half as much as the market. <b>Bad times come in clusters:</b> in the worst months to buy (${L.steady && L.steady.worst_month ? esc(L.steady.worst_month.month) + `: only ${num(L.steady.worst_month.win_rate * 100, 0)}% winners` : "early 2020"}) many picks failed together.${L.steady && L.steady.random ? ` <b>Is it skill or the plan?</b> Mostly the plan: a small goal with a wide stop is reached often by almost any large stock. Randomly chosen ones win ${num(L.steady.random.win_rate * 100, 0)}% of the time with the Steady plan, the app's choices ${num(L.steady.win_rate * 100, 0)}%; per pick that is ${pct(L.steady.random.avg_pct)} against ${pct(L.steady.avg_pct)}.` : ""} ${esc(L10.limits || "")}`)}`;
   }
 
   function decadePage() {
@@ -998,7 +999,7 @@
       <div class="stat"><div class="l">Picks being followed</div><div class="v">${s.n_open ?? 0}</div><div class="l">${isNum(on.avg_return) ? "avg so far " + pct(on.avg_return) : ""}</div></div>
       <div class="stat"><div class="l">Finished picks</div><div class="v">${s.n_closed ?? 0}</div></div>
       <div class="stat"><div class="l">Reached target</div><div class="v">${isNum(o.hit_rate) ? pct(o.hit_rate * 100, 0, false) : "–"}</div></div>
-      <div class="stat"><div class="l">Beat the market</div><div class="v ${cls(o.avg_excess)}">${isNum(o.avg_excess) ? pct(o.avg_excess) : "–"}</div><div class="l">average, finished picks</div></div></div>`;
+      <div class="stat"><div class="l">Compared with the market</div><div class="v ${cls(o.avg_excess)}">${isNum(o.avg_excess) ? pct(o.avg_excess) : "–"}</div><div class="l">average, finished picks</div></div></div>`;
     if (!s.n_closed) h += `<div class="card muted">No picks have finished yet. Short-term picks usually finish within 1-4 weeks.</div>`;
     h += reportCards() + confidenceTable();
     h += `<div class="grid">${statTable("By strategy", s.by_strategy)}${statTable("By list", s.by_tab)}${statTable("By market mood", s.by_regime)}</div>`;

@@ -6,6 +6,7 @@ open; a stock that is still held is not bought again; 0.2% costs) and writes dat
 
   lists   report card per list: share of winners, average gain / loss, vs the market, by year, by market mood -> status
           'proven', 'mixed' or 'lagging'. Lagging lists are shown as experimental and never bought by the test portfolio.
+          The proven lists are also compared with randomly chosen large stocks under the same plan (the control group).
   plans   the selling plan per proven list. The steady list's goal is re-tuned: the biggest goal that ~9 of 10 picks reached.
   market  10 years of the market itself: every year, big drops, how often stocks and the index rose.
 
@@ -336,6 +337,20 @@ def card(T: pd.DataFrame, moods: pd.Series, label: str, p: dict | None = None) -
     return d
 
 
+def control_group(W: pd.DataFrame, tab: str, paths: Paths, mk: Market, p: dict, draws: int = 3) -> dict:
+    """Randomly chosen stocks from the same pool, in the same weeks, with the same plan: what the plan alone achieves.
+    Only the difference to this group is the merit of the app's choice."""
+    size = W.groupby("date")["dollar_vol"].rank(ascending=False)
+    weeks = [(d, x.set_index("symbol").sector) for d, x in W.loc[size <= proven.POOL[tab], ["date", "symbol", "sector"]].groupby("date", sort=True)]
+    res = []
+    for seed in range(draws):
+        rng = np.random.default_rng(seed)
+        T = replay([(d, proven.choose(pd.Series(rng.random(len(s)), index=s.index), s, *proven.SIZE[tab])) for d, s in weeks], paths, mk, plan_rule(paths, p), p["days"])
+        res.append(((T.r > 0).mean(), 100 * T.r.mean(), 100 * T.x.mean()))
+    win, avg, x = np.mean(res, axis=0)
+    return {"win_rate": round(float(win), 3), "avg_pct": round(float(avg), 2), "vs_market_pct": round(float(x), 2), "draws": draws}
+
+
 # ------------------------------------------------------------------ the market itself
 def market_report(ref: pd.DataFrame, W: pd.DataFrame, paths: Paths) -> dict:
     spy = ref["SPY"].dropna()
@@ -472,6 +487,13 @@ def run(limit: int = 0, save: bool = True) -> dict:
         p = dict(proven.PLANS[tab])
         lists[tab] = card(replay(wk[tab], paths, mk, plan_rule(paths, p), p["days"]), moods, label, p)
         plans[tab] = p
+    for tab in proven.TABS:
+        c, g = lists[tab], control_group(W, tab, paths, mk, plans[tab])
+        c["random"] = g
+        if c["status"] == "proven" and not (c["win_rate"] > g["win_rate"] and c["avg_pct"] > g["avg_pct"]):
+            c["status"] = "mixed"             # the plan works, but the choice adds nothing to it
+        log.info("%s: %.1f%% winners, %+.2f%% per pick; random stocks with the same plan %.1f%%, %+.2f%%", c["label"], 100 * c["win_rate"], c["avg_pct"],
+                 100 * g["win_rate"], g["avg_pct"])
     for s, (hz, label) in OLD_LISTS.items():
         lists[s] = {**card(replay(wk[s], paths, mk, atr_rule(paths, need, hz), HOLD_DAYS[hz]), moods, label), "tab": hz}
     lists["turnaround"] = {**card(replay(wk["turnaround"], paths, mk, plan_rule(paths, {"goal": 0.30, "stop": 0.18, "days": 90}), 90), moods, "Turnarounds"), "tab": "turnaround"}

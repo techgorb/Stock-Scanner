@@ -785,7 +785,7 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
                      "pass2": int(len(pass2) + len(etf_c))},
         "market": {**mac, "breadth": br, "sectors": rot, "panic_etfs": panic, "momentum_paused": pause_mom},
         "tabs": out_tabs, "tab_labels": TABS,
-        "list_test": {k: {x: v.get(x) for x in ("status", "label", "picks", "win_rate", "avg_pct", "avg_win_pct", "avg_loss_pct", "vs_market_pct", "years_ahead", "years", "plan", "live")}
+        "list_test": {k: {x: v.get(x) for x in ("status", "label", "picks", "win_rate", "avg_pct", "avg_win_pct", "avg_loss_pct", "vs_market_pct", "years_ahead", "years", "plan", "random", "live")}
                       for k, v in (learned.get("lists") or {}).items()},
         "learning": {"market": mkt_info, "weights": weights, "model": {k: blob.get(k) for k in ("auc", "n", "n_market", "n_live", "base_rate", "trained")} if blob else None,
                      "backtest": bsum},

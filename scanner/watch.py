@@ -130,6 +130,9 @@ def auto_trade(pf: dict, latest: dict, quotes: dict) -> list[str]:
         held = {p["symbol"] for p in pf["positions"]}
         week_ago = (today - timedelta(days=6)).isoformat()
         for tab, per_week in paper.AUTO_PER_WEEK.items():
+            if ((latest.get("list_test") or {}).get(tab) or {}).get("status") == "lagging":
+                notes.append(f"No new {tab} test purchases: the list fell behind the market in the latest 10-year test.")
+                continue
             auto = [p for p in pf["positions"] if p.get("source") == "auto"]
             bought = sum(1 for p in auto if p.get("tab") == tab and str(p.get("buy_time", ""))[:10] >= week_ago)
             n_tab = sum(1 for p in auto if p.get("tab") == tab)

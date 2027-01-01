@@ -6,7 +6,11 @@
            the winners are larger than the losers.
 
 The live scan (run.py) and the weekly 10-year test (learn10.py) both call the functions below, so what is tested is
-exactly what is picked. Results, goals and success rates live in data/learning10.json and are refreshed every week."""
+exactly what is picked. Results, goals and success rates live in data/learning10.json and are refreshed every week.
+
+Much of the high share of winners comes from the plan itself: randomly chosen large stocks with the steady plan win about 85% of
+the time. The choice adds the rest (fewer losers, about twice the average gain). The weekly test measures that control group too,
+and a list that is no better than random stocks loses its "proven" status."""
 from __future__ import annotations
 
 import json
@@ -25,6 +29,7 @@ TABS = ("steady", "leaders")
 PLANS = {"steady": {"goal": 0.05, "stop": 0.20, "days": 252}, "leaders": {"goal": 0.25, "stop": 0.25, "days": 252},
          "etf": {"goal": 0.25, "stop": 0.25, "days": 252}}
 SIZE = {"steady": (10, 3), "leaders": (15, 4)}          # picks on the list, max per sector
+POOL = {"steady": 1000, "leaders": 300}                  # chosen from this many most traded stocks
 BASE_RATE = {"steady": 0.89, "leaders": 0.65, "etf": 0.68}          # used only until the first weekly test has run
 LABELS = {"steady": "Steady uptrend after a small dip", "leaders": "Market leader in a smooth uptrend"}
 
@@ -61,10 +66,10 @@ def score(df: pd.DataFrame) -> pd.DataFrame:
     up = (df.dist_sma200 > 0) & (df.slope200 > 0)
     size = pd.to_numeric(df.dollar_vol, errors="coerce").rank(ascending=False)
     st = (r("ivol120", False) + r("dist_52w_high") + r("upshare126") + r("dollar_vol") + r("maxret21", False)) / 5
-    q = st.where(up & (size <= 1000)).rank(pct=True)
+    q = st.where(up & (size <= POOL["steady"])).rank(pct=True)
     ld = (r("smooth126") + r("dist_52w_high") + r("dollar_vol")) / 3
     return pd.DataFrame({"steady": q.where((q >= 0.8) & df.drawdown20.between(-0.08, -0.03)),
-                         "leaders": ld.where(up & (size <= 300))}, index=df.index)
+                         "leaders": ld.where(up & (size <= POOL["leaders"]))}, index=df.index)
 
 
 def standing(df: pd.DataFrame) -> dict:
@@ -73,7 +78,7 @@ def standing(df: pd.DataFrame) -> dict:
     up = (df.dist_sma200 > 0) & (df.slope200 > 0)
     size = pd.to_numeric(df.dollar_vol, errors="coerce").rank(ascending=False)
     r = lambda c, x=True: pd.to_numeric(df[c], errors="coerce").rank(pct=True, ascending=x)  # noqa: E731
-    q = ((r("ivol120", False) + r("dist_52w_high") + r("upshare126") + r("dollar_vol") + r("maxret21", False)) / 5).where(up & (size <= 1000)).rank(pct=True)
+    q = ((r("ivol120", False) + r("dist_52w_high") + r("upshare126") + r("dollar_vol") + r("maxret21", False)) / 5).where(up & (size <= POOL["steady"])).rank(pct=True)
     ld = score(df)["leaders"].rank(ascending=False)
     out = {}
     for s in df.index[q.notna() | ld.notna()]:

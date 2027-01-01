@@ -452,3 +452,21 @@ def test_movers_report_knows_what_was_held():
     assert _since_pick(h.iloc[3], close, opens) == (7.0, 0.0)                                         # not traded yet
     held = {s: len(_picks_during(h, s, "2026-12-21")) for s in "ABCDE"}
     assert held == {"A": 1, "B": 1, "C": 0, "D": 1, "E": 0}
+
+
+def test_weekly_learning_has_a_control_group():
+    """Random stocks with the same plan: repeatable, and a plan with a small goal wins often even without any choice."""
+    from scanner import learn10 as L, proven
+    days = pd.bdate_range("2021-01-04", periods=700)
+    rng = np.random.default_rng(3)
+    px = pd.DataFrame(100 * np.exp(np.cumsum(rng.normal(0.0006, 0.012, (700, 42)), axis=0)), index=days, columns=[f"S{i}" for i in range(40)] + ["SPY", "XIU.TO"])
+    paths = L.Paths()
+    paths.add("US", {"Open": px, "High": px * 1.004, "Low": px * 0.996, "Close": px})
+    paths.finish()
+    mk = L.Market(px, px)
+    W = pd.DataFrame([(d, f"S{i}", "Tech" if i % 2 else "Energy", 1e9 - i) for d in days[300:420:5] for i in range(40)], columns=["date", "symbol", "sector", "dollar_vol"])
+    g = L.control_group(W, "steady", paths, mk, proven.PLANS["steady"], draws=2)
+    assert g == L.control_group(W, "steady", paths, mk, proven.PLANS["steady"], draws=2)
+    assert 0.6 < g["win_rate"] <= 1 and g["avg_pct"] < 5
+    o, h, l, c, full = paths.after("S1", days[300], 20)                   # bought at the next open, never the same day
+    assert full and len(c) == 20 and abs(o[0] - px["S1"].iloc[301]) < 1e-3

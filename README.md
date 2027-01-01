@@ -19,6 +19,10 @@ stocks, lists that lag are demoted to "experimental", and every live pick is tra
 An account holding 10 Steady + 10 Leaders would have made about 12-13% a year with a worst drop of about 27%
 (S&P 500: 14% a year, worst drop 34%). High hit rate does not mean market-beating returns.
 
+How much of that is skill? Most of the hit rate comes from the plan (a small goal and a wide stop): randomly chosen large
+stocks with the Steady plan win about 85% of the time and make +1.2% per pick. The app's choice adds the rest: about a third
+fewer losers and twice the average gain. This control group is part of the weekly test and shown on the Track record page.
+
 > ⚠️ **Not financial advice.** This is an educational research tool. Targets, stops and confidence scores are
 > estimates based on historical data and can be wrong. Do your own research and never risk money you can't
 > afford to lose.
