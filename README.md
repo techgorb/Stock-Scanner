@@ -16,12 +16,12 @@ stocks, lists that lag are demoted to "experimental", and every live pick is tra
 | ETFs | about 2 of 3 won, but a simple S&P 500 fund did better |
 | 🧪 Experimental – the older lists (breakouts, after-earnings jumps, dips, turnarounds, penny stocks...) | 36-44% won, behind the market |
 
-An account holding 10 Steady + 10 Leaders would have made about 13% a year with a worst drop of about 28%
-(S&P 500: 14% a year, worst drop 34%; random large stocks with the same rules: 9-10% a year). Only Steady: 11%, only
-Leaders: 14%. A high hit rate does not mean market-beating returns.
+An account holding 10 Steady + 10 Leaders would have made about 12% a year with a worst drop of about 28%
+(S&P 500: 14% a year, worst drop 34%). Only Steady: 10%, only Leaders: 13%, random large stocks with the same rules: 10%.
+A high hit rate does not mean market-beating returns.
 
 How much of that is skill? Most of the hit rate comes from the plan (a small goal and a wide stop): randomly chosen large
-stocks with the Steady plan win about 85% of the time and make +1.2% per pick. The app's choice adds the rest: about a third
+stocks with the Steady plan win about 84% of the time and make +1.0% per pick. The app's choice adds the rest: about a third
 fewer losers and twice the average gain. This control group is part of the weekly test and shown on the Track record page.
 
 > ⚠️ **Not financial advice.** This is an educational research tool. Targets, stops and confidence scores are

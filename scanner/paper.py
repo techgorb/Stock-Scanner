@@ -25,7 +25,7 @@ ET = ZoneInfo("America/New_York")
 START_CASH = 100_000.0
 POSITION_CAD = 5_000.0
 # the app's own test portfolio buys only the lists that passed the 10-year test: half steady, half leaders, a few each week
-# (learn10.account_report replays exactly these rules every week: 2017-2026 about 13% a year, 84% winning trades, worst drop -28%)
+# (learn10.account_report replays exactly these rules every week: 2017-2026 about 12% a year, 84% winning trades, worst drop -28%)
 AUTO_PER_WEEK = {"steady": 3, "leaders": 2}
 AUTO_SLOTS = {"steady": 10, "leaders": 10}
 

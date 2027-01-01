@@ -399,7 +399,7 @@ def account(weekly: dict, paths: Paths, mk: Market, plans: dict, slots: dict, pe
     return pd.Series(value, index=cal[i0:]), np.array(trades)
 
 
-def account_report(wk: dict, W: pd.DataFrame, paths: Paths, mk: Market, plans: dict, draws: int = 10) -> dict:
+def account_report(wk: dict, W: pd.DataFrame, paths: Paths, mk: Market, plans: dict, draws: int = 30) -> dict:
     """What an account would have made with the app's own rules (paper.py), against the S&P 500, each list alone and random large stocks.
 
     An account holds only 20 stocks, so a single replay is partly luck (the yearly return of one replay varies by several %). The order

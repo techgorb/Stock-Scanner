@@ -8,7 +8,7 @@
 The live scan (run.py) and the weekly 10-year test (learn10.py) both call the functions below, so what is tested is
 exactly what is picked. Results, goals and success rates live in data/learning10.json and are refreshed every week.
 
-Much of the high share of winners comes from the plan itself: randomly chosen large stocks with the steady plan win about 85% of
+Much of the high share of winners comes from the plan itself: randomly chosen large stocks with the steady plan win about 84% of
 the time. The choice adds the rest (fewer losers, about twice the average gain). The weekly test measures that control group too,
 and a list that is no better than random stocks loses its "proven" status."""
 from __future__ import annotations
