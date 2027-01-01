@@ -127,6 +127,7 @@ def test_train_model_mixed_dates(tmp_path, monkeypatch):
 def test_trailing_and_half_profit(tmp_path, monkeypatch):
     from scanner import paper, watch
     monkeypatch.setattr(paper, "PORTFOLIO_FILE", tmp_path / "p.json")
+    monkeypatch.setattr(paper, "now_et", lambda: pd.Timestamp("2027-01-05 10:00", tz=paper.ET).to_pydatetime())
     pf = paper.load()
     q = {"XYZ": {"price": 100.0, "time": "t", "session": "regular"}, "CAD=X": {"price": 1.0}}
     paper.buy(pf, "XYZ", 5000, q, source="auto", target=120.0, stop=90.0, hold_until="2099-01-01")
@@ -353,11 +354,17 @@ def test_learning_is_fair_and_repeatable(tmp_path, monkeypatch):
 def test_test_portfolio_follows_the_plan(tmp_path, monkeypatch):
     from scanner import paper, watch
     monkeypatch.setattr(paper, "PORTFOLIO_FILE", tmp_path / "p.json")
+    clock = lambda t: monkeypatch.setattr(paper, "now_et", lambda: pd.Timestamp(t, tz=paper.ET).to_pydatetime())  # noqa: E731
     pf = paper.load()
     row = lambda s: {"symbol": s, "price": 100.0, "entry": 100.0, "target": 105.0, "stop": 80.0, "hold_days": 252, "strategy": "steady"}  # noqa: E731
-    q = {"CAD=X": {"price": 1.0}, **{s: {"price": p, "time": watch.date.today().isoformat() + " 10:00 ET", "session": "regular"} for s, p in
+    q = {"CAD=X": {"price": 1.0}, **{s: {"price": p, "time": "2027-01-04 10:00 ET", "session": "regular"} for s, p in
                                      (("A", 100.0), ("B", 102.0), ("C", 120.0), ("D", 100.0), ("E", 100.0))}}
-    notes = watch.auto_trade(pf, {"generated": "g1", "tabs": {"steady": [row(s) for s in "ABCDE"], "short": [row("Z")]}}, q)
+    g1 = {"generated": "g1", "tabs": {"steady": [row(s) for s in "ABCDE"], "short": [row("Z")]}}
+    for closed in ("2027-01-01 10:00", "2027-01-02 12:00", "2027-01-03 21:00", "2026-12-28 10:00"):      # holiday, weekend, Boxing Day in Canada
+        clock(closed)
+        assert "Markets are closed" in watch.auto_trade(pf, g1, q)[0] and not pf["positions"]
+    clock("2027-01-04 10:00")
+    notes = watch.auto_trade(pf, g1, q)                     # the same scan is used once the markets are open
     held = {p["symbol"]: p for p in pf["positions"]}
     assert set(held) == {"A", "B", "D"}                     # 3 a week; C ran away since the scan; lagging lists are not bought
     assert any("Did not buy C" in n for n in notes)

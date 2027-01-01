@@ -20,6 +20,7 @@ import pandas as pd
 from . import learning, macro, paper
 from .context import trailing_stop
 from .config import DATA_DIR
+from .guard import market_closed
 from .prices import _download, to_panel
 
 log = logging.getLogger("scanner.watch")
@@ -69,10 +70,20 @@ def rotate_stale(pf: dict, quotes: dict, today: date) -> list[str]:
     return notes
 
 
+def tradable(now: datetime) -> bool:
+    """Can shares change hands right now? A trading day in both countries, from pre-market (4:00) to after-hours (20:00 New York time)."""
+    return now.weekday() < 5 and 4 <= now.hour < 20 and not any(market_closed(now.date()).values())
+
+
 def auto_trade(pf: dict, latest: dict, quotes: dict) -> list[str]:
     """Buy the top picks of a new scan; sell auto positions at target / stop / time limit."""
     notes = []
-    today = date.today()
+    now = paper.now_et()
+    today = now.date()
+    if not tradable(now):            # a scan started at night, on a weekend or holiday: nobody could buy or sell at these prices
+        if latest.get("generated") and latest["generated"] != pf.get("last_auto_scan"):
+            notes.append("Markets are closed: the app's test portfolio trades at the next check while they are open.")
+        return notes
     # exits first
     for pos in list(pf["positions"]):
         q = quotes.get(pos["symbol"])
@@ -308,7 +319,7 @@ def run() -> dict:
         mac = macro.analyze(prev_mac.get("breadth"))
         mac.pop("_px", None)
         if latest:
-            keep = {k: prev_mac.get(k) for k in ("breadth", "sectors", "panic_etfs")}
+            keep = {k: prev_mac.get(k) for k in ("breadth", "sectors", "panic_etfs", "momentum_paused")}
             if isinstance(mac.get("sentiment"), dict) and (prev_mac.get("sentiment") or {}).get("news_tone") is not None:
                 mac["sentiment"]["news_tone"] = prev_mac["sentiment"]["news_tone"]     # measured by the full scan
             latest["market"] = {**mac, **keep}
