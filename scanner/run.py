@@ -24,7 +24,7 @@ from .universe import company_ids, load_universe, main_listing
 
 log = logging.getLogger("scanner")
 MIN_UPSIDE = {"short": 4.0, "medium": 8.0, "long": 12.0}
-TABS = {"steady": "Steady", "leaders": "Leaders", "short": "Short term", "medium": "Medium term", "long": "Long term", "etf": "ETFs", "income": "Income ETFs",
+TABS = {"leaders": "Leaders", "steady": "Steady", "short": "Short term", "medium": "Medium term", "long": "Long term", "etf": "ETFs", "income": "Income ETFs",
         "speculative": "Speculative", "dip": "Dip & Reversal", "turnaround": "Turnaround"}
 # Income-type funds (covered-call, bond, dividend, utilities, low-volatility...) go to their own "Income ETFs" list.
 # A 6-year test showed the main ETF list does much better ranked by 12-month momentum among stock ETFs above their
@@ -239,13 +239,13 @@ def proven_rows(tab: str, syms: list[str], feat: pd.DataFrame, fsc: pd.DataFrame
     out = []
     for i, sym in enumerate(syms):
         r = f.loc[sym]
-        lv = proven.levels(float(r.close), p)
+        lv = proven.levels(float(r.close), p, line=float(r.close) / (1 + float(r.dist_sma200)))
         out.append({"symbol": sym, "name": _s(r.get("name")) or _s(r.get("uname")), "exchange": r.get("exchange"), "country": r.get("country"),
                     "sector": r.get("sector"), **lv, "confidence": int(round(100 * rate)), "score": round(100 - i * 100 / (2 * len(syms)), 1),
                     "strategy": tab, "strategy_label": proven.LABELS[tab], "reason": proven.reason(tab, r, learned, p, rate), "history_notes": [],
                     "sector_rank": None if pd.isna(r.get("sector_rank")) else round(float(r.get("sector_rank")), 2), "sector_etf": r.get("sector_etf"),
                     "trend_fit": round(float(r.get("trend_fit", 0.5)), 2), "warnings": list(flags[sym]),
-                    "position_size_pct": portfolio.position_size(lv["entry"], lv["stop"], mac["risk_score"]), **_details(sym, r, fsc, earn)})
+                    "position_size_pct": 5.0, **_details(sym, r, fsc, earn)})          # 20 equal places, as in the 10-year replay
     return out
 
 
@@ -663,7 +663,7 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
             fs = dict(r.get("_ml", {}))
             fs.update({g: v / 100 for g, v in (r.get("factor_scores") or {}).items()})
             new.append({"id": f"{today}-{tab}-{r['symbol']}", "date": today, "tab": tab,
-                        "scan_time": now_et.strftime("%Y-%m-%d %H:%M ET"), "exit_rule": "plan",
+                        "scan_time": now_et.strftime("%Y-%m-%d %H:%M ET"), "exit_rule": r.get("exit_rule") or "plan",
                         "horizon": {"steady": "medium", "leaders": "long", "etf": "medium", "income": "medium", "speculative": "short", "dip": "short", "turnaround": "medium"}.get(tab, tab),
                         "symbol": r["symbol"], "name": r.get("name"), "strategy": r["strategy"], "regime": regime,
                         "entry": r["entry"], "target": r["target"], "stop": r["stop"], "hold_days": r["hold_days"],
@@ -791,7 +791,7 @@ def run(skip_backtest: bool = False, force_backtest: bool = False) -> dict:
                      "pass2": int(len(pass2) + len(etf_c))},
         "market": {**mac, "breadth": br, "sectors": rot, "panic_etfs": panic, "momentum_paused": pause_mom},
         "tabs": out_tabs, "tab_labels": TABS,
-        "list_test": {k: {x: v.get(x) for x in ("status", "label", "picks", "win_rate", "avg_pct", "avg_win_pct", "avg_loss_pct", "vs_market_pct", "years_ahead", "years", "plan", "random", "live")}
+        "list_test": {k: {x: v.get(x) for x in ("status", "label", "picks", "win_rate", "avg_pct", "avg_win_pct", "avg_loss_pct", "vs_market_pct", "years_ahead", "years", "plan", "random", "hold_all", "live")}
                       for k, v in (learned.get("lists") or {}).items()},
         "learning": {"market": mkt_info, "weights": weights, "model": {k: blob.get(k) for k in ("auc", "n", "n_market", "n_live", "base_rate", "trained")} if blob else None,
                      "backtest": bsum},

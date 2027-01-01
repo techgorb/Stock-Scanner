@@ -178,20 +178,33 @@ def build(hist: pd.DataFrame, quotes: dict, themes: dict | None = None) -> dict:
                 parts.append(f"Its theme {t} is {st.lower()} on the theme radar.")
                 break
         # 4) plan check
-        stop, target = float(p.stop), float(p.target)
-        to_stop = (px / stop - 1) * 100
-        to_tgt = (target / px - 1) * 100
-        if px <= stop:
-            plan, level = f"Below its stop ({stop:.2f}): the pick ends at the next check.", "warn"
-        elif to_stop <= 3:
-            plan, level = f"Only {to_stop:.1f}% above its stop ({stop:.2f}): watch closely; the plan says sell if it falls to the stop.", "warn"
-        elif to_tgt <= 0:
-            plan, level = f"At or above its target ({target:.2f}): the plan says sell.", "good"
-        elif to_tgt <= 2:
-            plan = f"Only {to_tgt:.1f}% below its target ({target:.2f}): the plan says sell there."
-            level = "good" if level == "ok" else level
+        if getattr(p, "exit_rule", None) == "trend":
+            line = p.stop_now if pd.notna(p.stop_now) else p.stop
+            away = (px / float(line) - 1) * 100 if pd.notna(line) and float(line) > 0 else None
+            if away is None:
+                plan = "Plan: hold as long as the uptrend lasts."
+            elif away < 0:
+                plan, level = f"{-away:.1f}% below its 200-day average ({float(line):.2f}): the uptrend is breaking. It is sold if the week closes below that line.", "warn"
+            elif away < 3:
+                plan = f"Only {away:.1f}% above its 200-day average ({float(line):.2f}): it is sold if a week closes below that line."
+                level = "watch" if level == "ok" else level
+            else:
+                plan = f"Uptrend intact: {away:.0f}% above its 200-day average ({float(line):.2f}). Plan: hold, no fixed target."
         else:
-            plan = f"Plan unchanged: {to_stop:.0f}% above the stop, {to_tgt:.0f}% to the target."
+            stop, target = float(p.stop), float(p.target)
+            to_stop = (px / stop - 1) * 100
+            to_tgt = (target / px - 1) * 100
+            if px <= stop:
+                plan, level = f"Below its stop ({stop:.2f}): the pick ends at the next check.", "warn"
+            elif to_stop <= 3:
+                plan, level = f"Only {to_stop:.1f}% above its stop ({stop:.2f}): watch closely; the plan says sell if it falls to the stop.", "warn"
+            elif to_tgt <= 0:
+                plan, level = f"At or above its target ({target:.2f}): the plan says sell.", "good"
+            elif to_tgt <= 2:
+                plan = f"Only {to_tgt:.1f}% below its target ({target:.2f}): the plan says sell there."
+                level = "good" if level == "ok" else level
+            else:
+                plan = f"Plan unchanged: {to_stop:.0f}% above the stop, {to_tgt:.0f}% to the target."
         parts.append(plan)
         out[p.id] = {"symbol": sym, "text": " ".join(parts), "level": level, "price": px, "change_pct": chg,
                      "market_pct": mkt, "sector_pct": sec, "news": news[:3], "causes": causes, "time": q.get("time")}

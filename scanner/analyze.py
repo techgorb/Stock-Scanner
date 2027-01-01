@@ -101,7 +101,7 @@ def verdict(best: float, warnings: list[str], trend_up: bool) -> tuple[str, str]
     return "Avoid for now", "The checks do not support buying at the moment."
 
 
-def proven_verdict(sym: str, close: float, old: str, old_text: str, warnings: list[str]) -> tuple[str, str, dict | None]:
+def proven_verdict(sym: str, close: float, old: str, old_text: str, warnings: list[str], line: float | None = None) -> tuple[str, str, dict | None]:
     """The verdict follows the two lists that passed the 10-year test. The older strategies lag the market, so a good score
     there is no longer enough to call a stock a buy candidate."""
     from . import proven
@@ -116,13 +116,18 @@ def proven_verdict(sym: str, close: float, old: str, old_text: str, warnings: li
     if flags:
         return "Avoid for now", f"A red flag keeps it off the buy list: {'; '.join(flags)}.", info
     def plan(tab):
-        p = proven.plan(tab, learned)
+        p, wins = proven.plan(tab, learned), round(100 * proven.success_rate(tab, None, learned))
+        if "trend" in p:
+            t = (learned.get("lists") or {}).get(tab) or {}
+            size = f": {t['avg_win_pct']:+.0f}% on average when right, {t['avg_loss_pct']:+.0f}% when wrong" if t.get("avg_win_pct") else ""
+            return (f"Tested plan: buy around {close:.2f}, no fixed target, hold as long as the uptrend lasts and sell when a week closes below the 200-day average"
+                    f"{f' (now {line:.2f})' if line else ''}. About {wins}% of such picks ended as winners in the 10-year test{size}.")
         return (f"Tested plan: buy around {close:.2f}, sell at {close * (1 + p['goal']):.2f} ({100 * p['goal']:+.0f}%), stop at {close * (1 - p['stop']):.2f} "
-                f"(-{100 * p['stop']:.0f}%), up to 12 months; about {round(100 * proven.success_rate(tab, None, learned))}% of such picks ended as winners in the 10-year test.")
+                f"(-{100 * p['stop']:.0f}%), up to 12 months; about {wins}% of such picks ended as winners in the 10-year test.")
+    if x and x[2] is not None and x[2] <= proven.SIZE["leaders"][0]:
+        return "Buy candidate", f"It is number {x[2]} among the Leaders today: one of the smoothest strong uptrends among the most traded stocks. {plan('leaders')}", info
     if x and x[0] is not None and x[0] >= 80 and 3 <= x[1] <= 8:
         return "Buy candidate", f"It fits the Steady list today: a calm, large company in a long uptrend, {x[1]:.0f}% below its recent high. {plan('steady')}", info
-    if x and x[2] is not None and x[2] <= proven.SIZE["leaders"][0]:
-        return "Buy candidate", f"It is number {x[2]} on the Leaders list today: one of the smoothest strong uptrends among the most traded stocks. {plan('leaders')}", info
     if x and x[0] is not None and x[0] >= 80:
         why = "wait for a small dip: the Steady list buys 3-8% below the recent high" if x[1] < 3 else "the dip is deeper than the 3-8% the Steady list looks for, so let it settle first"
         return "Watch", f"A calm, steady uptrend (better than {x[0]}% of large stocks in uptrends), but {why}. It is {x[1]:.0f}% below its high now.", info
@@ -236,7 +241,8 @@ def run(raw: str) -> dict:
     v, vtxt = verdict(best_score, warns, bool((r.dist_sma200 or -1) > 0))
     fit = None
     if not is_etf:
-        v, vtxt, fit = proven_verdict(sym, float(r.close), v, vtxt, warns)
+        d200 = float(r.dist_sma200) if pd.notna(r.dist_sma200) else None
+        v, vtxt, fit = proven_verdict(sym, float(r.close), v, vtxt, warns, line=float(r.close) / (1 + d200) if d200 is not None else None)
 
     # dip check
     dip_out = None

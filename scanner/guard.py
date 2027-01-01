@@ -78,6 +78,12 @@ def market_closed(d: date | None = None) -> dict:
     return {"us": d in us_holidays(d.year), "ca": d in ca_holidays(d.year)}
 
 
+def more_trading_this_week(d: date, ca: bool) -> bool:
+    """Does this market open again after day d in the same week (Monday to Friday)?"""
+    k = "ca" if ca else "us"
+    return any(not market_closed(d + timedelta(days=i))[k] for i in range(1, 5 - d.weekday()))
+
+
 def settings() -> dict:
     try:
         s = json.loads(SETTINGS_FILE.read_text())

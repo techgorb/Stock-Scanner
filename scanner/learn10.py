@@ -118,7 +118,20 @@ class Paths:
             cols = m["Close"].columns
             self.data[c] = (m["Close"].index, *[m[k][cols].values.T.copy() for k in OHLC])
             self.where.update({s: (c, j) for j, s in enumerate(cols)})
-        self.parts = {}
+        self.parts, self.lines = {}, {}
+        self.friday = {c: proven.week_ends(d[0]) for c, d in self.data.items()}          # last trading day of each week
+
+    def line(self, country: str, n: int) -> np.ndarray:
+        """n-day average of every stock (stocks x days), the trend line of the leaders' plan."""
+        if (country, n) not in self.lines:
+            cl = self.data[country][4]
+            ok = ~np.isnan(cl)
+            tot, cnt = np.cumsum(np.where(ok, cl, 0.0).astype("float64"), axis=1), np.cumsum(ok, axis=1)
+            k = cnt[:, n:] - cnt[:, :-n]
+            out = np.full(cl.shape, np.nan, "float32")
+            out[:, n:] = np.where(k >= 0.95 * n, (tot[:, n:] - tot[:, :-n]) / np.maximum(k, 1), np.nan)
+            self.lines[(country, n)] = out
+        return self.lines[(country, n)]
 
     def after(self, sym: str, day: pd.Timestamp, n: int):
         """Open, high, low, close from the first trading day after `day`; plus whether all n days exist already."""
@@ -225,8 +238,8 @@ def replay(weekly: list[tuple[pd.Timestamp, list[str]]], paths: Paths, mk: Marke
     """weekly: the list of every week in order. rule(sym, day) -> (return, days, status) from the next open.
     A stock that is still held from an earlier list is not a new pick.
 
-    Recent picks: winners finish fast and losers slowly, so judging young picks would flatter the result. A week counts only
-    when all its picks have had their full time (or at least 6 months); whatever is still running then counts at today's price."""
+    Recent picks: winners finish fast and losers slowly, so judging young picks would flatter the result. A week is "old" (counts in the
+    report card) only when its picks have had their full time or at least 6 months; whatever is still running then counts at today's price."""
     rows, busy = [], {}
     for w, (day, syms) in enumerate(weekly):
         old_enough = mk.days_since(day) >= min(window, 126)
@@ -237,14 +250,20 @@ def replay(weekly: list[tuple[pd.Timestamp, list[str]]], paths: Paths, mk: Marke
             if r != r or n <= 0:
                 continue
             busy[sym] = w + int(np.ceil(n / STEP))
-            if not old_enough:
-                continue
             m = mk.ret(day, n, sym.endswith((".TO", ".V")))
-            rows.append((day, sym, r - proven.COST, n, st, r - proven.COST - m))
-    return pd.DataFrame(rows, columns=["date", "symbol", "r", "days", "status", "x"])
+            rows.append((day, sym, r - proven.COST, n, st, r - proven.COST - m, old_enough))
+    return pd.DataFrame(rows, columns=["date", "symbol", "r", "days", "status", "x", "old"])
 
 
 def plan_rule(paths: Paths, p: dict):
+    if "trend" in p:
+        def ride(sym, day):
+            c, j = paths.where[sym]
+            idx, o, _, _, cl = paths.data[c]
+            k = idx.searchsorted(day, side="right")
+            return proven.simulate_trend(o[j, k:], cl[j, k:], paths.line(c, p["trend"])[j, k:], paths.friday[c][k:])
+        return ride
+
     def rule(sym, day):
         o, h, l, c, _ = paths.after(sym, day, p["days"])
         return proven.simulate_plan(o, h, l, c, p["goal"], p["stop"], p["days"]) if len(c) else (np.nan, 0, "open")
@@ -303,8 +322,36 @@ def turnaround_picks(g: pd.DataFrame, paths: Paths, day: pd.Timestamp) -> list[s
     return [s for s, _ in sorted(out, key=lambda x: -x[1])[:10]]
 
 
-def card(T: pd.DataFrame, moods: pd.Series, label: str, p: dict | None = None) -> dict:
+def hold_all(T: pd.DataFrame, paths: Paths, mk: Market) -> dict:
+    """What holding EVERY pick of a list in equal parts would have made per year. An account with 20 places depends on which picks it got;
+    this does not, so it is the fairest single number for the quality of a list."""
+    cal = mk.s["US"][0]
+    tot, cnt = np.zeros(len(cal)), np.zeros(len(cal))
+    for r in T.itertuples():
+        c, j = paths.where[r.symbol]
+        idx, o, _, _, cl = paths.data[c]
+        a = idx.searchsorted(r.date, side="right")
+        px = pd.Series(cl[j, a:a + r.days]).ffill().values.astype("float64")
+        px[-1] = o[j, a] * (1 + r.r + proven.COST)                      # the real selling price on the last day
+        move = px / np.r_[o[j, a], px[:-1]] - 1
+        move[-1] -= proven.COST
+        at = cal.searchsorted(idx[a:a + r.days])
+        ok = (at < len(cal)) & ~np.isnan(move)
+        np.add.at(tot, at[ok], move[ok])
+        np.add.at(cnt, at[ok], 1)
+    i0 = int(np.flatnonzero(cnt)[0])
+    day = pd.Series(np.where(cnt > 0, tot / np.maximum(cnt, 1), 0.0), index=cal)[i0:]
+    spy = pd.Series(mk.s["US"][1], index=cal).pct_change()[i0:]
+    per = lambda x: round(100 * (float((1 + x).prod()) ** (252 / max(len(x), 1)) - 1), 1)  # noqa: E731
+    v = (1 + day).cumprod()
+    return {"per_year_pct": per(day), "sp500_pct": per(spy), "first_half": [per(day[:"2021"]), per(spy[:"2021"])], "second_half": [per(day["2022":]), per(spy["2022":])],
+            "worst_drop_pct": round(100 * float((v / v.cummax() - 1).min()), 1), "held": round(float(cnt[i0:].mean())),
+            "by_year": {int(k.year): round(100 * float(x), 1) for k, x in ((1 + day).resample("YE").prod() - 1).items()}}
+
+
+def card(T: pd.DataFrame, moods: pd.Series, label: str, p: dict | None = None, book: tuple | None = None) -> dict:
     """Report card of one list."""
+    everything, T = T, T[T.old]
     if len(T) < 30:
         return {"label": label, "picks": int(len(T)), "status": None}
     y = T.date.dt.year
@@ -328,8 +375,14 @@ def card(T: pd.DataFrame, moods: pd.Series, label: str, p: dict | None = None) -
          "worst_month": {"month": str(month.idxmin()), "win_rate": round(float(month.min()), 2)} if len(month) else None,
          "by_year": [{"year": int(k), "n": int(r.n), "win_rate": round(float(r.win), 3), "avg_pct": round(100 * float(r.avg), 2), "vs_market_pct": round(100 * float(r.x), 2)}
                      for k, r in by.iterrows()], "by_mood": bm}
+    if book:
+        d["hold_all"] = hold_all(everything, *book)
     if p:
         d["plan"] = p
+    if p and "trend" in p:          # judged by its yearly return against the market and its control group (see run)
+        d["big_winners"] = round(float((T.r >= 1.0).mean()), 3)
+        d["status"] = "mixed"
+        return d
     positive_years = float((by.avg > 0).mean())
     # proven: most picks win, nearly every year makes money, and it keeps up with the market (Steady swings half as much as the
     # market, so "about level" is a good result there)
@@ -346,10 +399,11 @@ def control_group(W: pd.DataFrame, tab: str, paths: Paths, mk: Market, p: dict, 
     res = []
     for seed in range(draws):
         rng = np.random.default_rng(seed)
-        T = replay([(d, proven.choose(pd.Series(rng.random(len(s)), index=s.index), s, *proven.SIZE[tab])) for d, s in weeks], paths, mk, plan_rule(paths, p), p["days"])
-        res.append(((T.r > 0).mean(), 100 * T.r.mean(), 100 * T.x.mean()))
-    win, avg, x = np.mean(res, axis=0)
-    return {"win_rate": round(float(win), 3), "avg_pct": round(float(avg), 2), "vs_market_pct": round(float(x), 2), "draws": draws}
+        T = replay([(d, proven.choose(pd.Series(rng.random(len(s)), index=s.index), s, *proven.SIZE[tab])) for d, s in weeks], paths, mk, plan_rule(paths, p), p.get("days", 252))
+        o = T[T.old]
+        res.append(((o.r > 0).mean(), 100 * o.r.mean(), 100 * o.x.mean(), hold_all(T, paths, mk)["per_year_pct"]))
+    win, avg, x, year = np.mean(res, axis=0)
+    return {"win_rate": round(float(win), 3), "avg_pct": round(float(avg), 2), "vs_market_pct": round(float(x), 2), "per_year_pct": round(float(year), 1), "draws": draws}
 
 
 # ------------------------------------------------------------------ a whole account
@@ -373,8 +427,8 @@ def account(weekly: dict, paths: Paths, mk: Market, plans: dict, slots: dict, pe
                 if k < 0 or any(p["sym"] == sym for p in pos) or not paths.data[ct][1][j, k] > 0:
                     continue
                 paid, amount, g = float(paths.data[ct][1][j, k]), min(share, cash), plans[tab]
-                pos.append({"sym": sym, "tab": tab, "c": ct, "j": j, "k0": k, "paid": paid, "n": amount / paid, "days": g["days"],
-                            "goal": paid * (1 + g["goal"]), "stop": paid * (1 - g["stop"]), "last": paid})
+                pos.append({"sym": sym, "tab": tab, "c": ct, "j": j, "k0": k, "paid": paid, "n": amount / paid, "last": paid, "trend": g.get("trend"), "sell": False,
+                            "days": g.get("days", 10 ** 6), "goal": paid * (1 + g.get("goal", 10 ** 6)), "stop": paid * (1 - g.get("stop", 1.0))})
                 cash -= amount
                 new += 1
         for p in list(pos):                                                          # during the day: goal, stop or time limit
@@ -383,7 +437,11 @@ def account(weekly: dict, paths: Paths, mk: Market, plans: dict, slots: dict, pe
                 continue
             _, o, h, l, c = paths.data[p["c"]]
             j, px = p["j"], np.nan
-            if l[j, k] <= p["stop"]:
+            if p["sell"]:                                                            # last week closed below the trend line: sold at the open
+                px = o[j, k] if o[j, k] == o[j, k] else p["last"]
+            elif p["trend"]:
+                p["sell"] = bool(paths.friday[p["c"]][k] and c[j, k] < paths.line(p["c"], p["trend"])[j, k])
+            elif l[j, k] <= p["stop"]:
                 px = min(p["stop"], o[j, k])
             elif h[j, k] >= p["goal"]:
                 px = max(p["goal"], o[j, k])
@@ -413,7 +471,7 @@ def account_report(wk: dict, W: pd.DataFrame, paths: Paths, mk: Market, plans: d
     pool = {d: {"leaders": list(x)} for d, x in W[size <= proven.POOL["leaders"]].groupby("date", sort=True).symbol}
     n = sum(AUTO_SLOTS.values())
     runs = {"portfolio": (lists, AUTO_SLOTS, AUTO_PER_WEEK), "steady_only": (lists, {"steady": n}, {"steady": 6}),
-            "leaders_only": (lists, {"leaders": n}, {"leaders": 3}), "random": (pool, {"leaders": n}, {"leaders": 3})}
+            "leaders_only": (lists, {"leaders": n}, {"leaders": 5}), "random": (pool, {"leaders": n}, {"leaders": 5})}
 
     def figures(vals: list[pd.Series]) -> dict:
         grow = [(float(v.iloc[-1] / v.iloc[0]) ** (365.25 / (v.index[-1] - v.index[0]).days) - 1) * 100 for v in vals]
@@ -563,7 +621,7 @@ def run(limit: int = 0, save: bool = True) -> dict:
         wk["speculative"].append((day, top))
         pen.update({(day, r.Index): r for r in g.loc[top, LEVEL_COLS].itertuples()})
 
-    lists, plans = {}, {}
+    lists, plans, book = {}, {}, (paths, mk)
     # the steady list's goal: the biggest one that about 9 of 10 picks reached, over all years and in both halves
     for goal in STEADY_GOALS:
         p = {**proven.PLANS["steady"], "goal": goal}
@@ -571,23 +629,27 @@ def run(limit: int = 0, save: bool = True) -> dict:
         c = card(T, moods, "Steady", p)
         if c.get("win_rate", 0) >= NINE_OF_TEN and min(c["win_rate_first_half"], c["win_rate_second_half"]) >= NINE_OF_TEN - 0.02:
             break
-    lists["steady"], plans["steady"] = c, p
+    lists["steady"], plans["steady"] = card(T, moods, "Steady", p, book), p
     for tab, label in (("leaders", "Leaders"), ("etf", "ETFs")):
         p = dict(proven.PLANS[tab])
-        lists[tab] = card(replay(wk[tab], paths, mk, plan_rule(paths, p), p["days"]), moods, label, p)
+        lists[tab] = card(replay(wk[tab], paths, mk, plan_rule(paths, p), p.get("days", 252)), moods, label, p, book)
         plans[tab] = p
     for tab in proven.TABS:
         c, g = lists[tab], control_group(W, tab, paths, mk, plans[tab])
-        c["random"] = g
-        if c["status"] == "proven" and not (c["win_rate"] > g["win_rate"] and c["avg_pct"] > g["avg_pct"]):
+        c["random"], h = g, c["hold_all"]
+        if "trend" in plans[tab]:
+            # a list built for return must beat the S&P 500 in both halves of the decade, and clearly beat random stocks with the same plan
+            good = h["per_year_pct"] > h["sp500_pct"] + 1 and h["per_year_pct"] > g["per_year_pct"] + 1 and all(h[x][0] > h[x][1] for x in ("first_half", "second_half"))
+            c["status"] = "proven" if good else "lagging" if h["per_year_pct"] < h["sp500_pct"] else "mixed"
+        elif c["status"] == "proven" and not (c["win_rate"] > g["win_rate"] and c["avg_pct"] > g["avg_pct"]):
             c["status"] = "mixed"             # the plan works, but the choice adds nothing to it
-        log.info("%s: %.1f%% winners, %+.2f%% per pick; random stocks with the same plan %.1f%%, %+.2f%%", c["label"], 100 * c["win_rate"], c["avg_pct"],
-                 100 * g["win_rate"], g["avg_pct"])
+        log.info("%s: %.1f%% winners, %+.2f%% per pick, all picks held %+.1f%% a year (S&P 500 %+.1f%%); random stocks with the same plan %.1f%%, %+.2f%%, %+.1f%%",
+                 c["label"], 100 * c["win_rate"], c["avg_pct"], h["per_year_pct"], h["sp500_pct"], 100 * g["win_rate"], g["avg_pct"], g["per_year_pct"])
     for s, (hz, label) in OLD_LISTS.items():
-        lists[s] = {**card(replay(wk[s], paths, mk, atr_rule(paths, need, hz), HOLD_DAYS[hz]), moods, label), "tab": hz}
-    lists["turnaround"] = {**card(replay(wk["turnaround"], paths, mk, plan_rule(paths, {"goal": 0.30, "stop": 0.18, "days": 90}), 90), moods, "Turnarounds"), "tab": "turnaround"}
-    lists["dip"] = {**card(replay(wk["dip"], paths, mk, dip_rule(paths, dipn), 40), moods, "Dip & Reversal (price rules only)"), "tab": "dip"}
-    lists["speculative"] = {**card(replay(wk["speculative"], paths, mk, atr_rule(paths, pen, "short"), HOLD_DAYS["short"]), moods, "Penny stocks"), "tab": "speculative"}
+        lists[s] = {**card(replay(wk[s], paths, mk, atr_rule(paths, need, hz), HOLD_DAYS[hz]), moods, label, None, book), "tab": hz}
+    lists["turnaround"] = {**card(replay(wk["turnaround"], paths, mk, plan_rule(paths, {"goal": 0.30, "stop": 0.18, "days": 90}), 90), moods, "Turnarounds", None, book), "tab": "turnaround"}
+    lists["dip"] = {**card(replay(wk["dip"], paths, mk, dip_rule(paths, dipn), 40), moods, "Dip & Reversal (price rules only)", None, book), "tab": "dip"}
+    lists["speculative"] = {**card(replay(wk["speculative"], paths, mk, atr_rule(paths, pen, "short"), HOLD_DAYS["short"]), moods, "Penny stocks", None, book), "tab": "speculative"}
     # the older tabs are mixes of those strategies
     for tab in ("short", "medium", "long"):
         part = [lists[s] for s, (hz, _) in OLD_LISTS.items() if hz == tab and lists[s].get("win_rate") is not None]
@@ -602,13 +664,13 @@ def run(limit: int = 0, save: bool = True) -> dict:
         lists[k]["live"] = v
     acc = account_report(wk, W, paths, mk, plans)
     log.info("accounts, %% per year / worst drop: %s", ", ".join(f"{k} {v['per_year_pct']:+.1f} / {v['worst_drop_pct']:.0f}" for k, v in acc.items() if isinstance(v, dict) and "per_year_pct" in v))
-    out = {"updated": date.today().isoformat(), "version": 1, "runtime_sec": round(time.time() - t0), "stocks": int(W.symbol.nunique()), "stock_weeks": int(len(W)),
+    out = {"updated": date.today().isoformat(), "version": 2, "runtime_sec": round(time.time() - t0), "stocks": int(W.symbol.nunique()), "stock_weeks": int(len(W)),
            "first_week": str(W.date.min().date()), "last_week": str(W.date.max().date()), "lists": lists, "plans": plans, "account": acc, "market": market_report(ref, W, paths),
            "limits": "Only stocks still listed today are included, which flatters every result a little. Costs of 0.2% per trade are included; taxes are not. Past results do not guarantee future ones."}
     for k in ("steady", "leaders", "etf", *OLD_LISTS, "turnaround", "dip", "speculative"):
         c = lists[k]
-        log.info("%-20s %5d picks  win %.0f%%  avg %+.1f%%  vs market %+.1f%%  ahead %s/%s years  -> %s", k, c["picks"], 100 * (c.get("win_rate") or 0), c.get("avg_pct", 0),
-                 c.get("vs_market_pct", 0), c.get("years_ahead"), c.get("years"), c["status"])
+        log.info("%-20s %5d picks  win %.0f%%  avg %+.1f%%  vs market %+.1f%%  ahead %s/%s years  all held %+.1f%% a year  -> %s", k, c["picks"], 100 * (c.get("win_rate") or 0),
+                 c.get("avg_pct", 0), c.get("vs_market_pct", 0), c.get("years_ahead"), c.get("years"), (c.get("hold_all") or {}).get("per_year_pct", 0), c["status"])
     log.info("Steady goal chosen: %+.0f%%. Done in %.0f s", 100 * plans["steady"]["goal"], time.time() - t0)
     if save and W.symbol.nunique() >= 1500 and lists["steady"]["picks"] >= 500:          # never replace good learning with a broken download
         proven.FILE.write_text(json.dumps(out, separators=(",", ":"), default=float))

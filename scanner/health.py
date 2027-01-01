@@ -161,6 +161,10 @@ def run() -> dict:
             f"{L10.get('stocks', 0):,} stocks, {L10.get('stock_weeks', 0):,} stock-weeks, updated {L10.get('updated')}", warn=_days_old(L10.get("updated")) <= 30)
         add("10-year learning", "Steady list still reaches its goal about 9 times out of 10", (st.get("win_rate") or 0) >= 0.88,
             f"{100 * (st.get('win_rate') or 0):.0f}% of {st.get('picks', 0):,} tested picks ({100 * (st.get('win_rate_last_2y') or 0):.0f}% in the last 2 years)", warn=(st.get("win_rate") or 0) >= 0.8)
+        ha = ((L10.get("lists") or {}).get("leaders") or {}).get("hold_all") or {}
+        if ha:
+            add("10-year learning", "Leaders list still beats the S&P 500", ha["per_year_pct"] > ha["sp500_pct"], f"all its picks held {ha['per_year_pct']:+.1f}% a year, S&P 500 {ha['sp500_pct']:+.1f}% "
+                f"(since 2022: {ha['second_half'][0]:+.1f}% against {ha['second_half'][1]:+.1f}%)", warn=True)
         lag = [v.get("label", k) for k, v in (L10.get("lists") or {}).items() if v.get("status") == "lagging" and "parts" not in v]
         add("10-year learning", "Lagging lists marked as experimental", True, f"{len(lag)} lag: {', '.join(lag)}" if lag else "none lag")
         for t in ("steady", "leaders"):

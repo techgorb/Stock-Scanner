@@ -21,8 +21,8 @@
   };
 
   const PICK_TABS = {
-    steady: ["⭐ Steady", "Calm, large companies in a long uptrend, bought after a small 3-8% dip. Small goal, wide stop, patience: the list with the most winners."],
-    leaders: ["🚀 Leaders", "The smoothest, strongest uptrends among the 300 most traded stocks. Bigger goal: fewer winners than Steady, but much larger ones."],
+    leaders: ["🚀 Leaders", "Built for return: the smoothest, strongest uptrends among the 300 most traded stocks. No fixed target: they are held as long as the uptrend lasts, so a few big winners pay for many small losers."],
+    steady: ["⭐ Steady", "Built for a high share of winners: calm, large companies in a long uptrend, bought after a small 3-8% dip. Small goal, wide stop, patience."],
     short: ["Short term", "Ideas for up to about a month: breakouts, post-earnings moves and bounces in healthy uptrends."],
     medium: ["Medium term", "Ideas for 1-6 months: momentum leaders and companies with rising estimates or insider buying."],
     long: ["Long term", "Ideas for 6+ months: quality companies at fair prices and steady defensive names."],
@@ -33,7 +33,9 @@
     turnaround: ["Turnaround", "Stocks that crashed 40%+, stopped falling and just climbed back above their 200-day average on rising volume. A few big comebacks pay for many losses: small positions only."],
   };
   // lists that passed the weekly 10-year test come first; the others stay visible as experiments
-  const PROVEN = ["steady", "leaders"];
+  const PROVEN = ["leaders", "steady"];
+  const DONE = ["target", "stop", "expired", "sold"];          // finished picks; "sold" = the uptrend ended (Leaders), with a gain or a loss
+  const rides = (r) => !!r && r.exit_rule === "trend";          // plan: no target, hold as long as the uptrend lasts
   const tested = (k) => ((L10 && L10.lists) || (DATA && DATA.list_test) || {})[k] || null;
   const isProven = (r) => PROVEN.includes(r.tab);
   const groupHas = (list, r) => list === "all" || list === r.tab || (list === "proven" && isProven(r)) || (list === "experimental" && !isProven(r) && r.tab !== "etf");
@@ -41,9 +43,11 @@
     const t = tested(k);
     if (!t || !isNum(t.win_rate)) return "";
     const w = Math.round(t.win_rate * 100), pl = t.plan;
-    return `<b>10-year test:</b> ${num(t.picks, 0)} picks, <b>${w}% winners</b> (average ${pct(t.avg_win_pct, 0)} when right, ${pct(t.avg_loss_pct, 0)} when wrong), ${pct(t.avg_pct)} per pick, ${pct(t.vs_market_pct)} vs the market.`
-      + (pl ? ` Plan: sell at ${pct(pl.goal * 100, 0)}, stop at -${num(pl.stop * 100, 0)}%, up to ${Math.round(pl.days / 21)} months.` : "")
-      + (t.random ? ` Randomly chosen large stocks with the same plan: ${Math.round(t.random.win_rate * 100)}% winners, ${pct(t.random.avg_pct)} per pick.` : "")
+    const ha = t.hold_all, ride = pl && pl.trend;
+    return `<b>10-year test:</b> ${num(t.picks, 0)} picks, <b>${w}% winners</b> (average ${pct(t.avg_win_pct, 0)} when right, ${pct(t.avg_loss_pct, 0)} when wrong), <b>${pct(t.avg_pct)} per pick</b>${ride ? "" : `, ${pct(t.vs_market_pct)} vs the market`}.`
+      + (ride && ha ? ` Holding all of them made <b>${pct(ha.per_year_pct, 0)} a year</b> (S&amp;P 500 ${pct(ha.sp500_pct, 0)}), with a worst drop of ${pct(ha.worst_drop_pct, 0)}.` : "")
+      + (ride ? ` Plan: no target; sell when a week closes below the ${pl.trend}-day average.` : pl ? ` Plan: sell at ${pct(pl.goal * 100, 0)}, stop at -${num(pl.stop * 100, 0)}%, up to ${Math.round(pl.days / 21)} months.` : "")
+      + (t.random ? ` Randomly chosen large stocks with the same plan: ${Math.round(t.random.win_rate * 100)}% winners, ${pct(t.random.avg_pct)} per pick${ride && isNum(t.random.per_year_pct) ? `, ${pct(t.random.per_year_pct, 0)} a year` : ""}.` : "")
       + (t.status === "mixed" ? " <b>Mixed result: it made money, but a simple S&amp;P 500 fund did better over the same days.</b>" : "")
       + (t.status === "lagging" ? " <b>This list has lagged the market, so it is an experiment: watch it, don't rely on it.</b>" : "");
   }
@@ -361,8 +365,8 @@
         <div class="when">Picked<br><b>${esc(fmtDate(pickedOn(r)))}</b></div></div>
       <div class="levels">
         <div><span>Price</span><b>${c}${price(r.price)}</b></div>
-        <div><span>Target</span><b class="up">${c}${price(r.target)}</b><i class="up">${pct(r.upside_pct, 0)}</i></div>
-        <div><span>Stop</span><b class="down">${c}${price(r.stop)}</b><i class="down">${pct(r.downside_pct ?? ((r.stop / r.entry - 1) * 100), 0)}</i></div>
+        <div><span>Target</span><b class="up">${rides(r) ? "let it run" : c + price(r.target)}</b><i class="up">${rides(r) ? "" : pct(r.upside_pct, 0)}</i></div>
+        <div><span>${rides(r) ? "Trend line" : "Stop"}</span><b class="down">${c}${price(r.stop)}</b><i class="down">${pct(r.downside_pct ?? ((r.stop / r.entry - 1) * 100), 0)}</i></div>
       </div>
       <div class="meta"><span title="Estimated chance of reaching the target before the stop">Confidence <b>${r.confidence}%</b></span>
         <span>Hold <b>${esc(r.hold || "")}</b></span>${r.sector && r.sector !== "Unknown" && r.sector !== "ETF" ? `<span>${esc(r.sector)}</span>` : ""}</div>
@@ -448,16 +452,16 @@
       if (p.status === "skipped") { if (L) L._listed = true; continue; }          // opened past its target or stop: never bought
       const buy = isNum(p.fill_price) ? p.fill_price : p.entry;                     // results count from the next opening price
       const now = open ? (isNum(q.price) ? q.price : isNum(p.last_price) ? p.last_price : buy) : p.exit_price;
-      const waiting = open && p.exit_rule === "plan" && !isNum(p.fill_price);          // picked after the close: bought at the next opening price
+      const waiting = open && (p.exit_rule === "plan" || rides(p)) && !isNum(p.fill_price);          // picked after the close: bought at the next opening price
       // tested lists: goal and stop are a % of the price paid, so until the purchase they follow the current price
-      const mv = waiting && ["steady", "leaders", "etf", "turnaround"].includes(p.tab) && isNum(now) && p.entry > 0 ? now / p.entry : 1;
+      const mv = waiting && !rides(p) && ["steady", "etf", "turnaround"].includes(p.tab) && isNum(now) && p.entry > 0 ? now / p.entry : 1;
       const keep = (REASONS && REASONS[p.id]) || {};
-      out.push({ ...keep, ...(L || {}), id: p.id, exit_rule: p.exit_rule, symbol: p.symbol, name: (L && L.name) || p.name || keep.name, tab: p.tab, picked: p.date, entry: buy * mv, listed: p.entry, filled: isNum(p.fill_price) ? p.fill_date : null, target: p.target * mv,
-        stop: p.stop * mv, stopNow: isNum(p.stop_now) && p.stop_now > p.stop + 1e-6 ? p.stop_now : null, halfTaken: p.half_taken === "yes", confidence: isNum(p.confidence) ? p.confidence : L && L.confidence, strategy: p.strategy, status: p.status,
+      out.push({ ...keep, ...(L || {}), id: p.id, exit_rule: p.exit_rule, symbol: p.symbol, name: (L && L.name) || p.name || keep.name, tab: p.tab, picked: p.date, entry: buy * mv, listed: p.entry, filled: isNum(p.fill_price) ? p.fill_date : null, target: isNum(p.target) ? p.target * mv : null,
+        stop: rides(p) ? (isNum(p.stop_now) ? p.stop_now : p.stop) : p.stop * mv, stopNow: !rides(p) && isNum(p.stop_now) && p.stop_now > p.stop + 1e-6 ? p.stop_now : null, halfTaken: p.half_taken === "yes", confidence: isNum(p.confidence) ? p.confidence : L && L.confidence, strategy: p.strategy, status: p.status,
         now, nowTime: open ? q.time || p.last_checked : p.exit_date, session: open ? q.session : "",
         waiting, chg: !waiting && isNum(now) && buy ? (now / buy - 1) * 100 : null, excess: p.excess_pct,
-        upside: buy ? (p.target / buy - 1) * 100 : null, downside: buy ? (p.stop / buy - 1) * 100 : null,
-        until: holdUntil(p.date, p.hold_days), progress: !waiting && isNum(now) && p.target > p.stop ? (100 * (now - p.stop)) / (p.target - p.stop) : null,
+        upside: buy && isNum(p.target) ? (p.target / buy - 1) * 100 : null, downside: buy ? (p.stop / buy - 1) * 100 : null,
+        until: holdUntil(p.date, p.hold_days), score: isNum(p.score) ? p.score : L && L.score, progress: !waiting && isNum(now) && p.target > p.stop ? (100 * (now - p.stop)) / (p.target - p.stop) : null,
         reason: (L && L.reason) || keep.reason || "", inLatest: !!L, update: UPDATES && UPDATES.updates ? UPDATES.updates[p.id] : null,
         high: waiting ? null : open && isNum(now) ? Math.max(isNum(p.high_since) ? p.high_since : now, now) : p.high_since, high_date: p.high_date,
         low: waiting ? null : open && isNum(now) ? Math.min(isNum(p.low_since) ? p.low_since : now, now) : p.low_since, low_date: p.low_date });
@@ -469,7 +473,7 @@
       const now = isNum(q.price) ? q.price : r.price;
       out.push({ ...r, tab, picked: pickedOn(r), status: tab === "dip" ? (r.stage || "watch") : "open", now, nowTime: q.time, session: q.session,
         chg: isNum(now) && r.entry ? (now / r.entry - 1) * 100 : null, upside: r.upside_pct, downside: r.entry ? (r.stop / r.entry - 1) * 100 : null,
-        until: holdUntil(pickedOn(r), r.hold_days), progress: isNum(now) && r.target > r.stop ? (100 * (now - r.stop)) / (r.target - r.stop) : null, inLatest: true });
+        until: holdUntil(pickedOn(r), r.hold_days), progress: isNum(now) && isNum(r.target) && r.target > r.stop ? (100 * (now - r.stop)) / (r.target - r.stop) : null, inLatest: true });
     }
     return out;
   }
@@ -480,7 +484,7 @@
     return t.toISOString().slice(0, 10);
   }
 
-  const SORTS = { new: ["Newest first", (a, b) => (b.picked || "").localeCompare(a.picked || "") || (b.confidence || 0) - (a.confidence || 0)],
+  const SORTS = { new: ["Newest first", (a, b) => (b.picked || "").localeCompare(a.picked || "") || PROVEN.includes(b.tab) - PROVEN.includes(a.tab) || (PROVEN.includes(a.tab) && PROVEN.indexOf(a.tab) - PROVEN.indexOf(b.tab)) || (b.confidence || 0) - (a.confidence || 0) || (b.score || 0) - (a.score || 0)],
     old: ["Oldest first", (a, b) => (a.picked || "").localeCompare(b.picked || "")],
     conf: ["Highest confidence", (a, b) => (b.confidence || 0) - (a.confidence || 0)],
     up: ["Biggest upside to target", (a, b) => (b.upside || 0) - (a.upside || 0)],
@@ -505,12 +509,17 @@
   }
 
   function statusCell(r) {
-    if (r.tab === "dip" && r.status !== "open" && !["target", "stop", "expired"].includes(r.status)) return `<span class="badge ${r.status === "Buy signal" ? "good" : r.status === "Setting up" ? "warn" : ""}">${esc(r.status)}</span>`;
+    if (r.tab === "dip" && r.status !== "open" && !DONE.includes(r.status)) return `<span class="badge ${r.status === "Buy signal" ? "good" : r.status === "Setting up" ? "warn" : ""}">${esc(r.status)}</span>`;
     if (r.status === "target") return `<span class="badge good">✅ target hit</span>`;
     if (r.status === "stop") return `<span class="badge bad">❌ stopped</span>`;
     if (r.status === "expired") return `<span class="badge">⏱ time up</span>`;
+    if (r.status === "sold") return `<span class="badge ${r.chg > 0 ? "good" : "bad"}">${r.chg > 0 ? "✅" : "❌"} trend ended</span>`;
     if (r.waiting) return `<span class="badge" title="Picked after the close: bought at the next opening price. Target and stop are then set from that price.">⏳ next open</span>`;
     const u = r.update, um = u && u.level !== "ok" ? `<span class="badge ${u.level === "warn" ? "bad" : u.level === "good" ? "good" : "warn"}" title="${esc(u.text)}">${u.level === "warn" ? "⚠ check" : u.level === "good" ? "near target" : "watch"}</span> ` : "";
+    if (rides(r)) {
+      const above = isNum(r.now) && r.stop > 0 ? (r.now / r.stop - 1) * 100 : null;
+      return um + (isNum(above) ? `<span class="badge ${above > 0 ? "good" : "bad"}" title="Held as long as the uptrend lasts: sold after a week that closes below the 200-day average (${price(r.stop)})">${above > 0 ? "↗ uptrend" : "⚠ below its line"}</span>` : "");
+    }
     return um + (isNum(r.progress) ? `<div class="bar" title="${num(r.progress, 0)}% of the way from stop to target"><i style="width:${Math.max(0, Math.min(100, r.progress))}%"></i></div><div class="nm">until ${esc(fmtDate(r.until))}</div>` : "");
   }
 
@@ -555,9 +564,9 @@
         <td data-l="Since bought" class="${cls(r.chg)}"><b>${pct(r.chg)}</b>${r.waiting ? '<div class="nm">not bought yet</div>' : isNum(r.excess) ? `<div class="nm">${pct(r.excess)} vs mkt</div>` : ""}</td>
         <td data-l="High since picked" data-sort="${isNum(r.high) && r.entry ? ((r.high / r.entry - 1) * 100).toFixed(2) : ""}">${isNum(r.high) ? `${c}${price(r.high)}<div class="nm up">${pct((r.high / r.entry - 1) * 100)}${r.high_date ? " · " + esc(fmtDate(r.high_date).replace(/, \d{4}$/, "")) : ""}</div>` : "–"}</td>
         <td data-l="Low since picked" data-sort="${isNum(r.low) && r.entry ? ((r.low / r.entry - 1) * 100).toFixed(2) : ""}">${isNum(r.low) ? `${c}${price(r.low)}<div class="nm down">${pct((r.low / r.entry - 1) * 100)}${r.low_date ? " · " + esc(fmtDate(r.low_date).replace(/, \d{4}$/, "")) : ""}</div>` : "–"}</td>
-        <td data-l="Target" class="up">${c}${price(r.target)}<div class="nm up">${pct(r.upside, 0)}</div></td>
-        <td data-l="Stop" class="down">${r.stopNow ? `<span title="The stop was raised after the price went up (break-even, then trailing). Original stop ${c}${price(r.stop)}.">${c}${price(r.stopNow)} ↑</span><div class="nm">raised${r.stopNow >= r.entry ? (r.stopNow > r.entry * 1.001 ? ", locks in " + pct((r.stopNow / r.entry - 1) * 100, 0) : ", at break-even") : ""}</div>` : `${c}${price(r.stop)}<div class="nm down">${pct(r.downside, 0)}</div>`}${r.halfTaken ? `<div class="nm up">half sold at target</div>` : ""}</td>
-        <td data-l="Chance to win" title="${r.exit_rule === "old" ? "Older pick: an earlier estimate, before the 10-year test existed" : "Share of similar picks that ended as winners in the 10-year test"}">${isNum(r.confidence) ? r.confidence + "%" : "–"}${r.exit_rule === "old" && r.confidence ? '<div class="nm">old estimate</div>' : ""}</td>
+        <td data-l="Target" class="up" data-sort="${isNum(r.upside) ? r.upside : 1e6}">${rides(r) ? `let it run<div class="nm">no fixed target</div>` : `${c}${price(r.target)}<div class="nm up">${pct(r.upside, 0)}</div>`}</td>
+        <td data-l="Stop" class="down">${rides(r) ? `<span title="200-day average. Sold after a week that closes below it.">${c}${price(r.stop)}</span><div class="nm">trend line</div>` : r.stopNow ? `<span title="The stop was raised after the price went up (break-even, then trailing). Original stop ${c}${price(r.stop)}.">${c}${price(r.stopNow)} ↑</span><div class="nm">raised${r.stopNow >= r.entry ? (r.stopNow > r.entry * 1.001 ? ", locks in " + pct((r.stopNow / r.entry - 1) * 100, 0) : ", at break-even") : ""}</div>` : `${c}${price(r.stop)}<div class="nm down">${pct(r.downside, 0)}</div>`}${r.halfTaken ? `<div class="nm up">half sold at target</div>` : ""}</td>
+        <td data-l="Chance to win" title="${r.exit_rule === "old" ? "Older pick: an earlier estimate, before the 10-year test existed" : "Share of similar picks that ended as winners in the 10-year test"}">${isNum(r.confidence) ? r.confidence + "%" : "–"}${r.exit_rule === "old" && r.confidence ? '<div class="nm">old estimate</div>' : isProven(r) && tested(r.tab) && isNum(tested(r.tab).avg_win_pct) ? `<div class="nm">avg win ${pct(tested(r.tab).avg_win_pct, 0)}</div>` : ""}</td>
         <td class="l" data-l="Status" data-sort="${isNum(r.progress) ? r.progress.toFixed(1) : -1}">${statusCell(r)}</td>
         <td class="act">${r.status === "open" || r.tab === "dip" ? `<button class="btn sm" data-buy="${key}">+ Add</button>` : ""}</td></tr>
         <tr class="pdetail" id="d-${i}" hidden><td colspan="12">${details(r, r.tab === "dip")}</td></tr>`;
@@ -567,7 +576,7 @@
 
   // ------------------------------------------------------------------ finished picks
   const OUTCOMES = {
-    hit_target: ["✅", "Hit target", "good"], gained: ["📈", "Gained (time ran out)", "good"], flat: ["➖", "No real movement", ""],
+    hit_target: ["✅", "Hit target", "good"], gained: ["📈", "Gained", "good"], flat: ["➖", "No real movement", ""],
     small_loss: ["📉", "Small loss", "warn"], big_loss: ["❌", "Big loss", "bad"] };
   const outcomeOf = (p) => (p.status === "target" ? "hit_target" : !isNum(p.return_pct) ? "flat" : p.return_pct > 2 ? "gained" : p.return_pct >= -2 ? "flat" : p.return_pct >= -8 ? "small_loss" : "big_loss");
   let DF = { list: "all", sort: "new", period: "all" };
@@ -586,7 +595,7 @@
   function donePage() {
     const days = { week: 7, month: 31, quarter: 92, all: 1e5 }[DF.period];
     const cutoff = new Date(Date.now() - days * 864e5).toISOString().slice(0, 10);
-    const fin = ((TRACK && TRACK.picks) || []).filter((p) => ["target", "stop", "expired"].includes(p.status) && (p.exit_date || p.date) >= cutoff);
+    const fin = ((TRACK && TRACK.picks) || []).filter((p) => DONE.includes(p.status) && (p.exit_date || p.date) >= cutoff);
     const skip = ((TRACK && TRACK.picks) || []).filter((p) => p.status === "skipped").length;
     const counts = (rows) => rows.reduce((a, p) => ((a[outcomeOf(p)] = (a[outcomeOf(p)] || 0) + 1), a), {});
     const per = [["week", "Last 7 days"], ["month", "Last month"], ["quarter", "Last 3 months"], ["all", "All time"]];
@@ -647,14 +656,14 @@
   }
   function holdingsTable(hs, mine) {
     if (!hs.length) return `<div class="card muted">${mine ? "Nothing here yet. Use “+ Add to my portfolio” on any pick, or the button above to add any stock." : "No open test trades right now."}</div>`;
-    return `<div class="tbl"><table class="hold"><thead><tr><th class="l">Stock</th><th class="l">Bought on</th><th>Buy price</th><th>Now</th><th>Today</th><th>Gain / loss</th>${mine ? "" : "<th>Stop → Target</th>"}<th></th></tr></thead><tbody>${hs.map((r) => `<tr>
+    return `<div class="tbl"><table class="hold"><thead><tr><th class="l">Stock</th><th class="l">Bought on</th><th>Buy price</th><th>Now</th><th>Today</th><th>Gain / loss</th>${mine ? "" : "<th>Plan</th>"}<th></th></tr></thead><tbody>${hs.map((r) => `<tr>
       <td class="l"><a class="sym" href="${yahoo(r.symbol)}" target="_blank" rel="noopener">${esc(r.symbol)}</a><div class="nm">${num(r.qty, 2)} shares</div></td>
       <td class="l" data-l="Bought on" data-sort="${esc(r.buy_time || "")}">${esc(fmtDate(r.buy_time))}<div class="nm">${daysHeld(r.buy_time)}</div></td>
       <td data-l="Buy price">${cur(r)}${price(r.buy_price)}<div class="nm">${cad(r.cost_cad)}</div></td>
       <td data-l="Now">${cur(r)}${price(r.price)}<div class="nm">${esc(r.session === "regular" ? "" : r.session || "")}${isNum(r.ext_move_pct) && r.session !== "regular" ? " " + pct(r.ext_move_pct) : ""}</div></td>
       <td data-l="Today" class="${cls(r.day_change_pct)}">${pct(r.day_change_pct)}</td>
       <td data-l="Gain / loss" class="${cls(r.pnl_cad)}">${cadSigned(r.pnl_cad)}<div class="nm ${cls(r.pnl_pct)}">${pct(r.pnl_pct)}${isNum(r.excess_pct) ? " · " + pct(r.excess_pct) + " vs index" : ""}</div></td>
-      ${mine ? "" : `<td data-l="Stop → Target">${isNum(r.progress_pct) ? `<div class="bar" title="${num(r.progress_pct, 0)}% of the way from stop to target"><i style="width:${Math.max(0, Math.min(100, r.progress_pct))}%"></i></div>` : ""}</td>`}
+      ${mine ? "" : `<td data-l="Plan">${rides(r) ? `<span class="badge ${isNum(r.price) && r.price < r.stop ? "bad" : "good"}" title="Held as long as the uptrend lasts: sold after a week that closes below the 200-day average (${price(r.stop)})">${isNum(r.price) && r.price < r.stop ? "⚠ below its line" : "↗ let it run"}</span>` : isNum(r.progress_pct) ? `<div class="bar" title="${num(r.progress_pct, 0)}% of the way from stop to target"><i style="width:${Math.max(0, Math.min(100, r.progress_pct))}%"></i></div>` : ""}</td>`}
       <td>${mine ? `<button class="btn sm ghost" data-sell="${esc(r.symbol)}" data-cur="${esc(r.currency)}">Sell</button>` : ""}</td></tr>`).join("")}</tbody></table></div>`;
   }
 
@@ -679,7 +688,7 @@
     if (!PF) return `<div class="card muted">No test portfolio yet.</div>`;
     const A = L10 && L10.account;
     const g = group("auto");
-    let h = `<p class="intro">The app's own test trades, <b>not your money</b>.</p>${info("To test itself honestly, the app pretends to buy C$5,000 of its own picks. It now buys only from the lists that passed the 10-year test, a few each week: up to 10 Steady and 10 Leaders. Each one is sold at its goal, its stop or after 12 months, whichever comes first. Older positions from the lagging lists are sold step by step to make room. " + (A && A.portfolio && A.sp500 ? `In the 10-year replay an account run this way earned about ${num(A.portfolio.per_year_pct, 0)}% a year with ${num(A.portfolio.won * 100, 0)}% winning trades and a worst drop of ${num(-A.portfolio.worst_drop_pct, 0)}% (S&P 500: ${num(A.sp500.per_year_pct, 0)}% a year, worst drop ${num(-A.sp500.worst_drop_pct, 0)}%). See More → Track record.` : ""))}`;
+    let h = `<p class="intro">The app's own test trades, <b>not your money</b>.</p>${info("To test itself honestly, the app pretends to buy C$5,000 of its own picks. It now buys only from the lists that passed the 10-year test, a few each week: up to 15 Leaders and 5 Steady picks. Leaders have no fixed target: they are held as long as their uptrend lasts. Steady picks are sold at +5%, at -20% or after 12 months. Older positions from the lagging lists are sold step by step to make room. " + (A && A.portfolio && A.sp500 ? `In the 10-year replay an account run this way earned about ${num(A.portfolio.per_year_pct, 0)}% a year with ${num(A.portfolio.won * 100, 0)}% winning trades and a worst drop of ${num(-A.portfolio.worst_drop_pct, 0)}% (S&P 500: ${num(A.sp500.per_year_pct, 0)}% a year, worst drop ${num(-A.sp500.worst_drop_pct, 0)}%). See More → Track record.` : ""))}`;
     h += tiles(g, "auto") + holdingsTable(g.hs, false) + tradeLog(g.trades);
     return h;
   }
@@ -721,8 +730,8 @@
         <div class="tbl flat"><table class="ideas mcards"><thead><tr><th class="l">Stock</th><th class="l">List</th><th>Price</th><th>Target</th><th>Chance to win</th><th></th></tr></thead><tbody>${ideas.map((r, i) => {
           const key = "t:" + i; ROWS[key] = r;
           const px = isNum(r.now) ? r.now : isNum(r.price) ? r.price : r.entry;
-          return `<tr><td class="l c-main"><a class="sym" href="${yahoo(r.symbol)}">${esc(r.symbol)}</a><div class="nm">${esc(r.name || "")}</div></td><td class="l small" data-l="List">${esc((PICK_TABS[r.tab] || [r.tab])[0])}</td><td data-l="Price">${cur(r)}${price(px)}</td><td class="up" data-l="Target">${cur(r)}${price(r.target)} <span class="nm">${pct(r.upside, 0)}</span></td><td data-l="Chance to win">${r.confidence}%</td><td class="act"><button class="btn sm" data-buy="${key}">+ Add</button></td></tr>`;
-        }).join("")}</tbody></table></div><p class="small muted">Only from the lists that passed the 10-year test. "Chance to win" is how many similar picks ended as winners in that test. From the scan on ${esc(fmtDate(DATA.generated_et))}. Tap a ticker for the full story.</p></div>`;
+          return `<tr><td class="l c-main"><a class="sym" href="${yahoo(r.symbol)}">${esc(r.symbol)}</a><div class="nm">${esc(r.name || "")}</div></td><td class="l small" data-l="List">${esc((PICK_TABS[r.tab] || [r.tab])[0])}</td><td data-l="Price">${cur(r)}${price(px)}</td><td class="up" data-l="Target">${rides(r) ? "let it run" : `${cur(r)}${price(r.target)} <span class="nm">${pct(r.upside, 0)}</span>`}</td><td data-l="Chance to win">${r.confidence}%${tested(r.tab) && isNum(tested(r.tab).avg_win_pct) ? `<div class="nm">avg win ${pct(tested(r.tab).avg_win_pct, 0)}</div>` : ""}</td><td class="act"><button class="btn sm" data-buy="${key}">+ Add</button></td></tr>`;
+        }).join("")}</tbody></table></div><p class="small muted">Only from the lists that passed the 10-year test. "Chance to win" is how many similar picks ended as winners in that test. Leaders win less often, but their winners are much bigger. From the scan on ${esc(fmtDate(DATA.generated_et))}. Tap a ticker for the full story.</p></div>`;
     }
     h += themeSummaryHtml();
     if (!reps.length) return h + `<div class="card muted">The first daily summary appears after the next check (weekdays: pre-market, midday, after the close and after-hours).</div>`;
@@ -945,9 +954,9 @@
   // returns by confidence band: running picks at the near-live price, finished picks at their exit
   function confidenceTable() {
     let all = [];
-    try { all = allPicks().filter((r) => isNum(r.confidence) && isNum(r.chg) && (r.status === "open" || ["target", "stop", "expired"].includes(r.status))); } catch (e) { return ""; }
+    try { all = allPicks().filter((r) => isNum(r.confidence) && isNum(r.chg) && (r.status === "open" || DONE.includes(r.status))); } catch (e) { return ""; }
     if (!all.length) return "";
-    const fin = ((TRACK && TRACK.picks) || []).filter((p) => ["target", "stop", "expired"].includes(p.status) && isNum(p.confidence));
+    const fin = ((TRACK && TRACK.picks) || []).filter((p) => DONE.includes(p.status) && isNum(p.confidence));
     const bands = [["Under 40%", 0, 40], ["40-44%", 40, 45], ["45-49%", 45, 50], ["50-59%", 50, 60], ["60-79%", 60, 80], ["80% and up", 80, 101]];
     const med = (a) => { const b = a.slice().sort((x, y) => x - y); return b.length ? (b.length % 2 ? b[(b.length - 1) / 2] : (b[b.length / 2 - 1] + b[b.length / 2]) / 2) : null; };
     const rows = bands.map(([l, lo, hi]) => {
@@ -971,14 +980,14 @@
     if (!L) return "";
     const order = ["steady", "leaders", "etf", "oversold_bounce", "post_earnings_drift", "momentum_breakout", "momentum_12_1", "low_vol_defensive", "dip", "turnaround", "speculative"].filter((k) => L[k] && isNum(L[k].win_rate));
     const B = { proven: ["good", "✓ proven"], lagging: ["bad", "lagging"], mixed: ["warn", "mixed"] };
-    const live = (k) => { const a = ((TRACK && TRACK.picks) || []).filter((p) => p.tab === k && ["target", "stop", "expired"].includes(p.status)); return a.length ? `${a.filter((p) => p.return_pct > 0).length} of ${a.length}` : "–"; };
+    const live = (k) => { const a = ((TRACK && TRACK.picks) || []).filter((p) => p.tab === k && DONE.includes(p.status)); return a.length ? `${a.filter((p) => p.return_pct > 0).length} of ${a.length}` : "–"; };
     return `<h2>10-year report card</h2><p class="intro">Every weekend the app replays each list week by week on ${num(L10.stocks, 0)} stocks since 2017: only what was known that evening, bought at the next day's open, 0.2% costs. Lists that lag are marked as experiments and the test portfolio ignores them. Updated ${esc(fmtDate(L10.updated))}.</p>
-      <div class="tbl"><table class="mcards"><thead><tr><th class="l">List</th><th class="l">Verdict</th><th>Picks tested</th><th>Winners</th><th>When right</th><th>When wrong</th><th>Per pick</th><th>vs market</th><th>Years ahead</th><th>Worst year</th></tr></thead><tbody>${order.map((k) => { const t = L[k], b = B[t.status] || ["", "–"]; return `<tr>
-        <td class="l c-main"><b>${esc(PICK_TABS[k] ? PICK_TABS[k][0] : t.label)}</b><div class="nm">${t.plan ? `sell at ${pct(t.plan.goal * 100, 0)} / -${num(t.plan.stop * 100, 0)}%, up to 12 months${t.random ? `</div><div class="nm">random stocks: ${num(t.random.win_rate * 100, 0)}% winners, ${pct(t.random.avg_pct)} per pick` : ""}` : t.tab && PICK_TABS[t.tab] && !PICK_TABS[k] ? "part of " + esc(PICK_TABS[t.tab][0]) : ""}</div></td>
+      <div class="tbl"><table class="mcards"><thead><tr><th class="l">List</th><th class="l">Verdict</th><th>Picks tested</th><th>Winners</th><th>When right</th><th>When wrong</th><th>Per pick</th><th>vs market</th><th>Per year</th><th>Worst year</th></tr></thead><tbody>${order.map((k) => { const t = L[k], b = B[t.status] || ["", "–"]; return `<tr>
+        <td class="l c-main"><b>${esc(PICK_TABS[k] ? PICK_TABS[k][0] : t.label)}</b><div class="nm">${t.plan ? `${t.plan.trend ? "no target, held while the uptrend lasts" : `sell at ${pct(t.plan.goal * 100, 0)} / -${num(t.plan.stop * 100, 0)}%, up to 12 months`}${t.random ? `</div><div class="nm">random stocks: ${num(t.random.win_rate * 100, 0)}% winners, ${pct(t.random.avg_pct)} per pick` : ""}` : t.tab && PICK_TABS[t.tab] && !PICK_TABS[k] ? "part of " + esc(PICK_TABS[t.tab][0]) : ""}</div></td>
         <td class="l" data-l="Verdict"><span class="badge ${b[0]}">${b[1]}</span></td><td data-l="Picks tested">${num(t.picks, 0)}</td><td data-l="Winners" data-sort="${t.win_rate}"><b>${num(t.win_rate * 100, 0)}%</b></td>
         <td data-l="When right" class="up">${pct(t.avg_win_pct, 0)}</td><td data-l="When wrong" class="down">${pct(t.avg_loss_pct, 0)}</td><td data-l="Per pick" class="${cls(t.avg_pct)}">${pct(t.avg_pct)}</td>
-        <td data-l="vs market" class="${cls(t.vs_market_pct)}">${pct(t.vs_market_pct)}</td><td data-l="Years ahead">${t.years_ahead} of ${t.years}</td><td data-l="Worst year">${t.worst_year ? `${num(t.worst_year.win_rate * 100, 0)}%<div class="nm">${t.worst_year.year}</div>` : "–"}</td></tr>`; }).join("")}</tbody></table></div>
-      ${info(`<b>How to read it.</b> A high share of winners is not the same as a high return: Steady wins small and often, and its rare losers cost about four winners each. Leaders win less often but bigger. "vs market" compares each pick with the S&amp;P 500 (or TSX) over the same days; Steady picks swing only about half as much as the market. <b>Bad times come in clusters:</b> in the worst months to buy (${L.steady && L.steady.worst_month ? esc(L.steady.worst_month.month) + `: only ${num(L.steady.worst_month.win_rate * 100, 0)}% winners` : "early 2020"}) many picks failed together.${L.steady && L.steady.random ? ` <b>Is it skill or the plan?</b> Mostly the plan: a small goal with a wide stop is reached often by almost any large stock. Randomly chosen ones win ${num(L.steady.random.win_rate * 100, 0)}% of the time with the Steady plan, the app's choices ${num(L.steady.win_rate * 100, 0)}%; per pick that is ${pct(L.steady.random.avg_pct)} against ${pct(L.steady.avg_pct)}.` : ""} ${esc(L10.limits || "")}`)}`;
+        <td data-l="vs market" class="${cls(t.vs_market_pct)}">${pct(t.vs_market_pct)}</td><td data-l="Per year" class="${t.hold_all ? cls(t.hold_all.per_year_pct) : ""}">${t.hold_all ? `<b>${pct(t.hold_all.per_year_pct, 0)}</b>` : "–"}</td><td data-l="Worst year">${t.worst_year ? `${num(t.worst_year.win_rate * 100, 0)}%<div class="nm">${t.worst_year.year}</div>` : "–"}</td></tr>`; }).join("")}</tbody></table></div>
+      ${info(`<b>How to read it.</b> A high share of winners is not the same as a high return. Leaders lose more often than they win, but the average winner makes about three times what a loser costs. Steady wins small and often, and its rare losers cost about four winners each. "vs market" compares each pick with the S&amp;P 500 (or TSX) over the same days. "Per year" is what holding every pick of a list in equal parts would have made${L.leaders && L.leaders.hold_all ? ` (S&amp;P 500: ${pct(L.leaders.hold_all.sp500_pct, 0)})` : ""}. <b>Bad times come in clusters:</b> in the worst months to buy (${L.steady && L.steady.worst_month ? esc(L.steady.worst_month.month) + `: only ${num(L.steady.worst_month.win_rate * 100, 0)}% winners` : "early 2020"}) many picks failed together.${L.steady && L.steady.random ? ` <b>Is it skill or the plan?</b> Mostly the plan: a small goal with a wide stop is reached often by almost any large stock. Randomly chosen ones win ${num(L.steady.random.win_rate * 100, 0)}% of the time with the Steady plan, the app's choices ${num(L.steady.win_rate * 100, 0)}%; per pick that is ${pct(L.steady.random.avg_pct)} against ${pct(L.steady.avg_pct)}.` : ""} ${esc(L10.limits || "")}`)}`;
   }
 
   // 10 years of whole accounts that follow the app's rules (weekly learning), next to simply holding the S&P 500
@@ -986,14 +995,14 @@
     const A = L10 && L10.account;
     if (!A || !A.portfolio || !A.sp500) return "";
     const sl = A.slots || {}, worst = (v) => Object.entries(v.by_year || {}).sort((a, b) => a[1] - b[1])[0] || ["", null];
-    const rows = [["portfolio", "The app's test portfolio", `${sl.steady} Steady + ${sl.leaders} Leaders`], ["steady_only", "Only Steady picks", "most winners, small gains"], ["leaders_only", "Only Leaders picks", "fewer winners, bigger gains"],
+    const rows = [["portfolio", "The app's test portfolio", `${sl.leaders} Leaders + ${sl.steady} Steady`], ["steady_only", "Only Steady picks", "most winners, small gains"], ["leaders_only", "Only Leaders picks", "fewer winners, much bigger gains"],
       ["random", "Random large stocks", "no choice at all, same rules as Leaders"], ["sp500", "S&amp;P 500 fund", "simply bought and held"]].filter(([k]) => A[k]);
     const y22 = (k) => (A[k].by_year || {})["2022"];
     return `<h2>What a whole account would have made</h2><p class="intro">The app's rules replayed day by day since 2017: 20 places of equal size, a few purchases a week, 0.2% costs. Each figure is the average of ${A.draws || "several"} replays, because one single replay is partly luck.</p>
       <div class="tbl"><table class="mcards"><thead><tr><th class="l">Account</th><th>Per year</th><th>Worst drop</th><th>Worst year</th><th>Trades won</th></tr></thead><tbody>${rows.map(([k, n, sub]) => { const v = A[k], w = worst(v); return `<tr>
         <td class="l c-main"><b>${n}</b><div class="nm">${sub}</div></td><td data-l="Per year" class="${cls(v.per_year_pct)}"><b>${pct(v.per_year_pct)}</b></td><td data-l="Worst drop" class="down">${pct(v.worst_drop_pct, 0)}</td>
         <td data-l="Worst year" class="${cls(w[1])}">${pct(w[1], 0)}<div class="nm">${esc(w[0])}</div></td><td data-l="Trades won">${isNum(v.won) ? num(v.won * 100, 0) + "%" : "–"}</td></tr>`; }).join("")}</tbody></table></div>
-      ${info(`<b>What this means.</b> Being right often is not the same as earning the most: the Steady list wins most often but earns less than simply holding an S&amp;P 500 fund, because every winner is sold at a small gain. ${A.leaders_only && A.random ? `With the same selling rules, the Leaders list made ${pct(A.leaders_only.per_year_pct)} a year and randomly chosen large stocks ${pct(A.random.per_year_pct)}. ` : ""}${isNum(y22("portfolio")) && isNum(y22("sp500")) ? `In the bad year 2022 the app's portfolio made ${pct(y22("portfolio"), 0)}, the S&amp;P 500 ${pct(y22("sp500"), 0)}. ` : ""}Nobody can promise that the next 10 years look like the last.`)}`;
+      ${info(`<b>What this means.</b> In this test the app's portfolio made ${pct(A.portfolio.per_year_pct)} a year, the S&amp;P 500 ${pct(A.sp500.per_year_pct)}. Being right often is not the same as earning the most: Steady wins most often but earns the least, because every winner is sold at a small gain. Most of the money comes from a few Leaders that were held for months, and from a few very good years${A.portfolio.by_year && A.sp500.by_year ? `: it was ahead of the S&amp;P 500 in ${Object.keys(A.portfolio.by_year).filter((y) => A.portfolio.by_year[y] > A.sp500.by_year[y]).length} of ${Object.keys(A.portfolio.by_year).length} years` : ""}. ${A.random ? `Randomly chosen large stocks with the Leaders rule made ${pct(A.random.per_year_pct)}. ` : ""}${isNum(y22("portfolio")) && isNum(y22("sp500")) ? `In the bad year 2022 the app's portfolio made ${pct(y22("portfolio"), 0)}, the S&amp;P 500 ${pct(y22("sp500"), 0)}. ` : ""}Nobody can promise that the next 10 years look like the last.`)}`;
   }
 
   function decadePage() {
@@ -1499,7 +1508,7 @@
   // a Dip & Reversal stock that has not reached "Buy signal" yet is a watch-list idea, not a buy
   function dipStage(ctx) {
     const p = ctx.pick;
-    if (p && ["target", "stop", "expired"].includes(p.status)) return null;
+    if (p && DONE.includes(p.status)) return null;
     return (ctx.row && ctx.row.tab === "dip" && ctx.row.stage) || (p && p.tab === "dip" && p.status !== "open" ? p.status : null);
   }
   function advice(ctx, det) {
@@ -1507,7 +1516,15 @@
     const lp = livePx(ctx.sym, det).price, now = isNum(lp) ? lp : p && p.now;
     const own = ctx.mine || ctx.app;
     const entry = own ? own.buy_price : p && p.entry, target = (p && p.target) || (own && own.target), stop = (p && p.stop) || (own && own.stop);
-    if (p && ["target", "stop", "expired"].includes(p.status)) return ["", "This pick is finished (" + ({ target: "reached its target", stop: "hit its stop", expired: "its holding period ended" }[p.status]) + "). It is no longer an active idea."];
+    if (p && DONE.includes(p.status)) return ["", "This pick is finished (" + ({ target: "reached its target", stop: "hit its stop", expired: "its holding period ended", sold: "sold because its uptrend ended" }[p.status]) + "). It is no longer an active idea."];
+    if ((rides(p) || rides(own)) && isNum(now)) {                 // Leaders: no target, hold as long as the uptrend lasts
+      const line = isNum(stop) ? stop : t.sma200, above = isNum(line) && line > 0 ? (now / line - 1) * 100 : null, gain = isNum(entry) ? (now / entry - 1) * 100 : null;
+      const lead = own && isNum(gain) ? `You are ${gain >= 0 ? "up" : "down"} ${pct(Math.abs(gain), 1, false)} since buying. ` : "";
+      const rule = `Sell only when a week closes below the 200-day average${isNum(line) ? ` (now ${price(line)})` : ""}.`;
+      if (above !== null && above < 0) return ["warn", `${lead}The price is below its 200-day average (${price(line)}): the uptrend is breaking. If the week closes below that line, the plan says sell at the next open.`];
+      if (p && p.waiting && !own) return ["good", `Picked after the last close, so it is bought at the next market open. No fixed target: hold as long as the uptrend lasts. ${rule}`];
+      return ["good", `${lead}${own ? "Hold" : "Its uptrend is intact"}${above !== null ? `: the price is ${pct(above, 0, false)} above its 200-day average` : ""}. ${rule} Be patient with winners: in the 10-year test they were held for about 11 months, and a few big ones made most of the money.`];
+    }
     if (isNum(now) && isNum(entry) && (!isNum(target) || !isNum(stop))) {
       const chg = (now / entry - 1) * 100, up = t.dist_sma50 > 0 && t.dist_sma200 > 0, down = t.dist_sma50 < 0 && t.dist_sma200 < 0;
       const lead = own ? `You are ${chg >= 0 ? "up" : "down"} ${pct(Math.abs(chg), 1, false)} since buying.` : "";
@@ -1567,7 +1584,7 @@
     svg += `<polyline fill="none" stroke="var(--ink)" stroke-width="1.8" points="${path(c)}"/>`;
     svg += `<circle cx="${x(n - 1)}" cy="${y(c[n - 1])}" r="3.5" fill="var(--accent)"/>`;
     svg += `<text x="${L}" y="${H - 6}" class="cl">${esc(fmtDate(d[0]))}</text><text x="${W - R}" y="${H - 6}" class="cl" text-anchor="end">${esc(fmtDate(d[n - 1]))}</text></svg>`;
-    return svg + `<div class="legend"><b style="background:var(--ink)"></b>price <b style="background:var(--muted)"></b>50-day average <b style="background:var(--accent)"></b>entry <b style="background:var(--good)"></b>target <b style="background:var(--bad)"></b>stop</div>`;
+    return svg + `<div class="legend"><b style="background:var(--ink)"></b>price <b style="background:var(--muted)"></b>50-day average ${lines.filter((l) => isNum(l.v)).map((l) => `<b style="background:${l.c}"></b>${esc(l.t)}`).join(" ")}</div>`;
   }
 
   function moveExplain(ctx, det) {
@@ -1648,7 +1665,7 @@
     let [acls, atext] = advice(ctx, det);
     const since = own ? (own.buy_time || "").slice(0, 10) : p && p.picked;
     const [trail, tnote] = trailFor(entry, own && own.stop0 ? own.stop0 : stop, highSince(det, since));
-    const showTrail = own && own.stop_note && own.exit_rule !== "plan" && isNum(trail) && isNum(stop) && trail > stop * 1.0005 && !(p && ["target", "stop", "expired"].includes(p.status));
+    const showTrail = own && own.stop_note && own.exit_rule !== "plan" && isNum(trail) && isNum(stop) && trail > stop * 1.0005 && !(p && DONE.includes(p.status));
     if (showTrail) atext += ` Suggested stop now: ${price(trail)} (raised from ${price(stop)}; ${tnote}). A stop that only moves up locks in gains.`;
     if (own && own.stop_note && own.stop0 && isNum(own.stop) && own.stop > own.stop0) atext += ` The app already raised this position's stop to ${price(own.stop)} (${own.stop_note}).`;
     let h = `<div class="sheet-h"><div><span class="sym">${esc(sym)}</span> <span class="nm" style="display:inline">${esc(r.name || (p && p.name) || (an && an.name) || "")}</span>
@@ -1656,9 +1673,9 @@
         <button class="btn sm ghost" data-close>✕</button></div>
       <div class="levels"><div><span>Price now</span><b>${c}${price(now)}</b>${lp.when ? `<i class="muted">${esc(lp.when)}</i>` : ""}</div>
         <div><span>${own ? "Bought at" : watchOnly ? "Planned entry (not bought)" : p && p.waiting ? "Bought at next open, about" : p && p.filled ? "Buying price (next open)" : "Price when picked"}</span><b>${c}${price(entry)}</b>${isNum(now) && isNum(entry) ? `<i class="${cls(now - entry)}">${pct((now / entry - 1) * 100)}${watchOnly ? " vs plan" : ""}</i>` : ""}</div>
-        ${isNum(target) || isNum(stop) ? `<div><span>Target</span><b class="up">${price(target)}</b>${isNum(target) && isNum(now) ? `<i class="up">${pct((target / now - 1) * 100, 0)} from here</i>` : ""}<span style="margin-top:4px">Stop</span><b class="down">${price(stop)}</b></div>` : `<div><span>Target / stop</span><b class="muted">none set</b></div>`}</div>
+        ${rides(p) || rides(own) ? `<div><span>Target</span><b class="up">let it run</b><span style="margin-top:4px">Sell if a week closes below</span><b class="down">${price(stop)}</b><i class="muted">200-day average</i></div>` : isNum(target) || isNum(stop) ? `<div><span>Target</span><b class="up">${price(target)}</b>${isNum(target) && isNum(now) ? `<i class="up">${pct((target / now - 1) * 100, 0)} from here</i>` : ""}<span style="margin-top:4px">Stop</span><b class="down">${price(stop)}</b></div>` : `<div><span>Target / stop</span><b class="muted">none set</b></div>`}</div>
       <div class="advice ${acls}"><b>What to do now:</b> ${esc(atext)}</div>${updateBox(p && p.update)}`;
-    const lines = [{ v: entry, c: "var(--accent)", t: "entry" }, { v: target, c: "var(--good)", t: "target" }, { v: stop, c: "var(--bad)", t: "stop" }];
+    const lines = [{ v: entry, c: "var(--accent)", t: "entry" }, { v: target, c: "var(--good)", t: "target" }, { v: stop, c: "var(--bad)", t: rides(p) || rides(own) ? "trend line" : "stop" }];
     if (showTrail) lines.push({ v: trail, c: "var(--warn)", t: "new stop", dash: "2 3" });
     let cdet = det;
     const lq = WATCH && WATCH.quotes && WATCH.quotes[sym], lday = lq && String(lq.time || "").slice(0, 10);

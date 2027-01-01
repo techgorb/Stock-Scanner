@@ -11,18 +11,20 @@ stocks, lists that lag are demoted to "experimental", and every live pick is tra
 
 | List | 10-year test (2017-2026, bought at the next open, costs included) |
 |---|---|
-| ⭐ **Steady** – calm, large companies in a long uptrend after a 3-8% dip. Sell at +5%, stop -20%, up to 12 months | **about 9 of 10 picks won**, +2.4% per pick; the rare loser costs about 19% |
-| 🚀 **Leaders** – the smoothest strong uptrends among the 300 most traded stocks. Sell at +25%, stop -25% | **about 2 of 3 won**, +7% per pick |
+| 🚀 **Leaders** (built for return) – the smoothest strong uptrends among the 300 most traded stocks. No fixed target: held as long as the uptrend lasts, sold after a week that closes below the 200-day average | **+13.5% per pick**; 46% won, the average winner made +46%, the average loser -15%. Holding all of them: about 21% a year |
+| ⭐ **Steady** (built for a high share of winners) – calm, large companies in a long uptrend after a 3-8% dip. Sell at +5%, stop -20%, up to 12 months | **about 9 of 10 picks won**, +2.3% per pick; the rare loser costs about 19% |
 | ETFs | about 2 of 3 won, but a simple S&P 500 fund did better |
 | 🧪 Experimental – the older lists (breakouts, after-earnings jumps, dips, turnarounds, penny stocks...) | 36-44% won, behind the market |
 
-An account holding 10 Steady + 10 Leaders would have made about 12% a year with a worst drop of about 28%
-(S&P 500: 14% a year, worst drop 34%). Only Steady: 10%, only Leaders: 13%, random large stocks with the same rules: 10%.
-A high hit rate does not mean market-beating returns.
+An account holding 15 Leaders + 5 Steady picks (the app's own test portfolio) would have made about **19% a year** with a worst
+drop of about 33% (S&P 500: 14% a year, worst drop 34%; randomly chosen large stocks with the Leaders rule: 9%). Only Steady: 10%.
+Most of the money came from a few big winners that were held for months (Palantir, Sea, Moderna, Tesla, Nvidia), so selling
+winners early destroys the result. It is a bumpy ride: single years ranged from about -10% to +70%, about half of them were
+behind the S&P 500, and most of the extra return came in 2020, 2024 and 2025.
 
-How much of that is skill? Most of the hit rate comes from the plan (a small goal and a wide stop): randomly chosen large
-stocks with the Steady plan win about 84% of the time and make +1.0% per pick. The app's choice adds the rest: about a third
-fewer losers and twice the average gain. This control group is part of the weekly test and shown on the Track record page.
+Is that skill or luck? Every list is compared with randomly chosen large stocks that follow the same plan, and accounts are
+replayed 30 times in random order. Only stocks that are still listed today are known, which flatters every test a little, and
+the next 10 years can be different. Nobody can promise a fixed return per quarter.
 
 > ⚠️ **Not financial advice.** This is an educational research tool. Targets, stops and confidence scores are
 > estimates based on historical data and can be wrong. Do your own research and never risk money you can't
@@ -93,8 +95,8 @@ From then on it runs by itself every weekday. You can press **Run workflow** any
 ## Paper trading (pretend money, real prices)
 
 There are two separate pots of **C$100,000** pretend cash: yours, and the app's own test portfolio. The test portfolio
-buys only from the proven lists, **C$5,000** each, up to 3 Steady and 2 Leaders picks a week (10 + 10 places), and sells
-each one at its goal, its stop or after 12 months. US stocks are converted to C$ at the real exchange rate; stock splits
+buys only from the proven lists, **C$5,000** each, up to 5 Leaders and 2 Steady picks a week (15 + 5 places), and sells
+Steady picks at +5%, -20% or after 12 months, Leaders when their uptrend ends. US stocks are converted to C$ at the real exchange rate; stock splits
 are applied automatically.
 
 **To make your own paper trade from the web page** (one-time setup per browser/phone):
@@ -172,7 +174,8 @@ You can also trade without the page: open `https://github.com/techgorb/Stock-Sca
    volatility-based position size.
 8. **Learning** – every Saturday `learn10.py` replays all lists on 10+ years of prices of every US and Canadian stock
    with the same code as the live scan (next-day open, costs, no peeking) and writes `data/learning10.json`: success
-   rates per market mood, the Steady goal (the biggest one ~9 of 10 picks reached) and each list's verdict. Live picks
+   rates per market mood, the Steady goal (the biggest one ~9 of 10 picks reached), whether Leaders still beat the S&P 500
+   and random stocks, 10 years of whole accounts, and each list's verdict. Live picks
    are stored in `data/picks_history.csv` and scored every day; published picks are never removed. Limits: only stocks
    still listed today are known (flatters results a little), and news / fundamentals cannot be tested this way.
 

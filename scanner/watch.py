@@ -75,8 +75,8 @@ def tradable(now: datetime) -> bool:
     return now.weekday() < 5 and 4 <= now.hour < 20 and not any(market_closed(now.date()).values())
 
 
-def auto_trade(pf: dict, latest: dict, quotes: dict) -> list[str]:
-    """Buy the top picks of a new scan; sell auto positions at target / stop / time limit."""
+def auto_trade(pf: dict, latest: dict, quotes: dict, signals: dict | None = None) -> list[str]:
+    """Buy the picks of a new scan; sell auto positions at target / stop / time limit, or (Leaders) when their uptrend has ended."""
     notes = []
     now = paper.now_et()
     today = now.date()
@@ -90,6 +90,16 @@ def auto_trade(pf: dict, latest: dict, quotes: dict) -> list[str]:
         if not q or not q.get("price") or not (pos.get("source") == "auto" or pos.get("auto_exit")):
             continue
         px = q["price"]
+        if pos.get("exit_rule") == "trend":                # held as long as the uptrend lasts; "stop" shows today's trend line
+            sig = (signals or {}).get(pos["symbol"]) or {}
+            if sig.get("line"):
+                pos["stop"] = sig["line"]
+            if sig.get("below") and sig["week_end"] >= str(pos.get("buy_time", ""))[:10]:
+                tr = paper.sell(pf, pos, quotes, "its uptrend ended: the week closed below the 200-day average")
+                if tr:
+                    notes.append(f"SOLD {pos['symbol']} at {px:.2f}: its uptrend ended (the week closed below the 200-day average). "
+                                 f"{'Gain' if tr['pnl_cad'] >= 0 else 'Loss'} of C${abs(tr['pnl_cad']):,.0f} ({_f(tr['pnl_pct'], 1)}%).")
+            continue
         # trailing stop: break-even after +1R, then 1.5R below the highest price once +2R (never moves down)
         stop0 = pos.setdefault("stop0", pos.get("stop"))
         pos["high"] = max(pos.get("high") or pos["buy_price"], px)
@@ -155,32 +165,43 @@ def auto_trade(pf: dict, latest: dict, quotes: dict) -> list[str]:
                     notes.append(f"Did not buy {s}: its price moved {100 * (k - 1):+.0f}% since the scan.")
                     continue
                 b = "XIU.TO" if paper.is_cad(s) else "SPY"
-                pos = paper.buy(pf, s, paper.POSITION_CAD, quotes, source="auto", tab=tab, strategy=r.get("strategy"), exit_rule="plan",
-                                target=round(r["target"] * k, 4), stop=round(r["stop"] * k, 4),
-                                hold_until=(today + timedelta(days=int(int(r.get("hold_days") or 252) * 1.45))).isoformat(),
-                                reason=f"{tab} pick: {r.get('reason', '')[:160]}",
-                                bench_at_buy=quotes.get(b, {}).get("price"))
+                ride = r.get("exit_rule") == "trend"
+                meta = ({"exit_rule": "trend", "stop": r.get("stop")} if ride else
+                        {"exit_rule": "plan", "target": round(r["target"] * k, 4), "stop": round(r["stop"] * k, 4),
+                         "hold_until": (today + timedelta(days=int(int(r.get("hold_days") or 252) * 1.45))).isoformat()})
+                pos = paper.buy(pf, s, paper.POSITION_CAD, quotes, source="auto", tab=tab, strategy=r.get("strategy"),
+                                reason=f"{tab} pick: {r.get('reason', '')[:160]}", bench_at_buy=quotes.get(b, {}).get("price"), **meta)
                 if pos:
                     held.add(s)
                     bought += 1
                     n_tab += 1
-                    notes.append(f"BOUGHT {s} (C$5,000, {r.get('strategy_label') or tab}) at {pos['buy_price']:.2f} {pos['currency']}; "
-                                 f"goal {pos['target']:.2f}, stop {pos['stop']:.2f}.")
+                    plan = "held as long as its uptrend lasts" if ride else f"goal {pos['target']:.2f}, stop {pos['stop']:.2f}"
+                    notes.append(f"BOUGHT {s} (C$5,000, {r.get('strategy_label') or tab}) at {pos['buy_price']:.2f} {pos['currency']}; {plan}.")
         pf["last_auto_scan"] = gen
     return notes
 
 
-def evaluate_picks() -> tuple[pd.DataFrame, list[str]]:
+def evaluate_picks(pf: dict | None = None) -> tuple[pd.DataFrame, list[str], dict]:
+    """Scores the open picks; also returns the trend signals of holdings that follow the Leaders plan."""
     hist_before = learning.load_picks()
-    open_syms = sorted(set(hist_before.loc[hist_before.status == "open", "symbol"]))
-    if not open_syms:
-        return hist_before, []
+    op = hist_before[hist_before.status == "open"]
+    rides = [p for p in (pf or {}).get("positions", []) if p.get("exit_rule") == "trend"]
+    syms = sorted(set(op.symbol) | {p["symbol"] for p in rides})
+    if not syms:
+        return hist_before, [], {}
+    span = {"period": "1y"}
+    bought = [str(d)[:10] for d in op.date[op.exit_rule == "trend"]] + [str(p["buy_time"])[:10] for p in rides]
+    if bought:                       # the 200-day average needs most of a year of prices before the first purchase
+        first = min(pd.Timestamp(min(bought)), pd.Timestamp(date.today()) - pd.Timedelta(days=365))
+        span = {"start": f"{first - pd.Timedelta(days=330):%Y-%m-%d}"}
     # raw prices + adjusted close: pick levels are in raw prices, and a big payout (e.g. a REIT's special
     # distribution) must not look like a loss or trigger the stop
-    long = _download(open_syms + ["SPY", "XIU.TO"], period="1y", chunk=150, pause=0.5, auto_adjust=False)
+    long = _download(syms + ["SPY", "XIU.TO"], chunk=150, pause=0.5, auto_adjust=False, **span)
     if long.empty:
-        return hist_before, []
-    hist = learning.evaluate_open(to_panel(long))
+        return hist_before, [], {}
+    panel = to_panel(long)
+    hist = learning.evaluate_open(panel)
+    signals = learning.trend_signals(panel, sorted({p["symbol"] for p in rides}))
     notes = []
     before = hist_before.set_index("id")["status"]
     for _, r in hist.iterrows():
@@ -193,10 +214,10 @@ def evaluate_picks() -> tuple[pd.DataFrame, list[str]]:
             elif r.status == "stop" and (r.return_pct or 0) >= 0:
                 word = "was sold at its raised stop (it had moved up first, so the gain was protected)"
             else:
-                word = {"stop": "hit its STOP", "expired": "reached its time limit"}[r.status]
+                word = {"stop": "hit its STOP", "expired": "reached its time limit", "sold": "was sold: its uptrend ended (the week closed below the 200-day average)"}[r.status]
             notes.append(f"{r.symbol} ({r.tab}, picked {r.date}) {word}: {_f(r.return_pct, 1)}% "
                          f"({_f(r.excess_pct, 1)}% vs market).")
-    return hist, notes
+    return hist, notes, signals
 
 
 def build_report(pf_sum: dict, prev: dict | None, quotes: dict, hist: pd.DataFrame, trade_notes: list[str],
@@ -299,7 +320,7 @@ def run() -> dict:
     if not pf.get("positions") and not pf.get("trades"):
         paper.save(pf)
     # 1) evaluate picks on daily bars
-    hist, pick_notes = evaluate_picks()
+    hist, pick_notes, signals = evaluate_picks(pf)
     # 2) live quotes incl. pre/post market
     watch_syms = {p["symbol"] for p in pf["positions"]} | {o["symbol"] for o in pf.get("orders", [])}
     watch_syms |= set(hist.loc[hist.status == "open", "symbol"])
@@ -309,7 +330,7 @@ def run() -> dict:
     quotes = paper.live_quotes(sorted(watch_syms | set(BENCH) | set(US_SECTORS)))
     log.info("Live quotes for %d symbols", len(quotes))
     # 3) paper trading
-    trade_notes = paper.apply_splits(pf, quotes) + paper.apply_pending(pf, quotes) + paper.fill_orders(pf, quotes) + auto_trade(pf, latest, quotes)
+    trade_notes = paper.apply_splits(pf, quotes) + paper.apply_pending(pf, quotes) + paper.fill_orders(pf, quotes) + auto_trade(pf, latest, quotes, signals)
     pf_sum = paper.mark_to_market(pf, quotes, quotes)
     pf["summary"] = pf_sum
     pf.setdefault("equity_history", []).append({"time": pf_sum["as_of"], "total_cad": pf_sum["total_cad"],

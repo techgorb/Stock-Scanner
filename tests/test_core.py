@@ -363,22 +363,35 @@ def test_test_portfolio_follows_the_plan(tmp_path, monkeypatch):
     row = lambda s: {"symbol": s, "price": 100.0, "entry": 100.0, "target": 105.0, "stop": 80.0, "hold_days": 252, "strategy": "steady"}  # noqa: E731
     q = {"CAD=X": {"price": 1.0}, **{s: {"price": p, "time": "2027-01-04 10:00 ET", "session": "regular"} for s, p in
                                      (("A", 100.0), ("B", 102.0), ("C", 120.0), ("D", 100.0), ("E", 100.0))}}
-    g1 = {"generated": "g1", "tabs": {"steady": [row(s) for s in "ABCDE"], "short": [row("Z")]}}
+    g1 = {"generated": "g1", "tabs": {"steady": [row(s) for s in "ACBDE"], "short": [row("Z")]}}
     for closed in ("2027-01-01 10:00", "2027-01-02 12:00", "2027-01-03 21:00", "2026-12-28 10:00"):      # holiday, weekend, Boxing Day in Canada
         clock(closed)
         assert "Markets are closed" in watch.auto_trade(pf, g1, q)[0] and not pf["positions"]
     clock("2027-01-04 10:00")
     notes = watch.auto_trade(pf, g1, q)                     # the same scan is used once the markets are open
     held = {p["symbol"]: p for p in pf["positions"]}
-    assert set(held) == {"A", "B", "D"}                     # 3 a week; C ran away since the scan; lagging lists are not bought
+    assert set(held) == {"A", "B"}                          # 2 Steady a week; C ran away since the scan; lagging lists are not bought
     assert any("Did not buy C" in n for n in notes)
     assert abs(held["B"]["target"] - 107.1) < 1e-6          # the plan is measured from the price really paid
     watch.auto_trade(pf, {"generated": "g2", "tabs": {"steady": [row("E")]}}, q)
-    assert len(pf["positions"]) == 3                         # the weekly limit also holds for the next scan
-    watch.auto_trade(pf, {}, {**q, "A": {**q["A"], "price": 104.0}, "D": {**q["D"], "price": 85.0}})
-    assert held["A"]["stop"] == 80.0 and len(pf["positions"]) == 3      # no trailing stop, no panic selling
+    assert len(pf["positions"]) == 2                         # the weekly limit also holds for the next scan
+    watch.auto_trade(pf, {}, {**q, "A": {**q["A"], "price": 104.0}, "B": {**q["B"], "price": 85.0}})
+    assert held["A"]["stop"] == 80.0 and len(pf["positions"]) == 2      # no trailing stop, no panic selling
     watch.auto_trade(pf, {}, {**q, "A": {**q["A"], "price": 105.5}})
-    assert {p["symbol"] for p in pf["positions"]} == {"B", "D"}          # everything sold at the goal
+    assert {p["symbol"] for p in pf["positions"]} == {"B"}               # everything sold at the goal
+    # Leaders: no target; sold only after a week that closed below the 200-day average, and only a week after the purchase
+    clock("2027-01-12 10:00")
+    ride = {**row("D"), "target": None, "hold_days": None, "stop": 88.0, "exit_rule": "trend", "strategy": "leaders"}
+    watch.auto_trade(pf, {"generated": "g3", "tabs": {"leaders": [ride]}}, q)
+    d = next(p for p in pf["positions"] if p["symbol"] == "D")
+    assert d["exit_rule"] == "trend" and d["tab"] == "leaders" and "target" not in d
+    far = {**q, "D": {**q["D"], "price": 300.0}}
+    watch.auto_trade(pf, {}, far, {"D": {"line": 91.0, "week_end": "2027-01-01", "below": True}})         # that week ended before the purchase
+    assert d in pf["positions"] and d["stop"] == 91.0
+    watch.auto_trade(pf, {}, far, {"D": {"line": 92.0, "week_end": "2027-01-15", "below": False}})
+    assert d in pf["positions"]                                          # +200% and still held
+    notes = watch.auto_trade(pf, {}, far, {"D": {"line": 93.0, "week_end": "2027-01-22", "below": True}})
+    assert d not in pf["positions"] and "uptrend ended" in notes[0]
 
 
 def test_your_own_automatic_sales_follow_the_form(tmp_path, monkeypatch):
@@ -574,3 +587,46 @@ def test_missing_evening_prices_are_rebuilt(monkeypatch):
     monkeypatch.setattr(prices, "NO_CLOSE", {})
     prices._download(["RY.TO", "AB.TO"], period="5d", pause=0)
     assert len(calls) == 3                                                       # nothing missing: no extra requests
+
+
+def test_leaders_are_held_while_the_uptrend_lasts(tmp_path, monkeypatch):
+    """Bought at the next open, sold at the open after the first week that closes below the 200-day average; the tracker and the
+    10-year test give the same result."""
+    from scanner import learning, learn10 as L, proven
+    monkeypatch.setattr(learning, "PICKS_FILE", tmp_path / "picks.csv")
+    days = pd.bdate_range("2025-01-06", periods=420)
+    up = np.r_[np.linspace(50, 100, 300), np.linspace(100, 180, 60), np.linspace(178, 90, 60)]
+    close = pd.DataFrame({"UP": up, "SPY": np.linspace(100, 130, 420)}, index=days)
+    opens = close.shift(1).fillna(close.iloc[0]) * 1.001
+    day = days[310]
+    pick = {"id": "x", "date": str(day.date()), "tab": "leaders", "symbol": "UP", "name": "Up Inc", "entry": close.UP[day], "target": None, "stop": 80.0, "hold_days": None,
+            "exit_rule": "trend", "scan_time": f"{day.date()} 20:00 ET", "strategy": "leaders", "horizon": "long"}
+
+    def score(n):
+        learning.PICKS_FILE.unlink(missing_ok=True)
+        learning.record_picks([pick])
+        p = {"Open": opens[:n], "High": close[:n] + 1, "Low": close[:n] - 1, "Close": close[:n], "Volume": close[:n] * 0 + 1e6}
+        return learning.evaluate_open(p).iloc[0]
+    r = score(400)
+    line = close.UP.rolling(200).mean()
+    assert r.status == "open" and r.fill_price == round(opens.UP.iloc[311], 4) and abs(r.stop_now - line.iloc[399]) < 1e-3 and pd.isna(r.target)
+    r = score(420)
+    fri = [d for d in days[311:] if d.weekday() == 4 and close.UP[d] < line[d]][0]
+    out = days[days.get_loc(fri) + 1]
+    assert r.status == "sold" and r.exit_date == str(out.date()) and r.return_pct == round(100 * (opens.UP[out] / opens.UP.iloc[311] - 1), 2)
+    paths = L.Paths()
+    paths.add("US", {"Open": opens, "High": close + 1, "Low": close - 1, "Close": close})
+    paths.finish()
+    ret, held, st = L.plan_rule(paths, proven.PLANS["leaders"])("UP", day)
+    assert st == "sold" and held == r.days_held and abs(100 * ret - r.return_pct) < 0.01
+    assert learning.track_record(pd.DataFrame([r]))["n_closed"] == 1 and learning.site_picks(pd.DataFrame([r]))[0]["target"] is None
+
+
+def test_week_ends_know_holidays():
+    from datetime import date
+    from scanner.guard import more_trading_this_week
+    from scanner.proven import week_ends
+    assert not more_trading_this_week(date(2026, 12, 31), False)                       # Friday Jan 1 is a holiday: Thursday closes the week
+    assert more_trading_this_week(date(2026, 12, 30), False) and not more_trading_this_week(date(2027, 1, 8), True)
+    d = pd.DatetimeIndex(["2026-12-29", "2026-12-30", "2026-12-31", "2027-01-04", "2027-01-05"])
+    assert list(week_ends(d, True)) == [False, False, True, False, False] and list(week_ends(d[:3], False)) == [False, False, True]

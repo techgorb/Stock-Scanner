@@ -40,7 +40,8 @@ TEXT_COLS = ["id", "date", "tab", "horizon", "symbol", "name", "strategy", "regi
              "scan_time", "exit_rule", "fill_date"]
 HALF_LIFE_DAYS = 180
 GAP_WAIT_DAYS = 3
-PLAN_TABS = ("steady", "leaders", "etf", "turnaround")      # lists whose plan is a % of the price really paid
+DONE = ("target", "stop", "expired", "sold")      # finished picks; "sold" = the uptrend ended (Leaders), with a gain or a loss
+PLAN_TABS = ("steady", "etf", "turnaround")      # lists whose plan is a % of the price really paid
 
 
 # ---------------------------------------------------------------------------------- weights
@@ -273,6 +274,64 @@ def first_day_after(scan_time: str | None, day: str) -> tuple[pd.Timestamp, bool
     return pd.Timestamp(day), bool(t) and t < "09:30"
 
 
+def trend_line(close: pd.Series, n: int) -> pd.Series:
+    """The n-day average the Leaders plan follows (needs almost all of the n days)."""
+    return close.rolling(n, min_periods=int(0.95 * n)).mean()
+
+
+def _ride(hist: pd.DataFrame, i, r: pd.Series, sym: str, k0: int, O: pd.DataFrame, C: pd.DataFrame, F, traded: pd.Series) -> None:
+    """One pick with the plan "hold as long as the uptrend lasts" (proven.simulate_trend, the same function as in the 10-year test)."""
+    from . import proven
+    from .guard import more_trading_this_week
+    ca = str(sym).endswith((".TO", ".V"))
+    days = C.index[traded.values]                         # this stock's own trading days (the table also holds the other country's)
+    c, o = C.loc[days, sym], O.loc[days, sym]
+    line = trend_line(c, proven.PLANS["leaders"]["trend"])
+    a = days.get_loc(C.index[k0])
+    friday = proven.week_ends(days, more_trading_this_week(days[-1].date(), ca))
+    ret, held, st = proven.simulate_trend(o.values[a:], c.values[a:], line.values[a:], friday[a:])
+    if not held:
+        return
+    raw = lambda d: float(F.at[d, sym]) if F is not None else 1.0  # noqa: E731
+    d1 = days[a + held - 1]
+    k1 = C.index.get_loc(d1)
+    bench = "XIU.TO" if ca else "SPY"
+    b = C[bench].iloc[k0:k1 + 1].dropna() if bench in C else pd.Series(dtype=float)
+    b0 = O[bench].iloc[k0] if bench in C and pd.notna(O[bench].iloc[k0]) else (b.iloc[0] if len(b) else np.nan)
+    bret = float(b.iloc[-1] / b0 - 1) if len(b) and b0 > 0 else np.nan
+    last, now = float(c.iloc[-1]), float(line.iloc[-1])
+    hist.loc[i, ["fill_date", "fill_price"]] = [str(days[a].date()), round(float(o.iloc[a]) / raw(days[a]), 4)]
+    hist.loc[i, ["return_pct", "bench", "bench_return_pct", "excess_pct", "days_held", "half_taken"]] = [
+        round(ret * 100, 2), bench, round(bret * 100, 2) if bret == bret else np.nan, round((ret - bret) * 100, 2) if bret == bret else np.nan, int(held), ""]
+    if st == "open":                                      # progress = how far the price is above its trend line (below 0: sold if the week closes there)
+        hist.loc[i, ["last_price", "last_checked", "stop_now", "progress_pct"]] = [
+            round(last / raw(days[-1]), 4), str(days[-1].date()), round(now / raw(days[-1]), 4) if now == now else np.nan, round(100 * (last / now - 1), 1) if now == now else np.nan]
+        return
+    px = round(float(o.iloc[a]) * (1 + ret) / raw(d1), 4)
+    hist.loc[i, ["status", "exit_date", "exit_price", "last_price", "last_checked", "progress_pct"]] = ["sold", str(d1.date()), px, px, str(d1.date()), np.nan]
+
+
+def trend_signals(panel: dict[str, pd.DataFrame], symbols) -> dict[str, dict]:
+    """For holdings that follow the Leaders plan: today's trend line and whether the last finished week closed below it."""
+    from . import proven
+    from .guard import more_trading_this_week
+    out = {}
+    C, V = panel["Close"], panel.get("Volume")
+    A = panel.get("Adj Close")
+    for sym in symbols:
+        if sym not in C:
+            continue
+        c = (A[sym] if A is not None else C[sym])[(V[sym] > 0) if V is not None and sym in V else slice(None)].dropna()
+        if len(c) < 200:
+            continue
+        line = trend_line(c, proven.PLANS["leaders"]["trend"])
+        fr = np.flatnonzero(proven.week_ends(c.index, more_trading_this_week(c.index[-1].date(), sym.endswith((".TO", ".V")))))
+        if len(fr):
+            k = int(fr[-1])
+            out[sym] = {"line": round(float(line.iloc[-1]), 4), "week_end": str(c.index[k].date()), "below": bool(c.iloc[k] < line.iloc[k])}
+    return out
+
+
 def evaluate_open(panel: dict[str, pd.DataFrame]) -> pd.DataFrame:
     """Score the open picks the way a person would experience them: bought at the opening price of the first trading day after
     the scan, then the pick's own selling rule day by day (that first day included). The market is measured over the same days.
@@ -316,6 +375,10 @@ def evaluate_open(panel: dict[str, pd.DataFrame]) -> pd.DataFrame:
                 for col in ("entry", "stop", "target"):
                     r[col] = round(float(r[col]) / k, 4)
                 hist.loc[i, ["entry", "stop", "target", "split_factor"]] = [r.entry, r.stop, r.target, float(x[x > 0].prod())]
+        if r.get("exit_rule") == "trend":         # Leaders: no goal, no fixed stop; held as long as the uptrend lasts
+            _ride(hist, i, r, sym, k0, O, C, F, traded)
+            changed += 1
+            continue
         entry, stop, target = float(r.entry) * f0, float(r.stop) * f0, float(r.target) * f0
         o, h, l, c = (x[sym].values[k0:] for x in (O, H, L, C))
         fill = float(o[0])
@@ -376,12 +439,12 @@ def evaluate_open(panel: dict[str, pd.DataFrame]) -> pd.DataFrame:
     if changed:
         hist.to_csv(PICKS_FILE, index=False)
     log.info("Evaluated picks: %d closed, %d still open, %d never bought (opened past their stop or target)",
-             int(hist.status.isin(["target", "stop", "expired"]).sum()), int((hist.status == "open").sum()), int((hist.status == "skipped").sum()))
+             int(hist.status.isin(DONE).sum()), int((hist.status == "open").sum()), int((hist.status == "skipped").sum()))
     return hist
 
 
 def closed_samples(hist: pd.DataFrame) -> pd.DataFrame:
-    d = hist[hist.status.isin(["target", "stop", "expired"])].copy()
+    d = hist[hist.status.isin(DONE)].copy()
     if d.empty:
         return d
     d["success"] = [success_value(s, r / 100, e, st) for s, r, e, st in zip(d.status, d.return_pct, d.entry, d["stop"])]
@@ -395,7 +458,7 @@ def learning_samples(hist: pd.DataFrame, min_days: int = 5) -> pd.DataFrame:
 
     Learning only from finished picks is misleading: stops are hit within days while winners need weeks, so the first
     finished picks are mostly losers. A running pick counts with where it stands today, and with less weight while young."""
-    d = hist[hist.status.isin(["target", "stop", "expired", "open"]) & hist.return_pct.notna()].copy()
+    d = hist[hist.status.isin([*DONE, "open"]) & hist.return_pct.notna()].copy()
     if d.empty:
         return d
     end = pd.to_datetime(hist.last_checked, errors="coerce").max()
