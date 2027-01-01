@@ -477,7 +477,11 @@ def account_report(wk: dict, W: pd.DataFrame, paths: Paths, mk: Market, plans: d
         grow = [(float(v.iloc[-1] / v.iloc[0]) ** (365.25 / (v.index[-1] - v.index[0]).days) - 1) * 100 for v in vals]
         end = [v.resample("YE").last() for v in vals]
         years = pd.DataFrame([(e / e.shift(1).fillna(v.iloc[0]) - 1).rename(lambda k: k.year) for e, v in zip(end, vals)]).mean() * 100
-        return {"per_year_pct": round(float(np.mean(grow)), 1), "range_pct": [round(float(x), 1) for x in np.percentile(grow, [10, 90])],
+        q = np.concatenate([(v.resample("QE").last().pct_change().dropna().iloc[:-1] * 100).values for v in vals])          # full quarters only
+        # the median: a few huge quarters would make the plain average look better than what an account really compounds to
+        quarter = {"typical_pct": round(float(np.median(q)), 1), "over_10": round(float((q >= 10).mean()), 3), "negative": round(float((q < 0).mean()), 3),
+                   "best_pct": round(float(q.max()), 0), "worst_pct": round(float(q.min()), 0)}
+        return {"per_year_pct": round(float(np.mean(grow)), 1), "quarter": quarter, "range_pct": [round(float(x), 1) for x in np.percentile(grow, [10, 90])],
                 "worst_drop_pct": round(100 * float(np.mean([(v / v.cummax() - 1).min() for v in vals])), 1),
                 "by_year": {int(y): round(float(r), 1) for y, r in years.items() if y >= 2017}}
     out = {"slots": AUTO_SLOTS, "per_week": AUTO_PER_WEEK, "draws": draws}
