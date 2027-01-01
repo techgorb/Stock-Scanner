@@ -164,6 +164,11 @@ def run() -> dict:
         add("10-year learning", "Lagging lists marked as experimental", True, f"{len(lag)} lag: {', '.join(lag)}" if lag else "none lag")
         for t in ("steady", "leaders"):
             rows = L.get("tabs", {}).get(t, [])
+            c = (L10.get("lists") or {}).get(t) or {}
+            g = c.get("random")
+            if g:
+                add("10-year learning", f"{t.capitalize()} picks better than random large stocks with the same plan", c["win_rate"] > g["win_rate"] and c["avg_pct"] > g["avg_pct"],
+                    f"winners {100 * c['win_rate']:.0f}% against {100 * g['win_rate']:.0f}%, per pick {c['avg_pct']:+.1f}% against {g['avg_pct']:+.1f}%", warn=True)
             add("10-year learning", f"{t.capitalize()} list built", bool(rows), f"{len(rows)} picks" + (" (no calm uptrend is in a 3-8% dip today)" if t == "steady" and not rows else ""), warn=True)
     # ---------------- 5-year market history
     H = _load("market_history.json") or {}
