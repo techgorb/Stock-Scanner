@@ -152,7 +152,10 @@ def build(hist: pd.DataFrame, quotes: dict, themes: dict | None = None) -> dict:
         except ValueError:
             since = date.today() - timedelta(days=5)
         from .event_history import _about
-        news = [n for n in _company_news(sym, since) if _about(n["title"], sym, info.get("name") or getattr(p, "name", None))]
+        # with hundreds of running picks the free news service (60 requests a minute) would slow every check down:
+        # then news is only looked up for the proven lists and for experimental picks that moved unusually
+        ask = len(op) <= 300 or p.tab in ("steady", "leaders") or level != "ok"
+        news = [n for n in _company_news(sym, since) if _about(n["title"], sym, info.get("name") or getattr(p, "name", None))] if ask else []
         if news:
             from .event_history import STOCK_CAUSES, classify
             kinds = [k for k in classify([n["title"] for n in news], STOCK_CAUSES) if k != "Other"][:3]
